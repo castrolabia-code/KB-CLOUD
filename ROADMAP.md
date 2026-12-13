@@ -51,13 +51,22 @@ Criterios: asistente gráfico (nombre, admin, carpeta de datos, discos, puerto, 
 - ✅ Métrica de red (adaptadores físicos). ✅ eventos en vivo (SSE, ADR-0013) · ✅ E/S del disco de datos · ⚪ SMART.
 - ⏳ Prueba del panel en Windows real (Edge/Chrome) con certificado autofirmado.
 
-## FASE 04 — Explorador, multidisco, cuotas, operaciones de archivos ⚪
+## FASE 04 — Explorador, multidisco, cuotas, operaciones de archivos 🟡
 Criterios: listar/crear/renombrar/copiar/mover/eliminar a papelera con `os.Root`; paginación; nombres Unicode; políticas de conflicto; espacio lógico unificado (sin RAID); cuotas por usuario/carpeta/área con reservas concurrentes; pausa de operaciones en áreas no disponibles.
+- ✅ Explorador con `os.Root`, rechazo de enlaces, papelera por área, copiar/mover entre áreas, permisos por carpeta (ADR-0014), en el panel web, la app de administración y el cliente Windows.
+- ✅ Cuotas por usuario y por área con reservas atómicas y piso de disco libre (ADR-0015). Cuotas por carpeta pospuestas.
+- ⏳ Prueba en Windows real con discos grandes y NTFS (rutas, junctions).
 
-## FASE 05 — Motor de transferencias ⚪
+## FASE 05 — Motor de transferencias 🟡
 Criterios: subida por bloques reanudable e idempotente; archivos parciales aislados; SHA-256 antes de publicar; reemplazo atómico; colas persistentes, prioridades, límites de ancho de banda; recuperación tras reinicio de cliente y servidor; prueba > 4 GB.
+- ✅ Subida reanudable (ADR-0016): bloques ≤16 MiB con fsync, parciales en `.kbcloud-uploads`, SHA-256 verificado antes de publicar, conflicto fail/rename/replace, recuperación al reiniciar el servidor, vencimiento a 7 días.
+- ✅ Panel web: archivos y carpetas, reintento automático, reanudación tras recargar. Apps Windows: cola, descargas reanudables con `Range`/`If-Range` que nunca sobrescriben, límites de velocidad.
+- ✅ Reanudación observada por el usuario desde otra PC (1,2 GB). ⏳ Prueba > 4 GB con corte de red en KB-SERVER. ⚪ Prioridades de cola; colas en Android (Fase 07).
 
-## FASE 06 — KB CLOUD WINDOWS ⚪
+## FASE 06 — KB CLOUD WINDOWS 🟡
+Criterios: cliente de escritorio para todos los roles; varios servidores; transferencias en segundo plano; bandeja; sesión protegida; misma API y confianza por huella.
+- ✅ `KbCloud.exe` (ADR-0017) sobre la biblioteca compartida `KbCloud.Wpf`: servidores recordados con selector, conexión con huella SPKI, explorador y cola reanudable, sesión cifrada con DPAPI, ícono de bandeja que mantiene las transferencias con la ventana cerrada y avisa al terminar, instancia única. Compila y pasa su autotest en Windows real (CI).
+- ⏳ Uso interactivo en la PC del usuario. ⚪ Inicio con Windows (opcional), sincronización de carpetas (Fase 09), unidad virtual (Fase 13).
 ## FASE 07 — KB CLOUD ANDROID ⚪
 ## FASE 08 — Descubrimiento mDNS, QR, múltiples servidores, VPN (Tailscale), diagnóstico de red ⚪
 ## FASE 09 — Sincronización, conflictos, modo offline ⚪

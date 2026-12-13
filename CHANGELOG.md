@@ -8,6 +8,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - Identidad visual: paleta tomada del logo oficial (grafito, acero, plata, oro bronce), logo integrado en el inicio de sesión y en la cabecera del panel web y de la app WPF; etiquetas en versalitas espaciadas, cifras tabulares, oro sólo para la acción principal y la sección activa. Contraste AA verificado en tema oscuro y claro.
 - Licencia: el código pasa a Apache-2.0 (decisión de Castro Labs). Nombre y logo reservados como marcas (`NOTICE`, `TRADEMARKS.md`).
 
+### Added — Fase 06 (en curso)
+- **KB CLOUD WINDOWS** (`KbCloud.exe`): cliente de escritorio para todos los usuarios de la familia, no sólo administradores. Recuerda varios servidores y se cambia desde la cabecera; explorador con subidas y descargas reanudables (archivos y carpetas, arrastrar y soltar, límite de velocidad); la sesión queda guardada cifrada para el usuario de Windows. Al cerrar la ventana con transferencias en curso, siguen desde el ícono de la bandeja y avisa al terminar. "Mi cuenta" abre el panel web para contraseña, verificación en dos pasos y dispositivos.
+- Biblioteca compartida `KbCloud.Wpf`: la app de administración y el cliente usan el mismo explorador, cola de transferencias y conexión segura (ADR-0017).
+- Ícono de KB-CLOUD derivado del logo para las apps de Windows.
+
 ### Fixed — Fase 05
 - Cancelar una subida en curso podía no descartar lo ya enviado (el servidor respondía "ocupado" mientras terminaba la parte interrumpida), y al volver a subir el archivo continuaba desde ahí. Ahora el servidor espera a que termine esa parte y descarta la subida.
 - La prueba automática de la app de Windows quedaba colgada al cerrar (pedía confirmar con una transferencia de ejemplo activa).

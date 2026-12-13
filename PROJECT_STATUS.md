@@ -3,7 +3,7 @@
 > Fuente de continuidad entre sesiones. Actualizar al cerrar cada bloque de trabajo.
 
 **Última actualización:** 2026-12-13
-**Fase actual:** 05 — **subida reanudable implementada** (ADR-0016: motor, API y panel web con arrastrar y soltar, progreso, reintento automático y reanudación tras recargar). Fase 04 completa en el servidor y el panel (explorador, permisos, papelera, cuotas ADR-0015). App WPF con explorador y cola de transferencias reanudables con límite de velocidad (pendiente de validación real en KB-SERVER). Acceso LAN verificado por el usuario (otra PC entró tras pasar la red del servidor a Privada); el Panel ahora muestra la dirección LAN, el perfil de red y el estado del firewall (`GET /admin/system/access`). Subida de 1,2 GB desde otra PC con reanudación observada por el usuario. Falta: cliente Android, prueba real >4 GB en el hardware del usuario (pendiente de validación real). De la Fase 03 queda SMART.
+**Fase actual:** 06 — **cliente Windows `KbCloud.exe`** (ADR-0017) sobre la biblioteca compartida `KbCloud.Wpf`: varios servidores, explorador y transferencias reanudables, bandeja, sesión DPAPI, instancia única; pendiente de uso real en la PC del usuario. Fases 04–05 completas salvo validaciones reales (prueba >4 GB en KB-SERVER). Acceso LAN verificado por el usuario. Falta: cliente Android (Fase 07), SMART (Fase 03), sincronización (Fase 09).
 **Rama de trabajo:** `claude/kind-faraday-u62zmd`
 
 ## Completado
@@ -56,7 +56,13 @@ Ver `docs/architecture/adr/`. Resumen: Go 1.26 + SQLite Go puro; archivos en dis
 - Tests de permisos Unix en Windows (CI) → condicionados por SO.
 - Política de contraseñas: falso positivo por subcadena del usuario ("ana" en "manzanas") → ahora exige ≥10 caracteres sin el nombre de usuario + test.
 
-## Próximos pasos (Fase 04 → 05)
+## Próximos pasos (Fase 06 → 07)
+1. ~~Biblioteca WPF compartida~~ ✅ `packages/dotnet/KbCloud.Wpf` (`KbHost` configura cada app).
+2. ~~Cliente Windows~~ ✅ `apps/windows/KbCloud.Windows` → `KbCloud.exe`; CI publica y ejecuta `--self-test` en Windows real.
+3. Pendiente Fase 06: inicio con Windows opcional (con consentimiento), validación interactiva del usuario.
+4. Fase 07 (Android): el SDK se puede descargar (dl.google.com y maven.google.com están permitidos en este entorno); Kotlin + Compose, colas de transferencia, Keystore para el refresh token, pinning SPKI.
+
+## Próximos pasos (Fase 04 → 05, histórico)
 1. ~~Cuotas con reservas concurrentes~~ ✅ ADR-0015: piso de disco libre, cuota de área (medición + delta), cuota de usuario (registro `file_usage`), reservas atómicas; UI en Almacenamiento, Usuarios y Archivos.
 2. ~~Fase 05: subida reanudable~~ ✅ ADR-0016: sesiones en SQLite, parcial en `<área>/.kbcloud-uploads`, chunks ≤16 MiB con fsync antes de confirmar, SHA-256 incremental persistido, `Upload-Offset`, conflicto fail/rename/replace (replace → papelera), recuperación al iniciar y vencimiento a 7 días; sólo el PUT de chunk acepta `application/octet-stream`. Probado: 40 MB con corte de red, 60 MB reanudado tras recargar, conflicto, reemplazo, arrastrar y soltar, cuota en móvil.
 3. Pendiente Fase 05: ~~subida de carpetas~~ ✅, ~~colas y límites de velocidad en la app WPF~~ ✅ (cliente .NET probado contra el servidor real; la interfaz WPF sólo se valida en CI con capturas), colas en Android, prueba >4 GB en KB-SERVER (pendiente de validación real).
