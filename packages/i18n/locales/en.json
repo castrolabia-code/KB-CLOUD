@@ -207,7 +207,7 @@
       "twoStep": "Two-step verification",
       "totpIntro": "Adds a time-based code from an authenticator app (TOTP) on top of your password.",
       "totpStart": "Turn on",
-      "totpStep1": "In your authenticator app, add an account manually with this key:",
+      "totpStep1": "If you can't scan, add the account manually with this key:",
       "totpStep2": "Enter the 6-digit code the app shows.",
       "totpConfirm": "Confirm",
       "totpEnabled": "Two-step verification turned on.",
@@ -215,7 +215,9 @@
       "totpDisabled": "Two-step verification turned off.",
       "recoveryTitle": "Recovery codes",
       "recoveryHint": "Store them somewhere safe. Each works once if you lose your phone. They will not be shown again.",
-      "recoverySaved": "I saved them"
+      "recoverySaved": "I saved them",
+      "totpStepScan": "Scan this code with your authenticator app (Google Authenticator, Microsoft Authenticator, Aegis…).",
+      "totpQrLabel": "QR code for the authenticator app"
     }
   }
 }

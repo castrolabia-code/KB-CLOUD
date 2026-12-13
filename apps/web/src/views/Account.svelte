@@ -3,6 +3,7 @@
   import { del, get, post, type Session, type User } from "../lib/api";
   import { t, tError } from "../lib/i18n.svelte";
   import { dateTime } from "../lib/format";
+  import QrCode from "../lib/QrCode.svelte";
 
   let { me = $bindable() }: { me: User } = $props();
 
@@ -101,7 +102,9 @@
       </form>
     {:else if totp}
       <ol class="stack steps">
-        <li>{t("web.account.totpStep1")}<br /><code class="secret">{group(totp.secret)}</code></li>
+        <li>{t("web.account.totpStepScan")}
+          <div class="qr"><QrCode value={totp.otpauthUri} label={t("web.account.totpQrLabel")} /></div>
+          {t("web.account.totpStep1")}<br /><code class="secret">{group(totp.secret)}</code></li>
         <li>{t("web.account.totpStep2")}</li>
       </ol>
       <form class="inline" onsubmit={confirmTotp}>
@@ -137,4 +140,5 @@
   .codes { columns: 2; font-size: 1.05rem; }
   .secret { font-size: 1.1rem; letter-spacing: 0.05em; }
   .steps { padding-left: var(--kb-space-5); }
+  .qr { margin: var(--kb-space-3) 0; }
 </style>

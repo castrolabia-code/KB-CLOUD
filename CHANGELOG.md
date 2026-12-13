@@ -10,6 +10,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 ### Added — Fase 03 (en curso)
 - Panel web de administración (Svelte 5 + TypeScript + Vite) embebido en `kbcloud-server`; guía `docs/user-guides/panel-web.md`.
 - Sesiones de navegador con cookies `__Host-kb_at` / `__Secure-kb_rt` HttpOnly + `X-KB-CSRF` (ADR-0011); OpenAPI 0.2.0 con `cookieAuth` y `BrowserSession`.
+- QR para activar la verificación en dos pasos (SVG propio con `uqr`, compatible con la CSP; verificado con un decodificador independiente).
 - `check-contracts.mjs` verifica que cada clave i18n usada por el panel exista; 110 claves nuevas es/en/pt.
 - CI: job del panel (svelte-check, build, árbol limpio, npm audit); binarios de release con el panel embebido.
 

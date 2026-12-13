@@ -207,7 +207,7 @@
       "twoStep": "Verificação em duas etapas",
       "totpIntro": "Adiciona um código temporário de um aplicativo autenticador (TOTP) além da sua senha.",
       "totpStart": "Ativar",
-      "totpStep1": "No seu aplicativo autenticador, adicione uma conta manualmente com esta chave:",
+      "totpStep1": "Se não puder escanear, adicione a conta manualmente com esta chave:",
       "totpStep2": "Digite o código de 6 dígitos que o aplicativo mostra.",
       "totpConfirm": "Confirmar",
       "totpEnabled": "Verificação em duas etapas ativada.",
@@ -215,7 +215,9 @@
       "totpDisabled": "Verificação em duas etapas desativada.",
       "recoveryTitle": "Códigos de recuperação",
       "recoveryHint": "Guarde-os em local seguro. Cada um funciona uma vez se você perder o telefone. Não serão exibidos novamente.",
-      "recoverySaved": "Já os guardei"
+      "recoverySaved": "Já os guardei",
+      "totpStepScan": "Escaneie este código com seu aplicativo autenticador (Google Authenticator, Microsoft Authenticator, Aegis…).",
+      "totpQrLabel": "Código QR para o aplicativo autenticador"
     }
   }
 }

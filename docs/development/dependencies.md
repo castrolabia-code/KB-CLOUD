@@ -17,7 +17,7 @@ Verificadas el 2026-12-13. Todas permisivas (BSD/MIT/Apache-2.0), compatibles co
 | github.com/remyoudompheng/bigfft | 2023-01-29 | BSD-3-Clause | indirecta |
 
 ## apps/web (sólo en compilación; se embebe el resultado)
-Sin dependencias de ejecución: el panel compilado es JS/CSS propio + el runtime de Svelte incluido en el bundle.
+El bundle contiene JS/CSS propio + el runtime de Svelte + `uqr` (codificador QR).
 `npm audit`: 0 vulnerabilidades (2026-12-13).
 
 | Paquete | Versión | Licencia | Motivo |
@@ -28,6 +28,7 @@ Sin dependencias de ejecución: el panel compilado es JS/CSS propio + el runtime
 | typescript | 6.0.3 | Apache-2.0 | tipado; 7.0 aún no es compatible con svelte-check 4.8 |
 | svelte-check | 4.8.0 | MIT | verificación de tipos y accesibilidad en CI |
 | @tsconfig/svelte | 5.0.9 | MIT | configuración base de TypeScript |
+| uqr | 0.1.3 | MIT | codificador QR sin dependencias (unjs); sólo `encode()`, el SVG lo dibuja el panel. Se incluye en el bundle (QR del secreto TOTP) |
 
 ## Herramientas (no se distribuyen)
 Redocly CLI (MIT) para lint OpenAPI · govulncheck (BSD-3) · gitleaks (MIT) · Syft/anchore sbom-action (Apache-2.0).

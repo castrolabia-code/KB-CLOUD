@@ -49,7 +49,7 @@ Ver `docs/architecture/adr/`. Resumen: Go 1.26 + SQLite Go puro; archivos en dis
 
 ## Próximos pasos (Fase 03)
 1. Decidir versión de .NET (LTS vigente) e instalar SDK; WPF compila en Linux con `EnableWindowsTargeting`, se ejecuta sólo en Windows.
-2. ~~Panel web~~ ✅. Pendiente menor: QR del secreto TOTP (hoy sólo clave manual; evaluar librería QR sin dependencias de red).
+2. ~~Panel web~~ ✅ (incluye QR del secreto TOTP, verificado decodificándolo con jsQR).
 3. Endpoint de primer arranque para el asistente gráfico (sólo si no hay usuarios y sólo desde loopback) o asistente WPF que invoque la CLI.
 4. WebSocket de eventos (estado de áreas, métricas).
 5. Métricas pendientes: red, E/S de disco (Windows PDH), SMART si accesible.
