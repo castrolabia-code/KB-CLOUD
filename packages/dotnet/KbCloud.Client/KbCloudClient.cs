@@ -20,13 +20,16 @@ public sealed record ServerEndpoint(Uri BaseUri, string SpkiSha256, string Serve
 /// pinned key is accepted; certificate chain and host name are not used,
 /// because servers use self-signed certificates. Validation is never disabled.
 /// </summary>
-public sealed class KbCloudClient : IDisposable
+public sealed partial class KbCloudClient : IDisposable
 {
     private const string ApiPrefix = "api/v1/";
     private readonly HttpClient _http;
     private readonly ITokenStore _store;
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
     private string? _accessToken;
+
+    /// <summary>Deadline of an ordinary API request.</summary>
+    internal static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
 
     public KbCloudClient(ServerEndpoint endpoint, ITokenStore store, HttpMessageHandler? handler = null)
     {
@@ -36,7 +39,8 @@ public sealed class KbCloudClient : IDisposable
         _http = new HttpClient(handler ?? CreatePinnedHandler(endpoint.SpkiSha256), disposeHandler: true)
         {
             BaseAddress = NormalizeBase(endpoint.BaseUri),
-            Timeout = TimeSpan.FromSeconds(30),
+            // Per-request deadlines instead (RequestTimeout); transfers set their own.
+            Timeout = Timeout.InfiniteTimeSpan,
         };
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("KbCloud-Admin/0.3");
     }
@@ -264,14 +268,20 @@ public sealed class KbCloudClient : IDisposable
                 req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _accessToken);
             }
             HttpResponseMessage res;
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            deadline.CancelAfter(RequestTimeout);
             try
             {
-                res = await _http.SendAsync(req, HttpCompletionOption.ResponseContentRead, ct).ConfigureAwait(false);
+                res = await _http.SendAsync(req, HttpCompletionOption.ResponseContentRead, deadline.Token).ConfigureAwait(false);
             }
             catch (HttpRequestException e)
             {
                 // Includes a pin mismatch (AuthenticationException inside).
                 throw new ApiException(e.InnerException is AuthenticationException ? "server identity changed" : "server unreachable", e);
+            }
+            catch (OperationCanceledException e) when (!ct.IsCancellationRequested)
+            {
+                throw new ApiException("server unreachable", new TimeoutException("request timed out", e));
             }
             using (res)
             {
