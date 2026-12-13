@@ -541,13 +541,18 @@
       "remember": "Mantener la sesión iniciada en este teléfono (protegida por el almacén de claves de Android)"
     },
     "trust": {
-      "title": "¿Es tu servidor?"
+      "title": "¿Es tu servidor?",
+      "compare": "Primera conexión con este servidor. Compará esta huella con la que muestra el Panel del servidor en Inicio («Huella del servidor»):",
+      "server": "{name} · versión {version}"
     },
     "files": {
       "savedTo": "Se guarda en Descargas/KB-CLOUD.",
       "servers": "Servidores",
       "addServer": "Agregar servidor",
-      "forget": "Olvidar este servidor"
+      "forget": "Olvidar este servidor",
+      "forgetConfirm": "Se cierra la sesión y se quita «{name}» de este teléfono. No se borra nada en el servidor.",
+      "upFolder": "Carpeta superior",
+      "noPermission": "Sin el permiso de notificaciones no vas a ver el progreso fuera de la app; las transferencias siguen igual."
     },
     "notify": {
       "channel": "Transferencias",
@@ -556,6 +561,12 @@
       "waiting": "Esperando conexión…",
       "done": "Terminado: {name}",
       "failed": "No se pudo completar: {name}"
+    },
+    "transfers": {
+      "cancelConfirm": "¿Cancelar «{name}»? Una subida cancelada se descarta y hay que empezarla de nuevo.",
+      "localError": "No se pudo leer o escribir el archivo en este teléfono.",
+      "sizeUnknown": "Este archivo no informa su tamaño y no se puede subir.",
+      "signInAgain": "Iniciá sesión de nuevo para continuar."
     }
   }
 }

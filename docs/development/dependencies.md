@@ -38,6 +38,26 @@ La biblioteca `KbCloud.Client` y la app WPF usan **sólo el framework** (System.
 |---|---|---|---|
 | xunit.v3 | 4.0.4 | Apache-2.0 | sólo pruebas (Microsoft.Testing.Platform, `global.json`) |
 
+## apps/android (Kotlin)
+Versiones centralizadas en `apps/android/gradle/libs.versions.toml`, verificadas contra Maven Central / Google Maven el 2026-12-13.
+Se compila con el **Android SDK** (plataforma 37.2, build-tools 36.1): su licencia ("Android Software Development Kit License Agreement")
+se acepta en la máquina de compilación con `sdkmanager --licenses`; el SDK no se incluye en el repositorio ni en el APK.
+Gradle 9.9.4 (Apache-2.0) mediante el wrapper; el wrapper se valida en CI.
+
+| Biblioteca | Versión | Licencia | Motivo |
+|---|---|---|---|
+| Android Gradle Plugin (Kotlin integrado) | 9.5.3 | Apache-2.0 | compilación del APK |
+| Kotlin (compilador, plugins Compose y serialization) | 2.5.0 | Apache-2.0 | lenguaje |
+| AndroidX core-ktx / activity-compose / lifecycle | 1.19.1 / 1.13.0 / 2.11.1 | Apache-2.0 | base de la app |
+| Jetpack Compose (BOM) + Material 3 | 2026.12.00 | Apache-2.0 | interfaz |
+| WorkManager | 2.12.0 | Apache-2.0 | transferencias en segundo plano, reanudables, con notificación |
+| OkHttp (+ Okio) | 5.5.1 | Apache-2.0 | HTTP/TLS con anclaje SPKI propio (ADR-0004), Range, subida por partes |
+| kotlinx.serialization-json | 1.13.0 | Apache-2.0 | JSON del contrato |
+| kotlinx.coroutines-android | 1.11.0 | Apache-2.0 | trabajo fuera del hilo principal |
+| JUnit 4 | 4.13.2 | EPL-1.0 | sólo pruebas |
+| Robolectric | 4.18.1 | MIT | sólo pruebas: pantallas reales en la JVM, con capturas |
+| Compose ui-test / work-testing | BOM / 2.12.0 | Apache-2.0 | sólo pruebas |
+
 ## Herramientas (no se distribuyen)
 Redocly CLI (MIT) para lint OpenAPI · govulncheck (BSD-3) · gitleaks (MIT) · Syft/anchore sbom-action (Apache-2.0).
 

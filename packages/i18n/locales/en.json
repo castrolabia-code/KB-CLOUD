@@ -541,13 +541,18 @@
       "remember": "Keep me signed in on this phone (protected by the Android keystore)"
     },
     "trust": {
-      "title": "Is this your server?"
+      "title": "Is this your server?",
+      "compare": "First connection to this server. Compare this fingerprint with the one shown in the server Panel, on Home (\"Server fingerprint\"):",
+      "server": "{name} · version {version}"
     },
     "files": {
       "savedTo": "Saved to Downloads/KB-CLOUD.",
       "servers": "Servers",
       "addServer": "Add server",
-      "forget": "Forget this server"
+      "forget": "Forget this server",
+      "forgetConfirm": "You will be signed out and \"{name}\" will be removed from this phone. Nothing is deleted on the server.",
+      "upFolder": "Parent folder",
+      "noPermission": "Without the notification permission you will not see progress outside the app; transfers continue anyway."
     },
     "notify": {
       "channel": "Transfers",
@@ -556,6 +561,12 @@
       "waiting": "Waiting for connection…",
       "done": "Finished: {name}",
       "failed": "Could not finish: {name}"
+    },
+    "transfers": {
+      "cancelConfirm": "Cancel \"{name}\"? A cancelled upload is discarded and has to start over.",
+      "localError": "The file could not be read or written on this phone.",
+      "sizeUnknown": "This file does not report its size and cannot be uploaded.",
+      "signInAgain": "Sign in again to continue."
     }
   }
 }

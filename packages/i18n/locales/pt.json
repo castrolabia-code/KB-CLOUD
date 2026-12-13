@@ -541,13 +541,18 @@
       "remember": "Manter a sessão iniciada neste celular (protegida pelo armazenamento de chaves do Android)"
     },
     "trust": {
-      "title": "É o seu servidor?"
+      "title": "É o seu servidor?",
+      "compare": "Primeira conexão com este servidor. Compare esta impressão digital com a que aparece no Painel do servidor, em Início («Impressão digital do servidor»):",
+      "server": "{name} · versão {version}"
     },
     "files": {
       "savedTo": "Salvo em Downloads/KB-CLOUD.",
       "servers": "Servidores",
       "addServer": "Adicionar servidor",
-      "forget": "Esquecer este servidor"
+      "forget": "Esquecer este servidor",
+      "forgetConfirm": "A sessão será encerrada e «{name}» será removido deste telefone. Nada é apagado no servidor.",
+      "upFolder": "Pasta superior",
+      "noPermission": "Sem a permissão de notificações você não verá o progresso fora do app; as transferências continuam mesmo assim."
     },
     "notify": {
       "channel": "Transferências",
@@ -556,6 +561,12 @@
       "waiting": "Aguardando conexão…",
       "done": "Concluído: {name}",
       "failed": "Não foi possível concluir: {name}"
+    },
+    "transfers": {
+      "cancelConfirm": "Cancelar «{name}»? Um envio cancelado é descartado e precisa começar de novo.",
+      "localError": "Não foi possível ler ou gravar o arquivo neste telefone.",
+      "sizeUnknown": "Este arquivo não informa o tamanho e não pode ser enviado.",
+      "signInAgain": "Entre novamente para continuar."
     }
   }
 }

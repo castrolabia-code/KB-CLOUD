@@ -1,0 +1,82 @@
+package com.castrolabs.kbcloud
+
+import android.app.Application
+import android.os.Build
+import android.provider.Settings
+import com.castrolabs.kbcloud.core.Catalog
+import com.castrolabs.kbcloud.core.KbApi
+import com.castrolabs.kbcloud.data.KeystoreTokenStore
+import com.castrolabs.kbcloud.data.SavedServer
+import com.castrolabs.kbcloud.data.ServerStore
+import com.castrolabs.kbcloud.transfer.Transfers
+import java.util.Locale
+
+/** Process-wide state: catalogs, saved servers, one API client per server, transfers. */
+class KbApp : Application() {
+    lateinit var servers: ServerStore
+        private set
+    lateinit var tokens: KeystoreTokenStore
+        private set
+    lateinit var transfers: Transfers
+        private set
+
+    private val apis = HashMap<String, KbApi>()
+
+    override fun onCreate() {
+        super.onCreate()
+        servers = ServerStore(this)
+        tokens = KeystoreTokenStore(this)
+        transfers = Transfers(this)
+        refreshCatalog()
+    }
+
+    /** Loads the catalog for the phone's current language (called again when it changes). */
+    fun refreshCatalog() {
+        val lang = Catalog.languageFor(Locale.getDefault().toLanguageTag())
+        if (L.catalogOrNull?.language == lang) return
+        L.catalog = Catalog.load(lang) { name -> assets.open("$name.json").bufferedReader().use { it.readText() } }
+    }
+
+    /** The client for a saved server, shared by the screens and the transfer workers. */
+    @Synchronized
+    fun api(serverId: String): KbApi? {
+        apis[serverId]?.let { return it }
+        val s = servers.find(serverId) ?: return null
+        return KbApi(s.endpoint, tokens).also { apis[serverId] = it }
+    }
+
+    /** Registers a client created for a server the user just confirmed. */
+    @Synchronized
+    fun adopt(server: SavedServer, api: KbApi) {
+        servers.upsert(server)
+        apis[server.serverId] = api
+    }
+
+    @Synchronized
+    fun forget(serverId: String) {
+        apis.remove(serverId)
+        tokens.clear(serverId)
+        servers.remove(serverId)
+    }
+
+    val deviceName: String
+        get() = runCatching { Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME) }.getOrNull()
+            ?.takeIf { it.isNotBlank() } ?: "${Build.MANUFACTURER} ${Build.MODEL}".trim()
+}
+
+/** Translation shortcut used by every screen (key, then "name" to value pairs). */
+object L {
+    @Volatile var catalogOrNull: Catalog? = null
+        private set
+    var catalog: Catalog
+        get() = catalogOrNull!!
+        set(v) { catalogOrNull = v }
+}
+
+fun t(key: String, vararg vars: Pair<String, Any?>) = L.catalog.t(key, *vars)
+
+/** Message for any failure: API errors by code, local problems by a generic text. */
+fun errorText(e: Throwable): String = when (e) {
+    is com.castrolabs.kbcloud.core.ApiException -> L.catalog.error(e.code)
+    else -> t("android.transfers.localError")
+}

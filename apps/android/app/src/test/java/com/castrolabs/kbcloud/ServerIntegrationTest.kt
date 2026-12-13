@@ -10,11 +10,7 @@ import com.castrolabs.kbcloud.core.UploadSource
 import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
-import java.net.ServerSocket
-import java.net.Socket
-import java.nio.file.Files
 import java.security.MessageDigest
-import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 import org.junit.AfterClass
 import org.junit.Assert.assertArrayEquals
@@ -32,48 +28,21 @@ import org.junit.Test
  */
 class ServerIntegrationTest {
     companion object {
-        private const val ADMIN = "castro"
-        private const val PASSWORD = "el perro come manzanas"
-        private var proc: Process? = null
-        private lateinit var dir: File
-        private var base = ""
-        private var cliFingerprint = ""
-
-        private fun run(bin: String, vararg args: String, stdin: String? = null): String {
-            val p = ProcessBuilder(bin, *args).redirectErrorStream(true).start()
-            stdin?.let { p.outputStream.use { o -> o.write(it.toByteArray()) } } ?: p.outputStream.close()
-            val out = p.inputStream.bufferedReader().readText()
-            check(p.waitFor(60, TimeUnit.SECONDS) && p.exitValue() == 0) { "${args.joinToString(" ")}: $out" }
-            return out
-        }
+        private const val ADMIN = TestServer.ADMIN
+        private const val PASSWORD = TestServer.PASSWORD
+        private var server: TestServer? = null
+        private val dir get() = server!!.dir
+        private val base get() = server!!.base
+        private val cliFingerprint get() = server!!.cliFingerprint
 
         @BeforeClass @JvmStatic
-        fun start() {
-            val bin = System.getenv("KBCLOUD_SERVER_BIN").orEmpty()
-            if (bin.isEmpty() || !File(bin).canExecute()) return
-            dir = Files.createTempDirectory("kbcloud-android-it").toFile()
-            val data = File(dir, "data").apply { mkdirs() } // areas may not live inside the data directory
-            val port = ServerSocket(0).use { it.localPort }
-            run(bin, "init", "--data-dir", data.path, "--name", "IT", "--port", "$port", "--listen", "127.0.0.1", "--admin-user", ADMIN, "--password-stdin", stdin = "$PASSWORD\n")
-            cliFingerprint = run(bin, "identity", "show", "--data-dir", data.path).lines().first { it.startsWith("SPKI SHA-256:") }.substringAfter(":").trim()
-            proc = ProcessBuilder(bin, "run", "--data-dir", data.path).redirectErrorStream(true).redirectOutput(File(dir, "server.out")).start()
-            base = "https://127.0.0.1:$port/"
-            val deadline = System.currentTimeMillis() + 15_000
-            while (System.currentTimeMillis() < deadline) {
-                try { Socket("127.0.0.1", port).close(); return } catch (_: Exception) { Thread.sleep(200) }
-            }
-            error("server did not start")
-        }
+        fun start() { server = TestServer.start() }
 
         @AfterClass @JvmStatic
-        fun stop() {
-            proc?.destroy()
-            proc?.waitFor(10, TimeUnit.SECONDS)
-            if (::dir.isInitialized) dir.deleteRecursively()
-        }
+        fun stop() { server?.stop() }
     }
 
-    private fun requireServer() = assumeTrue("KBCLOUD_SERVER_BIN not set", proc != null)
+    private fun requireServer() = assumeTrue("KBCLOUD_SERVER_BIN not set", server != null)
 
     private class FileSource(val f: File, override val name: String = f.name) : UploadSource {
         override val size get() = f.length()

@@ -3,7 +3,7 @@
 > Fuente de continuidad entre sesiones. Actualizar al cerrar cada bloque de trabajo.
 
 **Última actualización:** 2026-12-13
-**Fase actual:** 06 — **cliente Windows `KbCloud.exe`** (ADR-0017) sobre la biblioteca compartida `KbCloud.Wpf`: varios servidores, explorador y transferencias reanudables, bandeja, sesión DPAPI, instancia única; pendiente de uso real en la PC del usuario. Fases 04–05 completas salvo validaciones reales (prueba >4 GB en KB-SERVER). Acceso LAN verificado por el usuario. Falta: cliente Android (Fase 07), SMART (Fase 03), sincronización (Fase 09).
+**Fase actual:** 07 — **app Android** (ADR-0018, `apps/android`): conexión con huella, sesión en Android Keystore, explorador, transferencias WorkManager reanudables; probada en la JVM contra el motor real y con recorrido de pantallas (Robolectric); falta probar en un teléfono real. Antes: 06 — **cliente Windows `KbCloud.exe`** (ADR-0017) sobre la biblioteca compartida `KbCloud.Wpf`: varios servidores, explorador y transferencias reanudables, bandeja, sesión DPAPI, instancia única; pendiente de uso real en la PC del usuario. Fases 04–05 completas salvo validaciones reales (prueba >4 GB en KB-SERVER). Acceso LAN verificado por el usuario. Falta: cliente Android (Fase 07), SMART (Fase 03), sincronización (Fase 09).
 **Rama de trabajo:** `claude/kind-faraday-u62zmd`
 
 ## Completado
@@ -31,7 +31,9 @@
 | Vinculación QR/PIN | Fase 08. |
 | Panel web en Windows real (Edge/Chrome, advertencia de certificado autofirmado) | Requiere prueba manual del usuario. |
 | App WPF y asistente `--setup` en uso interactivo | Compilan y pasan `--self-test` en CI (Windows real); requieren prueba manual: elevación UAC, alta del servicio, ACLs y firewall. |
-| Android SDK | No instalado (Fase 07). .NET 10 SDK instalado (paquete Ubuntu `dotnet-sdk-10.0`). |
+| Android en teléfono real | Sin emulador acelerado en el entorno (sin KVM): la app se prueba en la JVM (Robolectric + motor real). Pendiente de validación real: instalación del APK, notificaciones, transferencias en segundo plano, Keystore. |
+| APK firmado | La clave de firma debe quedar fuera del repositorio; Fase 14. El CI genera sólo APK de depuración. |
+| `distributionSha256Sum` del wrapper de Gradle | downloads.gradle.org bloqueado en el entorno; el CI valida el `gradle-wrapper.jar`. |
 
 ## Resultados locales (2026-12-13, Linux x64)
 - `go vet` (linux + windows) OK · `go test -race ./...` 11 paquetes OK (nuevo: `webui`, `TestBrowserCookieSession`).
@@ -56,7 +58,11 @@ Ver `docs/architecture/adr/`. Resumen: Go 1.26 + SQLite Go puro; archivos en dis
 - Tests de permisos Unix en Windows (CI) → condicionados por SO.
 - Política de contraseñas: falso positivo por subcadena del usuario ("ana" en "manzanas") → ahora exige ≥10 caracteres sin el nombre de usuario + test.
 
-## Próximos pasos (Fase 06 → 07)
+## Próximos pasos (Fase 07)
+1. ~~App Android~~ ✅ `apps/android` (compilar: `cd apps/android && ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`, con `ANDROID_HOME` y `KBCLOUD_SERVER_BIN`). Si Maven Central responde 429 en este entorno, usar un init script local con el espejo de Google (`maven-central.storage-download.googleapis.com`).
+2. Prueba del usuario en su teléfono (APK de depuración). Luego: subida de carpetas, renombrar/mover, inicio de la Fase 08 (mDNS, QR).
+
+## Próximos pasos (Fase 06 → 07, histórico)
 1. ~~Biblioteca WPF compartida~~ ✅ `packages/dotnet/KbCloud.Wpf` (`KbHost` configura cada app).
 2. ~~Cliente Windows~~ ✅ `apps/windows/KbCloud.Windows` → `KbCloud.exe`; CI publica y ejecuta `--self-test` en Windows real.
 3. Pendiente Fase 06: inicio con Windows opcional (con consentimiento), validación interactiva del usuario.

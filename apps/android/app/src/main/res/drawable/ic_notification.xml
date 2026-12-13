@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon: the cloud outline of kb-cloud-mark.svg, single colour as Android requires. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M18,46h30a10,10 0,0 0,1 -20a14,14 0,0 0,-26 -5a9,9 0,0 0,-5 17a8,8 0,0 0,0 8z" />
+</vector>

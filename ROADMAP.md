@@ -61,13 +61,16 @@ Criterios: listar/crear/renombrar/copiar/mover/eliminar a papelera con `os.Root`
 Criterios: subida por bloques reanudable e idempotente; archivos parciales aislados; SHA-256 antes de publicar; reemplazo atómico; colas persistentes, prioridades, límites de ancho de banda; recuperación tras reinicio de cliente y servidor; prueba > 4 GB.
 - ✅ Subida reanudable (ADR-0016): bloques ≤16 MiB con fsync, parciales en `.kbcloud-uploads`, SHA-256 verificado antes de publicar, conflicto fail/rename/replace, recuperación al reiniciar el servidor, vencimiento a 7 días.
 - ✅ Panel web: archivos y carpetas, reintento automático, reanudación tras recargar. Apps Windows: cola, descargas reanudables con `Range`/`If-Range` que nunca sobrescriben, límites de velocidad.
-- ✅ Reanudación observada por el usuario desde otra PC (1,2 GB). ⏳ Prueba > 4 GB con corte de red en KB-SERVER. ⚪ Prioridades de cola; colas en Android (Fase 07).
+- ✅ Reanudación observada por el usuario desde otra PC (1,2 GB). ⏳ Prueba > 4 GB con corte de red en KB-SERVER. ⚪ Prioridades de cola. ✅ Colas en Android (Fase 07).
 
 ## FASE 06 — KB CLOUD WINDOWS 🟡
 Criterios: cliente de escritorio para todos los roles; varios servidores; transferencias en segundo plano; bandeja; sesión protegida; misma API y confianza por huella.
 - ✅ `KbCloud.exe` (ADR-0017) sobre la biblioteca compartida `KbCloud.Wpf`: servidores recordados con selector, conexión con huella SPKI, explorador y cola reanudable, sesión cifrada con DPAPI, ícono de bandeja que mantiene las transferencias con la ventana cerrada y avisa al terminar, instancia única. Compila y pasa su autotest en Windows real (CI).
 - ⏳ Uso interactivo en la PC del usuario. ⚪ Inicio con Windows (opcional), sincronización de carpetas (Fase 09), unidad virtual (Fase 13).
-## FASE 07 — KB CLOUD ANDROID ⚪
+## FASE 07 — KB CLOUD ANDROID 🟡
+Criterios: app para todos los roles; varios servidores; conexión con huella; sesión protegida por el sistema; explorador; subidas y descargas en segundo plano, reanudables y con notificación; mismos textos y códigos de error.
+- ✅ App Kotlin + Compose (ADR-0018): huella SPKI, sesión cifrada con el Android Keystore, explorador, crear carpeta, papelera, subidas/descargas con WorkManager (reanudables, red requerida, notificación), conflicto conservar ambos / reemplazar, descargas a Descargas/KB-CLOUD. Probado en la JVM contra el motor real, con recorrido de pantallas y capturas (Robolectric); APK de depuración en CI.
+- ⏳ Prueba en un teléfono real. ⚪ Subida de carpetas, renombrar/mover, vinculación por QR (Fase 08), backup de fotos (Fase 10), APK firmado (Fase 14).
 ## FASE 08 — Descubrimiento mDNS, QR, múltiples servidores, VPN (Tailscale), diagnóstico de red ⚪
 ## FASE 09 — Sincronización, conflictos, modo offline ⚪
 ## FASE 10 — Backup de fotos/videos, galería, álbum familiar, música, documentos ⚪

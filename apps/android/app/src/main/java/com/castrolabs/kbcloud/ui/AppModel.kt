@@ -1,0 +1,298 @@
+package com.castrolabs.kbcloud.ui
+
+import android.app.Application
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.castrolabs.kbcloud.KbApp
+import com.castrolabs.kbcloud.core.ApiException
+import com.castrolabs.kbcloud.core.FileEntry
+import com.castrolabs.kbcloud.core.FileListing
+import com.castrolabs.kbcloud.core.FileRoot
+import com.castrolabs.kbcloud.core.Fingerprint
+import com.castrolabs.kbcloud.core.KbApi
+import com.castrolabs.kbcloud.core.ProbeResult
+import com.castrolabs.kbcloud.data.SavedServer
+import com.castrolabs.kbcloud.errorText
+import com.castrolabs.kbcloud.t
+import com.castrolabs.kbcloud.transfer.ContentSource
+import com.castrolabs.kbcloud.transfer.SizeUnknownException
+import com.castrolabs.kbcloud.transfer.TransferSpec
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+sealed interface Screen {
+    data object Start : Screen
+    data object Connect : Screen
+    data class Trust(val probe: ProbeResult, val changed: Boolean) : Screen
+    data class Login(val server: SavedServer, val needsCode: Boolean = false) : Screen
+    data object Files : Screen
+    data object Transfers : Screen
+}
+
+/** All screen state. API calls are blocking and run on Dispatchers.IO; state changes on the main thread. */
+class AppModel(application: Application) : AndroidViewModel(application) {
+    private val app = application as KbApp
+    val transfers = app.transfers
+
+    var screen by mutableStateOf<Screen>(Screen.Start)
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    /** One-line feedback (errors and confirmations), shown until dismissed. */
+    var message by mutableStateOf<String?>(null)
+    var server by mutableStateOf<SavedServer?>(null)
+        private set
+    var servers by mutableStateOf(app.servers.all())
+        private set
+
+    var roots by mutableStateOf<List<FileRoot>?>(null)
+        private set
+    var root by mutableStateOf<FileRoot?>(null)
+        private set
+    var listing by mutableStateOf<FileListing?>(null)
+        private set
+    /** Set when the current server could not be reached: the files screen offers to retry. */
+    var offline by mutableStateOf(false)
+        private set
+
+    private var api: KbApi? = null
+
+    init {
+        op {
+            val last = app.servers.last?.let(app.servers::find) ?: app.servers.all().lastOrNull()
+            if (last == null) screen = Screen.Connect else openServer(last)
+        }
+    }
+
+    // ---- servers and sessions ----
+
+    fun connect(address: String) = op {
+        val a = address.trim()
+        if (a.isEmpty() || ("://" in a && !a.startsWith("https://", ignoreCase = true))) {
+            message = t("admin.connect.invalidAddress")
+            return@op
+        }
+        val p = io { KbApi.probe(a) }
+        val known = app.servers.find(p.info.serverId)
+        if (known != null && Fingerprint.matches(known.spkiSha256, p.observedSpkiSha256)) {
+            openServer(remember(known.copy(baseUrl = p.baseUrl, name = p.info.serverName), sameKey = true))
+        } else {
+            screen = Screen.Trust(p, changed = known != null)
+        }
+    }
+
+    /** The user compared the fingerprint and confirmed it. */
+    fun trust(p: ProbeResult) = op {
+        val s = SavedServer(p.info.serverId, p.info.serverName, p.baseUrl, p.observedSpkiSha256)
+        openServer(remember(s, sameKey = false))
+    }
+
+    private fun remember(s: SavedServer, sameKey: Boolean): SavedServer {
+        val old = app.servers.find(s.serverId)
+        if (old == null || old != s) {
+            if (!sameKey) app.tokens.clear(s.serverId) // a new key never inherits a session
+            app.adopt(s, KbApi(s.endpoint, app.tokens))
+        } else {
+            app.servers.last = s.serverId
+        }
+        servers = app.servers.all()
+        return s
+    }
+
+    private suspend fun openServer(s: SavedServer) {
+        server = s
+        app.servers.last = s.serverId
+        resetFiles()
+        val a = app.api(s.serverId) ?: return run { screen = Screen.Connect }
+        api = a
+        a.onSessionLost = { viewModelScope.launch { screen = Screen.Login(s) } }
+        when {
+            a.currentUser != null -> showFiles()
+            !a.hasStoredSession -> screen = Screen.Login(s)
+            else -> try {
+                if (io { a.resume() }) showFiles() else screen = Screen.Login(s)
+            } catch (e: ApiException) {
+                if (!e.transient) throw e
+                offline = true // keep the session; the files screen offers to retry
+                screen = Screen.Files
+            }
+        }
+    }
+
+    fun login(username: String, password: String, code: String, recovery: String, remember: Boolean) = op {
+        val s = server ?: return@op
+        val a = api ?: return@op
+        try {
+            io { a.login(username.trim(), password, app.deviceName, code, recovery, remember) }
+            showFiles()
+        } catch (e: ApiException) {
+            if (e.code == "auth.totp_required") screen = Screen.Login(s, needsCode = true)
+            throw e
+        }
+    }
+
+    fun switchTo(s: SavedServer) = op { if (s.serverId != server?.serverId) openServer(s) }
+
+    fun addServer() {
+        message = null
+        screen = Screen.Connect
+    }
+
+    /** Back from the connect / trust / login screens. Returns false when there is nowhere to go. */
+    fun back(): Boolean = when (val sc = screen) {
+        is Screen.Transfers -> { screen = Screen.Files; true }
+        is Screen.Files -> up()
+        is Screen.Trust -> { screen = Screen.Connect; true }
+        is Screen.Login -> { screen = Screen.Connect; true }
+        is Screen.Connect -> if (api?.currentUser != null) { screen = Screen.Files; true } else false
+        Screen.Start -> false
+    }
+
+    fun signOut() = op {
+        val s = server ?: return@op
+        runCatching { io { api?.logout() } } // the local session is cleared even if the server is unreachable
+        resetFiles()
+        screen = Screen.Login(s)
+    }
+
+    /** Signs out and removes the server from this phone. Nothing is deleted on the server. */
+    fun forget() = op {
+        val s = server ?: return@op
+        runCatching { io { api?.logout() } }
+        app.forget(s.serverId)
+        servers = app.servers.all()
+        api = null
+        server = null
+        resetFiles()
+        val next = servers.lastOrNull()
+        if (next != null) openServer(next) else screen = Screen.Connect
+    }
+
+    // ---- files ----
+
+    private suspend fun showFiles() {
+        offline = false
+        screen = Screen.Files
+        val a = api ?: return
+        roots = io { a.roots() }
+        root?.let { r -> roots?.firstOrNull { it.areaId == r.areaId && it.path == r.path }?.let { load(it, listing?.path ?: it.path) } }
+    }
+
+    private fun resetFiles() {
+        roots = null
+        root = null
+        listing = null
+    }
+
+    fun retry() = op {
+        val a = api ?: return@op
+        if (a.currentUser == null) {
+            if (!io { a.resume() }) { server?.let { screen = Screen.Login(it) }; return@op }
+        }
+        showFiles()
+    }
+
+    fun open(r: FileRoot) = op { load(r, r.path) }
+
+    fun open(e: FileEntry) = op { root?.let { load(it, e.path) } }
+
+    fun refresh() = op {
+        val r = root
+        if (r == null) roots = io { api!!.roots() } else load(r, listing?.path ?: r.path)
+    }
+
+    /** Goes to the parent folder, or back to the list of locations. */
+    fun up(): Boolean {
+        val r = root ?: return false
+        val path = listing?.path ?: r.path
+        if (path.length <= r.path.length) {
+            root = null
+            listing = null
+            return true
+        }
+        val parent = path.substringBeforeLast('/', "")
+        op { load(r, if (parent.length < r.path.length) r.path else parent) }
+        return true
+    }
+
+    fun loadMore() = op {
+        val r = root ?: return@op
+        val cur = listing ?: return@op
+        val next = io { api!!.list(r.areaId, cur.path, offset = cur.entries.size) }
+        listing = next.copy(entries = cur.entries + next.entries, offset = 0)
+    }
+
+    private suspend fun load(r: FileRoot, path: String) {
+        val l = io { api!!.list(r.areaId, path) }
+        root = r
+        listing = l
+    }
+
+    fun mkdir(name: String) = op {
+        val r = root ?: return@op
+        val l = listing ?: return@op
+        io { api!!.mkdir(r.areaId, l.path, name.trim()) }
+        message = t("web.files.created")
+        load(r, l.path)
+    }
+
+    fun trash(e: FileEntry) = op {
+        val r = root ?: return@op
+        io { api!!.trash(r.areaId, e.path) }
+        message = t("web.files.trashed")
+        load(r, listing?.path ?: r.path)
+    }
+
+    // ---- transfers ----
+
+    fun download(e: FileEntry) {
+        val s = server ?: return
+        val r = root ?: return
+        transfers.enqueue(TransferSpec(TransferSpec.DOWNLOAD, s.serverId, r.areaId, e.path, e.name, size = e.size, modified = e.modified))
+        message = t("android.files.savedTo")
+    }
+
+    fun upload(uris: List<Uri>) = op {
+        val s = server ?: return@op
+        val r = root ?: return@op
+        val dir = listing?.path ?: return@op
+        var unknown = 0
+        for (u in uris) {
+            try {
+                val src = io { ContentSource(app.contentResolver, u) }
+                transfers.enqueue(TransferSpec(TransferSpec.UPLOAD, s.serverId, r.areaId, dir, src.name, uri = u.toString(), size = src.size))
+            } catch (e: SizeUnknownException) {
+                unknown++
+            }
+        }
+        if (unknown > 0) message = t("android.transfers.sizeUnknown")
+        if (uris.size > unknown) screen = Screen.Transfers
+    }
+
+    fun showTransfers() { screen = Screen.Transfers }
+
+    // ---- plumbing ----
+
+    private fun op(block: suspend () -> Unit) = viewModelScope.launch {
+        busy = true
+        try {
+            block()
+        } catch (e: ApiException) {
+            message = errorText(e)
+            if (e.code == "unauthorized") server?.let { screen = Screen.Login(it) }
+        } catch (e: java.io.IOException) {
+            message = errorText(e)
+        } catch (e: SecurityException) {
+            message = errorText(e)
+        } finally {
+            busy = false
+        }
+    }
+
+    private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
+}

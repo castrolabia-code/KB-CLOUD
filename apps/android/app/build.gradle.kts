@@ -25,6 +25,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Signing keys stay outside the repository (spec): the release is signed
             // only when keystore.properties exists on the build machine.
@@ -41,9 +42,12 @@ android {
     }
 
     testOptions {
+        unitTests.isIncludeAndroidResources = true // Robolectric screen tests
         unitTests.all {
             // Integration tests start a real kbcloud-server when this points to the binary.
             it.environment("KBCLOUD_SERVER_BIN", System.getenv("KBCLOUD_SERVER_BIN") ?: "")
+            // Screen tests save PNG captures here (CI uploads them as an artifact).
+            it.environment("KBCLOUD_SNAPSHOT_DIR", System.getenv("KBCLOUD_SNAPSHOT_DIR") ?: layout.buildDirectory.dir("screens").get().asFile.path)
         }
     }
 }
@@ -69,4 +73,9 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.androidx.work.testing)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

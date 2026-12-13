@@ -1,5 +1,6 @@
 package com.castrolabs.kbcloud.core
 
+import android.annotation.SuppressLint
 import java.security.SecureRandom
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
@@ -17,6 +18,7 @@ import okhttp3.OkHttpClient
  * which is strictly stronger for this connection; nothing else in the app
  * trusts anything less than the system defaults.
  */
+@SuppressLint("CustomX509TrustManager") // deliberate: stricter than the CAs, see above
 class PinnedTrustManager(private val pin: String) : X509TrustManager {
     override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
         val leaf = chain?.firstOrNull() ?: throw CertificateException("no certificate")
@@ -29,6 +31,7 @@ class PinnedTrustManager(private val pin: String) : X509TrustManager {
 }
 
 /** First contact only: records the key the server presents so the user can compare it. */
+@SuppressLint("CustomX509TrustManager") // only /server/info is fetched with it (public, no credentials); the key is then checked
 class RecordingTrustManager : X509TrustManager {
     @Volatile var observed: String? = null
         private set

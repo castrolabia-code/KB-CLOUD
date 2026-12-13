@@ -88,8 +88,24 @@ for (const adminSrc of wpfSrcs) try {
   if (e.code !== "ENOENT") throw e;
 }
 
+// Same for the Android app (Kotlin): t("key") and t("key", "name" to …).
+const androidSrc = join(root, "apps/android/app/src");
+const walkKt = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+  e.isDirectory() ? (e.name === "build" ? [] : walkKt(join(d, e.name))) : /\.kt$/.test(e.name) ? [join(d, e.name)] : []);
+let androidKeys = 0;
+try {
+  for (const f of walkKt(androidSrc)) {
+    for (const m of readFileSync(f, "utf8").matchAll(/\bt\("([A-Za-z0-9_.]+)"\s*[,)]/g)) {
+      androidKeys++;
+      if (!ref.has(m[1])) problems.push(`${f.slice(root.length + 1)}: unknown i18n key ${m[1]}`);
+    }
+  }
+} catch (e) {
+  if (e.code !== "ENOENT") throw e;
+}
+
 if (problems.length) {
   console.error("Contract check FAILED:\n  - " + problems.join("\n  - "));
   process.exit(1);
 }
-console.log(`Contract check OK: ${goCodes.size} error codes, ${Object.keys(catalogs).length} catalogs × ${ref.size} keys, ${webKeys} web + ${adminKeys} WPF key uses.`);
+console.log(`Contract check OK: ${goCodes.size} error codes, ${Object.keys(catalogs).length} catalogs × ${ref.size} keys, ${webKeys} web + ${adminKeys} WPF + ${androidKeys} Android key uses.`);

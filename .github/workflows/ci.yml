@@ -178,6 +178,46 @@ jobs:
           path: dist/admin/KbCloudAdmin.exe
           if-no-files-found: error
 
+  android:
+    name: Android — unit, server integration and screen tests, lint, debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: gradle/actions/wrapper-validation@v6 # the committed wrapper jar must be an official Gradle release
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/server/go.mod
+          cache-dependency-path: apps/server/go.sum
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Android SDK platform 37.2 and build tools
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.2" "build-tools;36.1.0" > /dev/null
+      - name: Build kbcloud-server for integration tests
+        working-directory: apps/server
+        run: go build -o "$RUNNER_TEMP/kbcloud-server" ./cmd/kbcloud-server
+      - name: Tests, lint and debug APK (debug key only, not a signed release)
+        working-directory: apps/android
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+        env:
+          KBCLOUD_SERVER_BIN: ${{ runner.temp }}/kbcloud-server
+          KBCLOUD_SNAPSHOT_DIR: ${{ runner.temp }}/android-screens
+      - name: Every screen was captured
+        run: test "$(ls "$RUNNER_TEMP"/android-screens/android-*.png | wc -l)" -ge 6
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-screens-${{ github.sha }}
+          path: ${{ runner.temp }}/android-screens
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kbcloud-android-debug-${{ github.sha }}
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+
   contracts:
     name: API contract and i18n
     runs-on: ubuntu-latest
