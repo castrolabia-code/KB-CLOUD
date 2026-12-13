@@ -13,5 +13,5 @@ c = im.crop((int(200 * s), int(170 * s), int(790 * s), int(620 * s)))
 side = max(c.size)
 sq = Image.new("RGB", (side, side), c.getpixel((2, 2)))
 sq.paste(c, ((side - c.size[0]) // 2, (side - c.size[1]) // 2))
-sq.resize((256, 256), Image.LANCZOS).save(brand / "kb-cloud.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+sq.resize((256, 256), Image.LANCZOS).save(brand / "kb-cloud.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)], bitmap_format="bmp")  # WPF's decoder rejects PNG entries
 print("wrote", brand / "kb-cloud.ico")

@@ -18,8 +18,19 @@ public partial class App : Application
     /// <summary>Set while quitting on purpose, so closing the main window does not hide it to the tray.</summary>
     public static bool Exiting { get; private set; }
 
-    public static BitmapFrame AppIcon { get; } =
-        BitmapFrame.Create(new Uri("pack://application:,,,/KbCloud;component/Assets/kb-cloud.ico"));
+    private static readonly Lazy<BitmapFrame?> Icon = new(() =>
+    {
+        try
+        {
+            return BitmapFrame.Create(new Uri("pack://application:,,,/KbCloud;component/Assets/kb-cloud.ico"));
+        }
+        catch (Exception ex) when (ex is System.IO.FileFormatException or System.IO.IOException or NotSupportedException)
+        {
+            return null; // a missing window icon must never stop the app
+        }
+    });
+
+    public static BitmapFrame? AppIcon => Icon.Value;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
