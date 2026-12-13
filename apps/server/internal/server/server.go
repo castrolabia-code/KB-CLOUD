@@ -138,7 +138,10 @@ func Run(ctx context.Context, opts Options) (err error) {
 	metrics := &httpapi.MetricsCache{DiskPath: opts.DataDir}
 	metrics.Refresh()
 	hub := events.NewHub(maxEventStreams)
-	api := &httpapi.API{Cfg: cfg, DB: database, ID: id, Storage: sm, Files: &files.Service{DB: database.DB, Storage: sm, Log: log}, Auth: authSvc, Log: log, Started: time.Now(), Metrics: metrics, Events: hub, StreamHeartbeat: opts.EventHeartbeat}
+	api := &httpapi.API{Cfg: cfg, DB: database, ID: id, Storage: sm, Files: &files.Service{DB: database.DB, Storage: sm, Log: log, MaxTransfers: cfg.Limits.MaxConcurrentTransfers}, Auth: authSvc, Log: log, Started: time.Now(), Metrics: metrics, Events: hub, StreamHeartbeat: opts.EventHeartbeat}
+
+	// Align partial uploads with what the database confirmed (ADR-0016).
+	api.Files.RecoverUploads(context.Background())
 
 	ln := opts.Listener
 	if ln == nil {
@@ -247,6 +250,7 @@ func startBackground(ctx context.Context, wg *sync.WaitGroup, log *slog.Logger, 
 		}
 	})
 	every("maintenance", 6*time.Hour, func() {
+		api.Files.ExpireUploads(ctx)
 		n, err := audit.Prune(ctx, database, time.Duration(cfg.Log.RetainDays)*24*time.Hour)
 		if err != nil {
 			log.Warn("activity log prune failed", "err", err)

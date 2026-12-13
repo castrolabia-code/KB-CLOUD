@@ -65,7 +65,13 @@
     "auth.password_too_long": "The password is too long.",
     "auth.password_weak": "The password is too common or contains the username.",
     "user.exists": "A user with that name already exists.",
-    "user.last_admin": "The last active administrator cannot be removed, disabled or demoted."
+    "user.last_admin": "The last active administrator cannot be removed, disabled or demoted.",
+    "upload.not_found": "The upload no longer exists (it was completed, cancelled or expired). Upload the file again.",
+    "upload.offset_mismatch": "The server expected a different part of the file. The upload resumes from where it stopped.",
+    "upload.busy": "This upload is already being sent from another tab or device.",
+    "upload.incomplete": "Not all of the file data has arrived yet.",
+    "upload.hash_mismatch": "The file arrived damaged (SHA-256 check failed). It was not saved; upload it again.",
+    "upload.size_exceeded": "More data was sent than the declared file size."
   },
   "storage": {
     "status": {

@@ -65,7 +65,13 @@
     "auth.password_too_long": "La contraseña es demasiado larga.",
     "auth.password_weak": "La contraseña es demasiado común o contiene el nombre de usuario.",
     "user.exists": "Ya existe un usuario con ese nombre.",
-    "user.last_admin": "No se puede quitar, deshabilitar ni degradar al último administrador activo."
+    "user.last_admin": "No se puede quitar, deshabilitar ni degradar al último administrador activo.",
+    "upload.not_found": "La subida ya no existe (se completó, se canceló o venció). Volvé a subir el archivo.",
+    "upload.offset_mismatch": "El servidor esperaba otra parte del archivo. La subida se retoma desde donde quedó.",
+    "upload.busy": "Esta subida ya se está enviando desde otra pestaña o dispositivo.",
+    "upload.incomplete": "Todavía no llegaron todos los datos del archivo.",
+    "upload.hash_mismatch": "El archivo llegó dañado (la verificación SHA-256 no coincide). No se guardó; volvé a subirlo.",
+    "upload.size_exceeded": "Se enviaron más datos que el tamaño declarado del archivo."
   },
   "storage": {
     "status": {

@@ -65,7 +65,13 @@
     "auth.password_too_long": "A senha é longa demais.",
     "auth.password_weak": "A senha é comum demais ou contém o nome de usuário.",
     "user.exists": "Já existe um usuário com esse nome.",
-    "user.last_admin": "O último administrador ativo não pode ser removido, desativado ou rebaixado."
+    "user.last_admin": "O último administrador ativo não pode ser removido, desativado ou rebaixado.",
+    "upload.not_found": "O envio não existe mais (foi concluído, cancelado ou expirou). Envie o arquivo novamente.",
+    "upload.offset_mismatch": "O servidor esperava outra parte do arquivo. O envio continua de onde parou.",
+    "upload.busy": "Este envio já está sendo feito de outra aba ou dispositivo.",
+    "upload.incomplete": "Ainda não chegaram todos os dados do arquivo.",
+    "upload.hash_mismatch": "O arquivo chegou danificado (a verificação SHA-256 não confere). Não foi salvo; envie-o novamente.",
+    "upload.size_exceeded": "Foram enviados mais dados do que o tamanho declarado do arquivo."
   },
   "storage": {
     "status": {

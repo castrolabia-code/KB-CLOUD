@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/apierr"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/files"
 )
 
 type statusRecorder struct {
@@ -94,11 +95,24 @@ func securityHeaders(next http.Handler) http.Handler {
 	})
 }
 
-// limitBody caps request bodies. Upload endpoints (Phase 05) use their own
-// streaming limits and are mounted outside this middleware.
+// isUploadChunk reports a binary upload chunk (ADR-0016): the only request
+// that may carry a body other than JSON.
+func isUploadChunk(r *http.Request) bool {
+	return r.Method == http.MethodPut && strings.HasPrefix(r.URL.Path, uploadsPrefix) &&
+		!strings.Contains(strings.TrimPrefix(r.URL.Path, uploadsPrefix), "/")
+}
+
+const uploadsPrefix = "/api/v1/files/uploads/"
+
+// limitBody caps request bodies. Upload chunks get files.MaxChunk instead,
+// whatever the profile limit, and are streamed to disk, never buffered.
 func limitBody(maxBytes int64) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			maxBytes := maxBytes
+			if isUploadChunk(r) {
+				maxBytes = files.MaxChunk
+			}
 			if r.ContentLength > maxBytes {
 				apierr.Write(w, r, http.StatusRequestEntityTooLarge, apierr.PayloadTooLarge, "request body too large")
 				return
@@ -129,7 +143,9 @@ func csrfGuard(next http.Handler) http.Handler {
 		}
 		if r.ContentLength != 0 || r.Header.Get("Content-Type") != "" {
 			ct := strings.ToLower(strings.TrimSpace(strings.Split(r.Header.Get("Content-Type"), ";")[0]))
-			if ct != "application/json" {
+			// application/octet-stream is not CORS-safelisted either, so a
+			// chunk PUT still needs the preflight the server never approves.
+			if ct != "application/json" && !(ct == "application/octet-stream" && isUploadChunk(r)) {
 				apierr.Write(w, r, http.StatusUnsupportedMediaType, apierr.UnsupportedMedia, "Content-Type must be application/json")
 				return
 			}

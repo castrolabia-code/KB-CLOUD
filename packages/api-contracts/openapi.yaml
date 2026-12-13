@@ -959,6 +959,155 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/UserUsage" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+  /files/uploads:
+    post:
+      tags: [files]
+      operationId: createUpload
+      summary: Start a resumable upload (ADR-0016)
+      description: >-
+        Checks write permission and reserves the whole size against free
+        space and quotas. Data is then sent in chunks with
+        `PUT /files/uploads/{id}` and published with `.../complete`.
+        Idle sessions expire after 7 days.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UploadCreate" }
+      responses:
+        "201":
+          description: Session created
+          headers:
+            Upload-Offset: { $ref: "#/components/headers/UploadOffset" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Upload" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
+        "507": { $ref: "#/components/responses/InsufficientStorage" }
+    get:
+      tags: [files]
+      operationId: listUploads
+      summary: The caller's unfinished uploads
+      responses:
+        "200":
+          description: Open sessions, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, maxChunk]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Upload" } }
+                  maxChunk: { type: integer, description: Largest accepted chunk in bytes }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /files/uploads/{id}:
+    parameters:
+      - $ref: "#/components/parameters/UploadId"
+    get:
+      tags: [files]
+      operationId: getUpload
+      summary: Upload state; `received` is where to resume
+      responses:
+        "200":
+          description: Session
+          headers:
+            Upload-Offset: { $ref: "#/components/headers/UploadOffset" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Upload" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [files]
+      operationId: putUploadChunk
+      summary: Send the next chunk
+      description: >-
+        The body is raw bytes (`application/octet-stream`, at most 16 MiB,
+        `Content-Length` required) starting at `offset`. Bytes are on disk
+        (fsync) before the response. Re-sending a chunk that already arrived
+        is harmless. A different offset is refused with
+        `upload.offset_mismatch` and the `Upload-Offset` header.
+      parameters:
+        - name: offset
+          in: query
+          required: true
+          schema: { type: integer, format: int64, minimum: 0 }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "200":
+          description: Chunk stored
+          headers:
+            Upload-Offset: { $ref: "#/components/headers/UploadOffset" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Upload" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Wrong offset (`upload.offset_mismatch`) or another chunk is being written (`upload.busy`)
+          headers:
+            Upload-Offset: { $ref: "#/components/headers/UploadOffset" }
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "411": { $ref: "#/components/responses/BadRequest" }
+        "413":
+          description: Chunk too large (`payload_too_large`) or past the declared size (`upload.size_exceeded`)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "415": { $ref: "#/components/responses/BadRequest" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
+    delete:
+      tags: [files]
+      operationId: abortUpload
+      summary: Cancel an upload and delete its partial data
+      description: The owner, or an administrator, may cancel.
+      responses:
+        "204": { description: Cancelled }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /files/uploads/{id}/complete:
+    parameters:
+      - $ref: "#/components/parameters/UploadId"
+    post:
+      tags: [files]
+      operationId: completeUpload
+      summary: Verify and publish a fully received upload
+      description: >-
+        If `sha256` was given at creation and does not match, the data is
+        discarded (`upload.hash_mismatch`). On `file.exists` the session is
+        kept so the client can retry with another `onConflict`. `replace`
+        moves the existing file to the trash; folders are never replaced.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                onConflict: { $ref: "#/components/schemas/UploadOnConflict" }
+      responses:
+        "200":
+          description: Published
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UploadResult" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Name exists (`file.exists`), data incomplete (`upload.incomplete`) or busy (`upload.busy`)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "422":
+          description: Hash mismatch (`upload.hash_mismatch`) or a folder has that name (`file.is_directory`)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
   /admin/files/grants:
     get:
       tags: [admin-storage]
@@ -1072,6 +1221,15 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    UploadId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  headers:
+    UploadOffset:
+      description: Bytes confirmed so far; the offset of the next chunk
+      schema: { type: integer, format: int64 }
   responses:
     InsufficientStorage:
       description: Not enough space (`quota.disk_full`) or a quota would be exceeded (`quota.area_exceeded`, `quota.user_exceeded`). Nothing was written.
@@ -1153,6 +1311,12 @@ components:
         - quota.disk_full
         - quota.area_exceeded
         - quota.user_exceeded
+        - upload.not_found
+        - upload.offset_mismatch
+        - upload.busy
+        - upload.incomplete
+        - upload.hash_mismatch
+        - upload.size_exceeded
         - unauthorized
         - auth.invalid_credentials
         - auth.throttled
@@ -1301,6 +1465,44 @@ components:
       enum: [fail, rename]
       default: fail
       description: What to do when the target name exists. There is deliberately no overwrite.
+    UploadOnConflict:
+      type: string
+      enum: [fail, rename, replace]
+      default: fail
+      description: Like OnConflict, plus `replace`, which moves the existing file to the trash.
+    UploadCreate:
+      type: object
+      required: [area, name, size]
+      properties:
+        area: { type: string, format: uuid }
+        path: { type: string, description: Destination folder, default: "" }
+        name: { type: string }
+        size: { type: integer, format: int64, minimum: 0 }
+        sha256: { type: string, pattern: "^[0-9a-fA-F]{64}$", description: Optional; verified before publishing }
+        onConflict: { $ref: "#/components/schemas/UploadOnConflict" }
+        modified: { type: string, format: date-time, description: Modification time to keep }
+    Upload:
+      type: object
+      required: [id, areaId, path, name, size, received, chunkSize, onConflict, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        areaId: { type: string, format: uuid }
+        path: { type: string, description: Destination folder }
+        name: { type: string }
+        size: { type: integer, format: int64 }
+        received: { type: integer, format: int64 }
+        chunkSize: { type: integer, description: Suggested chunk size in bytes }
+        sha256: { type: string }
+        onConflict: { $ref: "#/components/schemas/UploadOnConflict" }
+        modified: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    UploadResult:
+      type: object
+      required: [entry, sha256]
+      properties:
+        entry: { $ref: "#/components/schemas/FileEntry" }
+        sha256: { type: string, description: SHA-256 of the stored data (hex) }
     FileAccess:
       type: string
       enum: [read, write]

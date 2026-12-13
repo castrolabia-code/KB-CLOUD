@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"io"
 	"mime"
 	"net/http"
 	"strconv"
@@ -29,6 +30,12 @@ func (a *API) fileRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/files/trash/{id}/restore", a.trashRestore)
 	mux.HandleFunc("DELETE /api/v1/files/trash/{id}", a.trashPurge)
 	mux.HandleFunc("GET /api/v1/files/usage", a.myUsage)
+	mux.HandleFunc("POST /api/v1/files/uploads", a.uploadCreate)
+	mux.HandleFunc("GET /api/v1/files/uploads", a.uploadList)
+	mux.HandleFunc("GET /api/v1/files/uploads/{id}", a.uploadGet)
+	mux.HandleFunc("PUT /api/v1/files/uploads/{id}", a.uploadChunk)
+	mux.HandleFunc("POST /api/v1/files/uploads/{id}/complete", a.uploadComplete)
+	mux.HandleFunc("DELETE /api/v1/files/uploads/{id}", a.uploadAbort)
 }
 
 func (a *API) myUsage(w http.ResponseWriter, r *http.Request) {
@@ -125,6 +132,12 @@ func fileError(w http.ResponseWriter, r *http.Request, err error) {
 		{files.ErrAreaQuota, http.StatusInsufficientStorage, apierr.QuotaAreaExceeded},
 		{files.ErrUserQuota, http.StatusInsufficientStorage, apierr.QuotaUserExceeded},
 		{files.ErrScanRunning, http.StatusConflict, apierr.Conflict},
+		{files.ErrUploadNotFound, http.StatusNotFound, apierr.UploadNotFound},
+		{files.ErrUploadBusy, http.StatusConflict, apierr.UploadBusy},
+		{files.ErrUploadIncomplete, http.StatusConflict, apierr.UploadIncomplete},
+		{files.ErrHashMismatch, http.StatusUnprocessableEntity, apierr.UploadHashMismatch},
+		{files.ErrSizeExceeded, http.StatusRequestEntityTooLarge, apierr.UploadSizeExceeded},
+		{files.ErrUploadInvalid, http.StatusBadRequest, apierr.BadRequest},
 		{storage.ErrAreaUnavailable, http.StatusServiceUnavailable, apierr.StorageAreaUnavailable},
 		{storage.ErrPathTraversal, http.StatusBadRequest, apierr.PathTraversal},
 		{storage.ErrInvalidPath, http.StatusBadRequest, apierr.InvalidPath},
@@ -133,6 +146,21 @@ func fileError(w http.ResponseWriter, r *http.Request, err error) {
 			apierr.Write(w, r, x.status, x.code, x.err.Error())
 			return
 		}
+	}
+	var oe *files.OffsetError
+	if errors.As(err, &oe) {
+		w.Header().Set("Upload-Offset", strconv.FormatInt(oe.Expected, 10))
+		apierr.Write(w, r, http.StatusConflict, apierr.UploadOffsetMismatch, oe.Error())
+		return
+	}
+	if errors.Is(err, io.ErrUnexpectedEOF) {
+		apierr.Write(w, r, http.StatusBadRequest, apierr.BadRequest, "body shorter than Content-Length")
+		return
+	}
+	var mbe *http.MaxBytesError
+	if errors.As(err, &mbe) {
+		apierr.Write(w, r, http.StatusRequestEntityTooLarge, apierr.PayloadTooLarge, "request body too large")
+		return
 	}
 	if errors.Is(err, r.Context().Err()) && r.Context().Err() != nil {
 		return // client went away

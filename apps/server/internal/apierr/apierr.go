@@ -49,6 +49,13 @@ const (
 	QuotaAreaExceeded Code = "quota.area_exceeded"
 	QuotaUserExceeded Code = "quota.user_exceeded"
 
+	UploadNotFound       Code = "upload.not_found"
+	UploadOffsetMismatch Code = "upload.offset_mismatch"
+	UploadBusy           Code = "upload.busy"
+	UploadIncomplete     Code = "upload.incomplete"
+	UploadHashMismatch   Code = "upload.hash_mismatch"
+	UploadSizeExceeded   Code = "upload.size_exceeded"
+
 	Unauthorized           Code = "unauthorized"
 	AuthInvalidCredentials Code = "auth.invalid_credentials"
 	AuthThrottled          Code = "auth.throttled"
