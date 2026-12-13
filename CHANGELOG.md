@@ -4,6 +4,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 
 ## [Unreleased]
 
+### Changed
+- Licencia: el código pasa a Apache-2.0 (decisión de Castro Labs). Nombre y logo reservados como marcas (`NOTICE`, `TRADEMARKS.md`).
+
 ### Added — Fase 03 (en curso)
 - Panel web de administración (Svelte 5 + TypeScript + Vite) embebido en `kbcloud-server`; guía `docs/user-guides/panel-web.md`.
 - Sesiones de navegador con cookies `__Host-kb_at` / `__Secure-kb_rt` HttpOnly + `X-KB-CSRF` (ADR-0011); OpenAPI 0.2.0 con `cookieAuth` y `BrowserSession`.

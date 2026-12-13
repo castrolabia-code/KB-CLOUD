@@ -26,7 +26,6 @@
 | Vinculación QR/PIN | Fase 08. |
 | Panel web en Windows real (Edge/Chrome, advertencia de certificado autofirmado) | Requiere prueba manual del usuario. |
 | .NET SDK / Android SDK | No instalados en el entorno de desarrollo (Fases 03, 06, 07). |
-| Modelo de licencia definitivo | Decisión de Castro Labs (LICENSE provisional). |
 
 ## Resultados locales (2026-12-13, Linux x64)
 - `go vet` (linux + windows) OK · `go test -race ./...` 11 paquetes OK (nuevo: `webui`, `TestBrowserCookieSession`).
@@ -34,6 +33,10 @@
 - Panel: `svelte-check` 0 errores / 0 advertencias; bundle 107 KB JS (37 KB gzip) + 7 KB CSS; `npm audit` 0 vulnerabilidades.
 - Navegador real (Chromium/Playwright) contra el binario: login erróneo traducido; cookies HttpOnly+Secure+SameSite=Strict, `document.cookie` vacío; crear usuario; recarga conserva sesión; cambio de idioma y tema; activar 2FA (10 códigos), login con código de recuperación; logout borra cookies; 0 errores de CSP en consola.
 - Humo Fase 02: init con admin → servidor → CLI crea usuario con el servidor en marcha → login HTTPS 75 ms → 8 logins concurrentes OK, pico RSS ≈ 95 MB → apagado limpio; 0 errores en el log; la contraseña no aparece en logs ni BD.
+
+## Decisiones del usuario
+- **Licencia:** abierta → Apache-2.0 (marcas reservadas, `TRADEMARKS.md`). 2026-12-13.
+- **.NET SDK:** autorizado para la app WPF de administración. 2026-12-13.
 
 ## Decisiones técnicas clave
 Ver `docs/architecture/adr/`. Resumen: Go 1.26 + SQLite Go puro; archivos en disco / metadatos en SQLite; TLS con huella SPKI fijada; áreas por marcador UUID; códigos de error estables + i18n; tokens opacos (no JWT) con revocación inmediata; Argon2id m=19 MiB con semáforo de 2.

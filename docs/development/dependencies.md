@@ -1,6 +1,6 @@
 # Dependencias y licencias
 
-Verificadas el 2026-12-13. Todas permisivas, compatibles con distribución propietaria.
+Verificadas el 2026-12-13. Todas permisivas (BSD/MIT/Apache-2.0), compatibles con la licencia del proyecto (Apache-2.0).
 
 ## apps/server (Go)
 | Módulo | Versión | Licencia | Motivo |

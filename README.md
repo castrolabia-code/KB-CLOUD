@@ -73,4 +73,4 @@ Guías: [consola](docs/user-guides/server-cli.md) · [panel web](docs/user-guide
 
 ## Licencia
 
-Propietaria — © Castro Labs. Ver [LICENSE](LICENSE) y [licencias de terceros](docs/development/dependencies.md).
+Código abierto bajo [Apache 2.0](LICENSE) — © 2026 Castro Labs. El nombre y el logo son marcas de Castro Labs: ver [TRADEMARKS.md](TRADEMARKS.md). [Licencias de terceros](docs/development/dependencies.md).
