@@ -338,6 +338,29 @@
       "userHint": "Counts the files this user copied or uploaded through KB-CLOUD, including their trash. Files that were already on the disk do not count.",
       "mine": "Your space: {used} of {quota}",
       "mineHint": "Files you copied or uploaded through KB-CLOUD, including your share of the trash."
+    },
+    "upload": {
+      "upload": "Upload files",
+      "dropHere": "Drop the files to upload them to this folder",
+      "title": "Uploads",
+      "clear": "Remove finished",
+      "queued": "Waiting",
+      "uploading": "Uploading",
+      "retrying": "Connection lost; retrying…",
+      "done": "Uploaded",
+      "failed": "Error",
+      "cancelled": "Cancelled",
+      "conflict": "A file with this name already exists.",
+      "keepBoth": "Keep both",
+      "replace": "Replace",
+      "retry": "Retry",
+      "confirmReplace": "The current file “{name}” will be moved to the trash and the upload will take its place. Continue?",
+      "foldersSkipped": "Folders cannot be uploaded yet; {n} skipped. Upload the files inside or create the folder first.",
+      "leaveHint": "Do not close this tab while uploading: if it stops, choose the same file again and it continues where it left off.",
+      "progress": "{sent} of {total}",
+      "to": "to {place}",
+      "readOnly": "You do not have permission to upload files here.",
+      "nameTaken": "Name in use"
     }
   },
   "admin": {

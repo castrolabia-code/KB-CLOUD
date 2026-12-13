@@ -6,6 +6,7 @@
   } from "../lib/api";
   import { t, tError } from "../lib/i18n.svelte";
   import { bytes, dateTime } from "../lib/format";
+  import { uploads, type UploadItem } from "../lib/uploads.svelte";
 
   let { me }: { me: User } = $props();
 
@@ -155,7 +156,54 @@
     if (await run(() => del(`/files/trash/${it.id}`), t("web.files.purged"))) await showTrash(true);
   }
 
-  onMount(() => { loadRoots(); loadMine(); });
+  // Uploads (ADR-0016)
+  let picker = $state<HTMLInputElement>();
+  let dragging = $state(0);
+
+  function addFiles(list: Iterable<File>) {
+    if (!root || !canWrite) { error = t("web.upload.readOnly"); return; }
+    uploads.add(list, root.areaId, path);
+  }
+
+  function picked(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    if (input.files) addFiles(Array.from(input.files));
+    input.value = "";
+  }
+
+  function dropped(e: DragEvent) {
+    e.preventDefault();
+    dragging = 0;
+    const dt = e.dataTransfer;
+    if (!dt) return;
+    const files: File[] = [];
+    let folders = 0;
+    for (const item of Array.from(dt.items)) {
+      if (item.kind !== "file") continue;
+      if (item.webkitGetAsEntry?.()?.isDirectory) { folders++; continue; }
+      const f = item.getAsFile();
+      if (f) files.push(f);
+    }
+    if (folders) notice = t("web.upload.foldersSkipped", { n: folders });
+    if (files.length) addFiles(files);
+  }
+
+  const dragHasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files");
+
+  function replace(it: UploadItem) {
+    if (confirm(t("web.upload.confirmReplace", { name: it.name }))) uploads.resolve(it, "replace");
+  }
+
+  const uploadPlace = (it: UploadItem) => areaName(it.area) + (it.dir ? "/" + it.dir : "");
+
+  onMount(() => {
+    uploads.onPublished = (it) => {
+      loadMine();
+      if (root && it.area === root.areaId && it.dir === path && mode === "browse") void reload();
+    };
+    loadRoots(); loadMine();
+    return () => { uploads.onPublished = () => {}; };
+  });
 </script>
 
 <div class="row"><h1>{t("web.nav.files")}</h1><span class="spacer"></span>
@@ -214,7 +262,12 @@
       {/each}
     </nav>
 
-    <section class="card main">
+    <div class="card main" role="region" aria-label={t("web.nav.files")} class:dropping={dragging > 0 && canWrite}
+      ondragenter={(e) => { if (dragHasFiles(e)) { e.preventDefault(); dragging++; } }}
+      ondragover={(e) => { if (dragHasFiles(e)) { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = canWrite ? "copy" : "none"; } }}
+      ondragleave={() => (dragging = Math.max(0, dragging - 1))}
+      ondrop={dropped}>
+      {#if dragging > 0 && canWrite}<div class="dropzone" aria-hidden="true">{t("web.upload.dropHere")}</div>{/if}
       <div class="row toolbar">
         <ol class="crumbs" aria-label={t("web.files.path")}>
           {#each crumbs as c, i (c.path)}
@@ -228,8 +281,51 @@
           <button class="small" onclick={() => (clip = null)}>{t("common.cancel")}</button>
         {/if}
         <button class="small" disabled={busy || !canWrite} onclick={() => (newFolder = "")}>{t("web.files.newFolder")}</button>
+        <button class="small primary" disabled={!canWrite} onclick={() => picker?.click()}>{t("web.upload.upload")}</button>
+        <input class="sr" type="file" multiple tabindex="-1" aria-hidden="true" bind:this={picker} onchange={picked} />
         <button class="small" disabled={busy} onclick={() => root && open(root, path)}>{t("web.files.refresh")}</button>
       </div>
+
+      {#if uploads.items.length}
+        <section class="uploads" aria-label={t("web.upload.title")}>
+          <div class="row">
+            <h3>{t("web.upload.title")}</h3><span class="spacer"></span>
+            <button class="small" onclick={() => uploads.clearFinished()}>{t("web.upload.clear")}</button>
+          </div>
+          {#if uploads.active}<p class="muted hint">{t("web.upload.leaveHint")}</p>{/if}
+          <ul>
+            {#each uploads.items as it (it.key)}
+              {@const pct = it.file.size ? Math.min(100, (it.sent / it.file.size) * 100) : it.state === "done" ? 100 : 0}
+              <li class={"up " + it.state}>
+                <div class="uline">
+                  <span class="uname" title={it.name}>{it.name}</span>
+                  <span class="muted uplace">{t("web.upload.to", { place: uploadPlace(it) })}</span>
+                  <span class="spacer"></span>
+                  <span class="ustate">{t("web.upload." + (it.state === "conflict" ? "nameTaken" : it.state))}</span>
+                </div>
+                {#if it.state !== "done" && it.state !== "cancelled"}
+                  <progress max="100" value={pct} aria-label={it.name}></progress>
+                {/if}
+                <div class="uline small-text">
+                  <span class="muted num">{t("web.upload.progress", { sent: bytes(it.state === "done" ? it.file.size : it.sent) ?? "", total: bytes(it.file.size) ?? "" })}</span>
+                  <span class="spacer"></span>
+                  {#if it.state === "conflict"}
+                    <span class="warn">{t("web.upload.conflict")}</span>
+                    <button class="small" onclick={() => uploads.resolve(it, "rename")}>{t("web.upload.keepBoth")}</button>
+                    <button class="small" onclick={() => replace(it)}>{t("web.upload.replace")}</button>
+                  {:else if it.state === "failed"}
+                    <span class="bad-text">{tError(it.error)}</span>
+                    <button class="small" onclick={() => uploads.retry(it)}>{t("web.upload.retry")}</button>
+                  {/if}
+                  {#if it.state !== "done" && it.state !== "cancelled"}
+                    <button class="small" onclick={() => uploads.cancel(it)}>{t("common.cancel")}</button>
+                  {/if}
+                </div>
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
 
       {#if newFolder != null}
         <form class="inline" onsubmit={mkdir}>
@@ -284,12 +380,39 @@
           {/if}
         {/if}
       {/if}
-    </section>
+    </div>
   </div>
 {/if}
 
 <style>
   .mine { font-size: 0.85rem; }
+  .main { position: relative; }
+  .main.dropping { outline: 2px dashed var(--kb-primary); outline-offset: -6px; }
+  .dropzone {
+    position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; pointer-events: none;
+    background: color-mix(in srgb, var(--kb-bg) 70%, transparent); font-weight: 600; font-size: 1.1rem;
+  }
+  .uploads { border: 1px solid var(--kb-border); border-radius: var(--kb-radius-md); padding: var(--kb-space-3); margin-bottom: var(--kb-space-3); }
+  .uploads h3 { margin: 0; }
+  .uploads ul { list-style: none; margin: var(--kb-space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--kb-space-3); max-height: 320px; overflow-y: auto; }
+  .uploads .hint { font-size: 0.85rem; margin: var(--kb-space-1) 0 0; }
+  .uline { display: flex; align-items: center; gap: var(--kb-space-2); flex-wrap: wrap; }
+  .uname { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50%; }
+  .uplace { font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ustate { font-size: 0.85rem; }
+  .up.done .ustate { color: var(--kb-success); }
+  .up.failed .ustate, .bad-text { color: var(--kb-danger); }
+  .warn { color: var(--kb-warning); }
+  .small-text { font-size: 0.85rem; margin-top: 2px; }
+  .up progress {
+    appearance: none; width: 100%; height: 8px; border: none; border-radius: var(--kb-radius-pill);
+    background: var(--kb-steel-deep); overflow: hidden; margin-top: var(--kb-space-1);
+  }
+  .up progress::-webkit-progress-bar { background: var(--kb-steel-deep); }
+  .up progress::-webkit-progress-value { background: var(--kb-primary); transition: width var(--kb-duration-base) var(--kb-easing); }
+  .up progress::-moz-progress-bar { background: var(--kb-primary); }
+  .up.retrying progress::-webkit-progress-value { background: var(--kb-warning); }
+  .up.retrying progress::-moz-progress-bar { background: var(--kb-warning); }
   .explorer { display: grid; grid-template-columns: 220px 1fr; gap: var(--kb-space-4); align-items: start; }
   .roots { padding: var(--kb-space-3); display: flex; flex-direction: column; gap: 2px; }
   .roots h3 { padding: 0 var(--kb-space-2); }

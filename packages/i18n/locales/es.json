@@ -338,6 +338,29 @@
       "userHint": "Cuenta los archivos que este usuario copió o subió con KB-CLOUD, incluida su papelera. Los archivos que ya estaban en el disco no cuentan.",
       "mine": "Tu espacio: {used} de {quota}",
       "mineHint": "Archivos que copiaste o subiste con KB-CLOUD, incluida tu parte de la papelera."
+    },
+    "upload": {
+      "upload": "Subir archivos",
+      "dropHere": "Soltá los archivos para subirlos a esta carpeta",
+      "title": "Subidas",
+      "clear": "Quitar terminadas",
+      "queued": "En espera",
+      "uploading": "Subiendo",
+      "retrying": "Conexión interrumpida; reintentando…",
+      "done": "Subido",
+      "failed": "Error",
+      "cancelled": "Cancelada",
+      "conflict": "Ya existe un archivo con ese nombre.",
+      "keepBoth": "Conservar ambos",
+      "replace": "Reemplazar",
+      "retry": "Reintentar",
+      "confirmReplace": "El archivo actual “{name}” se moverá a la papelera y la subida ocupará su lugar. ¿Continuar?",
+      "foldersSkipped": "Las carpetas todavía no se pueden subir; se omitieron {n}. Subí los archivos de adentro o creá la carpeta primero.",
+      "leaveHint": "No cierres esta pestaña mientras se sube: si se corta, volvé a elegir el mismo archivo y continúa desde donde quedó.",
+      "progress": "{sent} de {total}",
+      "to": "en {place}",
+      "readOnly": "No tenés permiso para subir archivos aquí.",
+      "nameTaken": "Nombre en uso"
     }
   },
   "admin": {

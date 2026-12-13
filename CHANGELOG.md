@@ -8,7 +8,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - Identidad visual: paleta tomada del logo oficial (grafito, acero, plata, oro bronce), logo integrado en el inicio de sesión y en la cabecera del panel web y de la app WPF; etiquetas en versalitas espaciadas, cifras tabulares, oro sólo para la acción principal y la sección activa. Contraste AA verificado en tema oscuro y claro.
 - Licencia: el código pasa a Apache-2.0 (decisión de Castro Labs). Nombre y logo reservados como marcas (`NOTICE`, `TRADEMARKS.md`).
 
-### Added — Fase 04 (en curso)
+### Added — Fase 05 (en curso)
+- Subida de archivos reanudable (ADR-0016) desde el panel web: botón "Subir archivos" y arrastrar y soltar, progreso por archivo, reintento automático si se corta la conexión, y si se cierra la pestaña basta con volver a elegir el mismo archivo para continuar desde donde quedó. Se pregunta antes de enviar si el nombre ya existe ("Conservar ambos" o "Reemplazar"; el archivo reemplazado va a la papelera). El espacio se reserva al empezar: si no entra, no se envía nada. Se conserva la fecha de modificación original.
+- API: `/files/uploads`, `/files/uploads/{id}` (PUT de partes con `Upload-Offset`), `/files/uploads/{id}/complete`; 6 códigos de error `upload.*`. Verificación SHA-256 opcional al completar.
+
+### Added — Fase 04
 - Explorador de archivos (ADR-0014): navegar, crear carpetas, renombrar, copiar y mover (también entre discos), enviar a la papelera, restaurar y descargar, desde el panel web. Nunca se sobrescribe: ante un nombre repetido se ofrece "conservar ambos".
 - Permisos por carpeta: el administrador asigna lectura o lectura y escritura por usuario desde Almacenamiento → Permisos. Los invitados sólo pueden leer. Los usuarios estándar ahora ven la sección Archivos.
 - Papelera por almacenamiento (`.kbcloud-trash`), recuperable aun sin la base de datos; sólo un administrador puede eliminar definitivamente.

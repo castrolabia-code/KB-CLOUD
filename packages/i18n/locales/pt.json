@@ -338,6 +338,29 @@
       "userHint": "Conta os arquivos que este usuário copiou ou enviou pelo KB-CLOUD, incluindo a lixeira. Arquivos que já estavam no disco não contam.",
       "mine": "Seu espaço: {used} de {quota}",
       "mineHint": "Arquivos que você copiou ou enviou pelo KB-CLOUD, incluindo sua parte da lixeira."
+    },
+    "upload": {
+      "upload": "Enviar arquivos",
+      "dropHere": "Solte os arquivos para enviá-los a esta pasta",
+      "title": "Envios",
+      "clear": "Remover concluídos",
+      "queued": "Na fila",
+      "uploading": "Enviando",
+      "retrying": "Conexão interrompida; tentando novamente…",
+      "done": "Enviado",
+      "failed": "Erro",
+      "cancelled": "Cancelado",
+      "conflict": "Já existe um arquivo com esse nome.",
+      "keepBoth": "Manter ambos",
+      "replace": "Substituir",
+      "retry": "Tentar novamente",
+      "confirmReplace": "O arquivo atual “{name}” será movido para a lixeira e o envio ocupará seu lugar. Continuar?",
+      "foldersSkipped": "Ainda não é possível enviar pastas; {n} ignoradas. Envie os arquivos de dentro ou crie a pasta antes.",
+      "leaveHint": "Não feche esta aba durante o envio: se parar, escolha o mesmo arquivo de novo e ele continua de onde parou.",
+      "progress": "{sent} de {total}",
+      "to": "em {place}",
+      "readOnly": "Você não tem permissão para enviar arquivos aqui.",
+      "nameTaken": "Nome em uso"
     }
   },
   "admin": {
