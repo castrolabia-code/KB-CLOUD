@@ -51,8 +51,25 @@ for (const [lang, cat] of Object.entries(catalogs)) {
   for (const [k, v] of flatten(cat)) if (typeof v === "string" && v.trim() === "") problems.push(`${lang}: empty string at ${k}`);
 }
 
+// Every literal key used by the web panel must exist in the reference catalog
+// (dynamic keys such as t("roles." + r) are covered by the enums above).
+const webSrc = join(root, "apps/web/src");
+const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+  e.isDirectory() ? walk(join(d, e.name)) : /\.(svelte|ts)$/.test(e.name) ? [join(d, e.name)] : []);
+let webKeys = 0;
+try {
+  for (const f of walk(webSrc)) {
+    for (const m of readFileSync(f, "utf8").matchAll(/\bt\("([A-Za-z0-9_.]+)"\s*[,)]/g)) {
+      webKeys++;
+      if (!ref.has(m[1])) problems.push(`${f.slice(root.length + 1)}: unknown i18n key ${m[1]}`);
+    }
+  }
+} catch (e) {
+  if (e.code !== "ENOENT") throw e;
+}
+
 if (problems.length) {
   console.error("Contract check FAILED:\n  - " + problems.join("\n  - "));
   process.exit(1);
 }
-console.log(`Contract check OK: ${goCodes.size} error codes, ${Object.keys(catalogs).length} catalogs × ${ref.size} keys.`);
+console.log(`Contract check OK: ${goCodes.size} error codes, ${Object.keys(catalogs).length} catalogs × ${ref.size} keys, ${webKeys} web key uses.`);

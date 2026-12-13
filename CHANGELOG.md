@@ -4,6 +4,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 
 ## [Unreleased]
 
+### Added — Fase 03 (en curso)
+- Panel web de administración (Svelte 5 + TypeScript + Vite) embebido en `kbcloud-server`; guía `docs/user-guides/panel-web.md`.
+- Sesiones de navegador con cookies `__Host-kb_at` / `__Secure-kb_rt` HttpOnly + `X-KB-CSRF` (ADR-0011); OpenAPI 0.2.0 con `cookieAuth` y `BrowserSession`.
+- `check-contracts.mjs` verifica que cada clave i18n usada por el panel exista; 110 claves nuevas es/en/pt.
+- CI: job del panel (svelte-check, build, árbol limpio, npm audit); binarios de release con el panel embebido.
+
+### Fixed
+- Windows: `storage add` antes de `service install` fallaba al dar permisos a `NT SERVICE\KBCloudServer` (la cuenta aún no existe). Guía, mensajes y script de prueba usan el orden correcto.
+
 ### Added — Fase 00 (repositorio y arquitectura)
 - Monorepositorio con estructura de apps, paquetes, documentación, instaladores y pruebas.
 - Contrato OpenAPI 3.1 único (`packages/api-contracts`), validado con Redocly.

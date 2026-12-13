@@ -34,7 +34,10 @@ func bearer(r *http.Request) string {
 // requireAuth rejects requests without a valid access token.
 func (a *API) requireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		tok := bearer(r)
+		tok, viaCookie := bearer(r), false
+		if tok == "" {
+			tok, viaCookie = cookieValue(r, accessCookie), true
+		}
 		if tok == "" {
 			w.Header().Set("WWW-Authenticate", `Bearer realm="kbcloud"`)
 			apierr.Write(w, r, http.StatusUnauthorized, apierr.Unauthorized, "authentication required")
@@ -49,6 +52,9 @@ func (a *API) requireAuth(next http.Handler) http.Handler {
 			}
 			a.Log.Error("authenticate", "err", err)
 			apierr.Write(w, r, http.StatusInternalServerError, apierr.Internal, "internal error")
+			return
+		}
+		if viaCookie && !checkBrowserCSRF(w, r) {
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), principalKey, p)))
@@ -131,6 +137,11 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) {
 		a.authError(w, r, err)
 		return
 	}
+	if req.DeviceKind == "web" {
+		setTokenCookies(w, tok)
+		writeJSON(w, http.StatusOK, browserTokens(tok))
+		return
+	}
 	writeJSON(w, http.StatusOK, tok)
 }
 
@@ -141,9 +152,26 @@ func (a *API) refresh(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &req) {
 		return
 	}
+	viaCookie := false
+	if req.RefreshToken == "" {
+		if req.RefreshToken = cookieValue(r, refreshCookie); req.RefreshToken != "" {
+			viaCookie = true
+			if !checkBrowserCSRF(w, r) {
+				return
+			}
+		}
+	}
 	tok, err := a.Auth.Refresh(r.Context(), req.RefreshToken, remoteIP(r))
 	if err != nil {
+		if viaCookie {
+			clearTokenCookies(w)
+		}
 		a.authError(w, r, err)
+		return
+	}
+	if viaCookie {
+		setTokenCookies(w, tok)
+		writeJSON(w, http.StatusOK, browserTokens(tok))
 		return
 	}
 	writeJSON(w, http.StatusOK, tok)
@@ -151,6 +179,7 @@ func (a *API) refresh(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) logout(w http.ResponseWriter, r *http.Request) {
 	p := principal(r)
+	clearTokenCookies(w)
 	if err := a.Auth.RevokeSession(r.Context(), p.User.ID, p.SessionID, p.User.ID, "logout"); err != nil {
 		a.authError(w, r, err)
 		return

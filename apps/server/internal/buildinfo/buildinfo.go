@@ -6,7 +6,7 @@ import "runtime"
 
 var (
 	// Version is the semantic version of the server build.
-	Version = "0.1.0-dev"
+	Version = "0.3.0-dev"
 	// Commit is the git commit the binary was built from.
 	Commit = "unknown"
 	// Date is the UTC build timestamp (RFC 3339).

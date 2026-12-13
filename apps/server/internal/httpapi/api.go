@@ -18,6 +18,7 @@ import (
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/identity"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/storage"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/system"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/webui"
 )
 
 // API holds handler dependencies.
@@ -97,9 +98,10 @@ func (a *API) Handler() http.Handler {
 	admin.HandleFunc("POST /api/v1/admin/storage/check", a.checkAreas)
 	mux.Handle("/api/v1/admin/", a.requireAuth(requireAdmin(admin)))
 
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		apierr.Write(w, r, http.StatusNotFound, apierr.NotFound, "not found")
 	})
+	mux.Handle("/", webui.Handler())
 
 	maxBody := int64(a.Cfg.Limits.MaxRequestBodyMB) << 20
 	return chain(mux, requestLog(a.Log), recoverer(a.Log), securityHeaders, limitBody(maxBody), csrfGuard)

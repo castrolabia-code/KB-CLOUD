@@ -10,15 +10,14 @@ comerciales para el funcionamiento básico.
 
 | Producto | Tecnología | Estado |
 |---|---|---|
-| **KB-CLOUD SERVER** (motor + servicio Windows) | Go, SQLite WAL | 🟡 Fase 01 implementada — motor base, sin usuarios todavía |
-| Panel web / administración | Svelte + TypeScript | ⚪ Fase 03 |
+| **KB-CLOUD SERVER** (motor + servicio Windows) | Go, SQLite WAL | 🟡 Fases 01–02 implementadas — motor, usuarios, sesiones, 2FA |
+| Panel web de administración (embebido) | Svelte 5 + TypeScript | 🟡 Fase 03 — panel funcional |
 | Administración de escritorio | C# / WPF | ⚪ Fase 03 |
 | **KB-CLOUD WINDOWS** (cliente) | C# / WPF | ⚪ Fase 06 |
 | **KB-CLOUD ANDROID** | Kotlin / Jetpack Compose | ⚪ Fase 07 |
 
 > ⚠️ **Estado actual: desarrollo temprano. No apto para uso con datos reales.**
-> Todavía no existe autenticación de usuarios (Fase 02): la API administrativa
-> sólo responde a conexiones desde el propio servidor (loopback).
+> Todavía no hay explorador ni transferencia de archivos (Fases 04–05).
 > Ver [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## Estructura
@@ -26,7 +25,7 @@ comerciales para el funcionamiento básico.
 ```
 apps/server         Motor Go: servicio Windows, API HTTPS, SQLite, almacenamiento
 apps/server-admin   Administración de escritorio (WPF)            — Fase 03
-apps/web            Cliente web y panel de administración (Svelte) — Fase 03
+apps/web            Panel web (Svelte), embebido en el servidor    — Fase 03
 apps/windows        Cliente Windows (WPF)                          — Fase 06
 apps/android        App Android (Compose)                          — Fase 07
 packages/api-contracts  Contrato OpenAPI único
@@ -40,28 +39,30 @@ tests/              Integración, e2e, seguridad y rendimiento
 
 ## Inicio rápido (desarrollo)
 
-Requisitos: Go 1.26+ (el `toolchain` de `go.mod` lo descarga automáticamente), Node 22 para los verificadores.
+Requisitos: Go 1.26+ (el `toolchain` de `go.mod` lo descarga automáticamente), Node 22.12+ para el panel web y los verificadores.
 
 ```bash
+(cd apps/web && npm ci && npm run build)   # panel web embebido (opcional para la API)
 cd apps/server
 go test ./...
 go run ./cmd/kbcloud-server diagnose --data-dir ./devdata
-go run ./cmd/kbcloud-server init --data-dir ./devdata --name "Mi servidor" --port 8443
+go run ./cmd/kbcloud-server init --data-dir ./devdata --name "Mi servidor" --port 8443 --admin-user admin
 go run ./cmd/kbcloud-server storage add --data-dir ./devdata --name "Nube" --path /ruta/absoluta --kind folder
 go run ./cmd/kbcloud-server run --data-dir ./devdata
+# panel: https://127.0.0.1:8443/
 ```
 
 En Windows (consola como Administrador), con el ejecutable compilado:
 
 ```powershell
 kbcloud-server.exe diagnose
-kbcloud-server.exe init --name "Juana Manso" --port 8443
-kbcloud-server.exe storage add --name "Nube Castro" --path "D:\Nube Castro" --kind external_hdd
+kbcloud-server.exe init --name "Juana Manso" --port 8443 --admin-user castro
 kbcloud-server.exe service install
+kbcloud-server.exe storage add --name "Nube Castro" --path "D:\Nube Castro" --kind external_hdd
 kbcloud-server.exe service start
 ```
 
-Guía completa: [docs/user-guides/server-cli.md](docs/user-guides/server-cli.md).
+Guías: [consola](docs/user-guides/server-cli.md) · [panel web](docs/user-guides/panel-web.md).
 
 ## Documentación
 

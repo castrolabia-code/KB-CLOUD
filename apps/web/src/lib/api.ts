@@ -1,0 +1,95 @@
+// API client for the embedded panel. Authentication uses the HttpOnly cookies
+// set by a "web" login (ADR-0011); tokens never reach JavaScript. Every
+// request carries X-KB-CSRF, which cookie-authenticated writes require.
+
+export interface ApiErrorBody { code: string; message: string; requestId?: string }
+
+export class ApiError extends Error {
+  constructor(public status: number, public code: string, message: string) {
+    super(message);
+  }
+}
+
+export interface User {
+  id: string; username: string; displayName: string; role: "admin" | "standard" | "guest";
+  status: "active" | "disabled"; totpEnabled: boolean; quotaBytes: number | null;
+  failedLogins: number; passwordChangedAt: string; createdAt: string; updatedAt: string;
+}
+export interface BrowserSession { accessExpiresAt: string; refreshExpiresAt: string; sessionId: string; user: User }
+export interface Disk { totalBytes: number; freeBytes: number }
+export interface SystemMetrics {
+  collectedAt: string; cpuPercent: number | null;
+  memory: { totalBytes: number; availableBytes: number; usedBytes: number } | null;
+  process: { pid: number; residentBytes: number | null; goHeapBytes: number; goSysBytes: number; goroutines: number };
+  dataDirDisk: Disk | null; serverUptimeS: number; hostUptimeS: number | null;
+}
+export interface ServerInfo {
+  serverId: string; serverName: string; product: string; version: string; apiVersion: string;
+  spkiSha256: string; certificateExpiry: string;
+}
+export type StorageStatus = "available" | "unavailable" | "marker_mismatch" | "disabled";
+export const storageKinds = ["internal_ssd", "internal_hdd", "external_ssd", "external_hdd", "usb", "folder", "unknown"] as const;
+export type StorageKind = (typeof storageKinds)[number];
+export interface StorageArea {
+  id: string; name: string; path: string; kind: StorageKind; status: StorageStatus; volumeHint: string;
+  quotaBytes: number | null; createdAt: string; lastSeenAt: string | null; lastCheckedAt: string | null;
+  capacity: Disk | null;
+}
+export interface Session {
+  id: string; userId: string; deviceName: string; deviceKind: string; createdAt: string; lastUsedAt: string;
+  lastIp: string | null; expiresAt: string; revokedAt: string | null; current: boolean;
+}
+export interface ActivityEntry {
+  id: number; at: string; actor: string; action: string; target: string; outcome: string; remoteIp: string; details: string;
+}
+
+let onSessionLost: () => void = () => {};
+export function setSessionLostHandler(f: () => void) { onSessionLost = f; }
+
+let refreshing: Promise<boolean> | null = null;
+
+async function raw(method: string, path: string, body?: unknown): Promise<Response> {
+  const headers: Record<string, string> = { "X-KB-CSRF": "1" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  return fetch("/api/v1" + path, {
+    method, headers, credentials: "same-origin", cache: "no-store",
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+async function toError(res: Response): Promise<ApiError> {
+  try {
+    const b = (await res.json()) as { error?: ApiErrorBody };
+    if (b.error) return new ApiError(res.status, b.error.code, b.error.message);
+  } catch { /* not JSON */ }
+  return new ApiError(res.status, res.status >= 500 ? "internal_error" : "bad_request", res.statusText);
+}
+
+/** Rotates the session cookies; concurrent callers share one refresh. */
+export function refreshSession(): Promise<boolean> {
+  refreshing ??= raw("POST", "/auth/refresh", {})
+    .then((r) => r.ok)
+    .catch(() => false)
+    .finally(() => { refreshing = null; });
+  return refreshing;
+}
+
+export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res = await raw(method, path, body);
+  if (res.status === 401 && !path.startsWith("/auth/login")) {
+    if (await refreshSession()) {
+      res = await raw(method, path, body);
+    }
+    if (res.status === 401) {
+      onSessionLost();
+    }
+  }
+  if (!res.ok) throw await toError(res);
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+export const get = <T>(path: string) => api<T>("GET", path);
+export const post = <T>(path: string, body: unknown = {}) => api<T>("POST", path, body);
+export const patch = <T>(path: string, body: unknown) => api<T>("PATCH", path, body);
+export const del = (path: string) => api<void>("DELETE", path);

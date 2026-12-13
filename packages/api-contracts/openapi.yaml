@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: KB-CLOUD VALHALLA API
-  version: 0.1.0
+  version: 0.2.0
   summary: Private cloud storage API — by Castro Labs
   description: |
     Single source of truth for the contract between KB-CLOUD Server and its
@@ -30,6 +30,7 @@ info:
     identifier: LicenseRef-CastroLabs-Proprietary
 security:
   - bearerAuth: []
+  - cookieAuth: []
 servers:
   - url: https://{host}:{port}/api/v1
     variables:
@@ -91,6 +92,10 @@ paths:
         `recoveryCode` is sent, the response is 401 `auth.totp_required` (the
         password was correct; ask for the code and retry). Failed attempts are
         throttled per account name and per IP (429 `auth.throttled` with `Retry-After`).
+
+        With `deviceKind: web` the tokens are not returned in the body: they are
+        set as the HttpOnly cookies `__Host-kb_at` (Path=/) and `__Secure-kb_rt`
+        (Path=/api/v1/auth/refresh), and the body is a `BrowserSession` (ADR-0011).
       requestBody:
         required: true
         content:
@@ -99,7 +104,13 @@ paths:
       responses:
         "200":
           description: Signed in
-          content: { application/json: { schema: { $ref: "#/components/schemas/Tokens" } } }
+          content:
+            application/json:
+              schema:
+                description: Tokens for native clients; BrowserSession (a subset) for deviceKind web.
+                anyOf:
+                  - $ref: "#/components/schemas/Tokens"
+                  - $ref: "#/components/schemas/BrowserSession"
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -110,6 +121,10 @@ paths:
       operationId: refreshTokens
       security: []
       summary: Rotate the refresh token and obtain a new access token
+      description: |
+        Native clients send `refreshToken`. Browsers send `{}` and the
+        `__Secure-kb_rt` cookie plus the `X-KB-CSRF: 1` header; they receive new
+        cookies and a `BrowserSession` body. A failed cookie refresh clears both cookies.
       requestBody:
         required: true
         content:
@@ -117,19 +132,26 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [refreshToken]
               properties:
-                refreshToken: { type: string }
+                refreshToken: { type: string, description: Omit when refreshing from the browser cookie }
       responses:
         "200":
           description: New token pair; the previous refresh token is no longer valid
-          content: { application/json: { schema: { $ref: "#/components/schemas/Tokens" } } }
+          content:
+            application/json:
+              schema:
+                description: Tokens for native clients; BrowserSession (a subset) for deviceKind web.
+                anyOf:
+                  - $ref: "#/components/schemas/Tokens"
+                  - $ref: "#/components/schemas/BrowserSession"
+        "403": { $ref: "#/components/responses/Forbidden" }
         "401": { $ref: "#/components/responses/Unauthorized" }
   /auth/logout:
     post:
       tags: [auth]
       operationId: logout
       summary: Revoke the current session
+      description: Also clears the browser session cookies.
       responses:
         "204": { description: Signed out }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -555,6 +577,15 @@ components:
       type: http
       scheme: bearer
       description: Opaque access token (`kba_…`) from /auth/login or /auth/refresh.
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: __Host-kb_at
+      description: |
+        Browser sessions only (ADR-0011). Set as an HttpOnly, Secure,
+        SameSite=Strict cookie by a login with `deviceKind: web`. Requests
+        authenticated this way that are not GET/HEAD must also send the header
+        `X-KB-CSRF: 1`, otherwise they are rejected with 403 `csrf_rejected`.
   parameters:
     UserId:
       name: id
@@ -787,6 +818,15 @@ components:
         recoveryCode: { type: string }
         deviceName: { type: string, maxLength: 64 }
         deviceKind: { type: string, enum: [windows, android, web, cli, integration, other] }
+    BrowserSession:
+      type: object
+      description: "Login/refresh result for `deviceKind: web`; the tokens travel only in HttpOnly cookies."
+      required: [accessExpiresAt, refreshExpiresAt, sessionId, user]
+      properties:
+        accessExpiresAt: { type: string, format: date-time }
+        refreshExpiresAt: { type: string, format: date-time }
+        sessionId: { type: string }
+        user: { $ref: "#/components/schemas/User" }
     Tokens:
       type: object
       required: [accessToken, accessExpiresAt, refreshToken, refreshExpiresAt, sessionId, user]

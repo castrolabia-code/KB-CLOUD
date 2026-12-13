@@ -19,6 +19,7 @@ No re-analices todo el repositorio si PROJECT_STATUS y los ADR están vigentes.
 ```bash
 cd apps/server && gofmt -l . && go vet ./... && GOOS=windows go vet ./... && go test -race ./...
 node scripts/check-contracts.mjs
+cd apps/web && npm ci && npm run check && npm run build   # panel → apps/server/internal/webui/dist
 npx --yes @redocly/cli@2 lint --config packages/api-contracts/redocly.yaml packages/api-contracts/openapi.yaml
 bash scripts/build-server.sh
 ```
@@ -26,4 +27,4 @@ bash scripts/build-server.sh
 ## Mapa del motor (`apps/server/internal`)
 `config` (config.json) · `db` (SQLite WAL, migraciones en `db/migrations/NNNN_*.sql`) · `identity` (clave/cert/huella) ·
 `auth` (usuarios, Argon2id, sesiones, TOTP, throttle) · `storage` (áreas + rutas seguras) · `httpapi` (rutas y middleware) · `server` (ciclo de vida) · `winsvc` (SCM, ACL, firewall) ·
-`diag` · `system` (métricas) · `audit` · `logging` · `lock` · `apierr` · `buildinfo`.
+`webui` (panel embebido, build de `apps/web`) · `diag` · `system` (métricas) · `audit` · `logging` · `lock` · `apierr` · `buildinfo`.

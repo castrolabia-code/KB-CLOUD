@@ -34,9 +34,19 @@ jobs:
           GOOS=windows GOARCH=amd64 go vet ./...
       - name: go test (race)
         run: go test -race -count=1 ./...
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Build embedded web panel
+        working-directory: apps/web
+        run: npm ci --no-audit --no-fund && npm run build
+      - name: Test with the embedded panel
+        run: go test -count=1 ./internal/webui/ ./internal/server/
       - name: Build release binaries
         run: |
-          VERSION="0.1.0-dev+${GITHUB_SHA::8}"
+          VERSION="0.3.0-dev+${GITHUB_SHA::8}"
           LDFLAGS="-s -w -X github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo.Version=${VERSION} -X github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo.Commit=${GITHUB_SHA} -X github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo.Date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           mkdir -p ../../dist
           CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o ../../dist/kbcloud-server-windows-amd64.exe ./cmd/kbcloud-server
@@ -71,6 +81,26 @@ jobs:
           ./kbcloud-server.exe init --data-dir $d --name ci --port 18443
           ./kbcloud-server.exe db check --data-dir $d
           ./kbcloud-server.exe identity show --data-dir $d
+
+  web:
+    name: Web panel — type check and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm run build
+      - name: Build leaves the tree clean
+        run: test -z "$(git status --porcelain)" || (git status --porcelain && exit 1)
+      - run: npm audit --audit-level=high
 
   contracts:
     name: API contract and i18n

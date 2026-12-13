@@ -1,6 +1,15 @@
-# Builds kbcloud-server.exe (Windows x64) into dist\ with a SHA-256 checksum.
+# Builds the web panel and kbcloud-server.exe (Windows x64) into dist\ with a
+# SHA-256 checksum. $env:SKIP_WEB = "1" builds the engine only.
 $ErrorActionPreference = "Stop"
-$Version = if ($env:VERSION) { $env:VERSION } else { "0.1.0-dev" }
+$Version = if ($env:VERSION) { $env:VERSION } else { "0.3.0-dev" }
+if ($env:SKIP_WEB -ne "1") {
+  Push-Location (Join-Path $PSScriptRoot "..\apps\web")
+  try {
+    npm ci --no-audit --no-fund; if ($LASTEXITCODE) { throw "npm ci failed" }
+    npm run check; if ($LASTEXITCODE) { throw "svelte-check failed" }
+    npm run build; if ($LASTEXITCODE) { throw "web build failed" }
+  } finally { Pop-Location }
+}
 Push-Location (Join-Path $PSScriptRoot "..\apps\server")
 try {
   $commit = (git rev-parse HEAD 2>$null); if (-not $commit) { $commit = "unknown" }

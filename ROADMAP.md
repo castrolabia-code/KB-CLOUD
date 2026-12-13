@@ -41,8 +41,13 @@ Leyenda: ✅ cumplido · 🟡 parcial · ⏳ pendiente de validación real · �
 - ⚪ Vinculación QR/PIN → Fase 08.
 - ⏳ Tiempo de login y RAM con Argon2id en el N4020.
 
-## FASE 03 — Asistente de instalación, administración Windows, panel web, monitorización ⚪
+## FASE 03 — Asistente de instalación, administración Windows, panel web, monitorización 🟡
 Criterios: asistente gráfico (nombre, admin, carpeta de datos, discos, puerto, idioma, firewall con consentimiento, QR); panel web Svelte servido por el motor; app WPF de administración; ambas sobre la misma API; dashboards con métricas reales.
+- ✅ Panel web Svelte 5 + TS embebido en el binario (`go:embed`): login con 2FA/recuperación, panel de métricas reales, almacenamiento, usuarios, dispositivos, actividad, mi cuenta; es/en/pt; tema claro/oscuro/automático; adaptable a móvil.
+- ✅ Sesión de navegador con cookies HttpOnly/SameSite=Strict + cabecera anti-CSRF (ADR-0011), probada con navegador real (Playwright): JS no puede leer las cookies.
+- ✅ CSP estricta sin excepciones; assets con hash inmutables; svelte-check + `npm audit` en CI.
+- ⚪ Asistente gráfico de primer arranque · ⚪ app WPF de administración (requiere .NET SDK) · ⚪ eventos en vivo (WebSocket) · ⚪ métricas de red / E/S / SMART.
+- ⏳ Prueba del panel en Windows real (Edge/Chrome) con certificado autofirmado.
 
 ## FASE 04 — Explorador, multidisco, cuotas, operaciones de archivos ⚪
 Criterios: listar/crear/renombrar/copiar/mover/eliminar a papelera con `os.Root`; paginación; nombres Unicode; políticas de conflicto; espacio lógico unificado (sin RAID); cuotas por usuario/carpeta/área con reservas concurrentes; pausa de operaciones en áreas no disponibles.

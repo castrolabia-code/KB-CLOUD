@@ -16,6 +16,19 @@ Verificadas el 2026-12-13. Todas permisivas, compatibles con distribución propi
 | github.com/ncruces/go-strftime | v1.1.0 | MIT | indirecta |
 | github.com/remyoudompheng/bigfft | 2023-01-29 | BSD-3-Clause | indirecta |
 
+## apps/web (sólo en compilación; se embebe el resultado)
+Sin dependencias de ejecución: el panel compilado es JS/CSS propio + el runtime de Svelte incluido en el bundle.
+`npm audit`: 0 vulnerabilidades (2026-12-13).
+
+| Paquete | Versión | Licencia | Motivo |
+|---|---|---|---|
+| svelte | 5.61.0 | MIT | UI reactiva compilada, runtime pequeño (~36 KB gzip el bundle completo) |
+| vite | 8.4.2 | MIT | empaquetado y compilación |
+| @sveltejs/vite-plugin-svelte | 7.3.3 | MIT | integración Svelte–Vite |
+| typescript | 6.0.3 | Apache-2.0 | tipado; 7.0 aún no es compatible con svelte-check 4.8 |
+| svelte-check | 4.8.0 | MIT | verificación de tipos y accesibilidad en CI |
+| @tsconfig/svelte | 5.0.9 | MIT | configuración base de TypeScript |
+
 ## Herramientas (no se distribuyen)
 Redocly CLI (MIT) para lint OpenAPI · govulncheck (BSD-3) · gitleaks (MIT) · Syft/anchore sbom-action (Apache-2.0).
 

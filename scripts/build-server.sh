@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
-# Builds kbcloud-server for Windows x64 and Linux x64 into dist/ with SHA-256 checksums.
+# Builds the web panel and kbcloud-server for Windows x64 and Linux x64 into
+# dist/ with SHA-256 checksums. SKIP_WEB=1 builds the engine only (the panel
+# then answers 503; the API is unaffected).
 set -euo pipefail
-cd "$(dirname "$0")/../apps/server"
-VERSION="${VERSION:-0.1.0-dev}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+if [ "${SKIP_WEB:-0}" != "1" ]; then
+  (cd "$ROOT/apps/web" && npm ci --no-audit --no-fund && npm run check && npm run build)
+fi
+cd "$ROOT/apps/server"
+VERSION="${VERSION:-0.3.0-dev}"
 COMMIT="$(git rev-parse --verify -q HEAD 2>/dev/null || echo unknown)"
 PKG=github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo
 LDFLAGS="-s -w -X $PKG.Version=$VERSION -X $PKG.Commit=$COMMIT -X $PKG.Date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-OUT=../../dist
+OUT="$ROOT/dist"
 mkdir -p "$OUT"
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o "$OUT/kbcloud-server-$VERSION-windows-amd64.exe" ./cmd/kbcloud-server
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o "$OUT/kbcloud-server-$VERSION-linux-amd64" ./cmd/kbcloud-server
