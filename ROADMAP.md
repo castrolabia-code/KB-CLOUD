@@ -1,0 +1,53 @@
+# Hoja de ruta — KB-CLOUD VALHALLA
+
+Cada fase deja una base funcional **verificable**. Una fase se cierra sólo cuando
+sus criterios de aceptación se cumplen con pruebas reales; lo que requiera
+hardware o redes no disponibles se marca *pendiente de validación real*.
+
+Leyenda: ✅ cumplido · 🟡 parcial · ⏳ pendiente de validación real · ⚪ no iniciado
+
+## FASE 00 — Repositorio, arquitectura, documentación, CI ✅
+- ✅ Estructura de monorepo y convenciones (ADR-0001).
+- ✅ Contrato OpenAPI único validado por linter.
+- ✅ Catálogos i18n es/en/pt con verificación automática de paridad y de códigos de error.
+- ✅ Tokens de diseño, modo claro/oscuro/automático, movimiento reducido, logo.
+- ✅ ADRs, modelo de amenazas, guías de desarrollo/pruebas/rendimiento.
+- ⏳ Workflow de CI escrito; su primera ejecución en GitHub está pendiente (no se afirma que pase hasta verlo).
+
+## FASE 01 — Motor Go, servicio Windows, SQLite, configuración, salud, almacenamiento inicial 🟡
+- ✅ Motor arranca, sirve HTTPS y se detiene limpiamente (checkpoint WAL, sin corrupción) — test e2e con TLS real.
+- ✅ Configuración validada, escritura atómica, sin secretos.
+- ✅ SQLite WAL, migraciones transaccionales, rechazo de esquemas más nuevos, `quick_check` al iniciar.
+- ✅ Backup consistente con WAL sin checkpoint (test).
+- ✅ Datos persisten tras reinicio (test).
+- ✅ Instancia única por directorio de datos.
+- ✅ Registro de áreas por UUID persistente; disco ausente ≠ carpeta vacía; reubicación por cambio de letra (tests).
+- ✅ Métricas reales; valores no disponibles = `null`.
+- ✅ Diagnóstico de compatibilidad.
+- ⏳ Servicio Windows: instalar, iniciar sin sesión de usuario, reinicio ante fallos, permisos ACL — **compilado pero no ejecutado en Windows real** (CI con runner Windows cubre tests unitarios; el SCM requiere prueba manual).
+- ⏳ Consumo < 300 MB en reposo en el hardware de referencia (medición preliminar en Linux: ~16 MB RSS).
+
+## FASE 02 — Usuarios, autenticación, permisos, sesiones, certificados ⚪
+Criterios: Argon2id + sal; sin usuarios por defecto; admin inicial creado en `init`/asistente; tokens de acceso cortos + refresh revocables; limitación de intentos; TOTP opcional + códigos de recuperación; roles admin/estándar/invitado; autorización en el servidor para cada operación; el gate *loopback* de `/admin` se reemplaza por autenticación; registro de inicios de sesión y fallos.
+
+## FASE 03 — Asistente de instalación, administración Windows, panel web, monitorización ⚪
+Criterios: asistente gráfico (nombre, admin, carpeta de datos, discos, puerto, idioma, firewall con consentimiento, QR); panel web Svelte servido por el motor; app WPF de administración; ambas sobre la misma API; dashboards con métricas reales.
+
+## FASE 04 — Explorador, multidisco, cuotas, operaciones de archivos ⚪
+Criterios: listar/crear/renombrar/copiar/mover/eliminar a papelera con `os.Root`; paginación; nombres Unicode; políticas de conflicto; espacio lógico unificado (sin RAID); cuotas por usuario/carpeta/área con reservas concurrentes; pausa de operaciones en áreas no disponibles.
+
+## FASE 05 — Motor de transferencias ⚪
+Criterios: subida por bloques reanudable e idempotente; archivos parciales aislados; SHA-256 antes de publicar; reemplazo atómico; colas persistentes, prioridades, límites de ancho de banda; recuperación tras reinicio de cliente y servidor; prueba > 4 GB.
+
+## FASE 06 — KB CLOUD WINDOWS ⚪
+## FASE 07 — KB CLOUD ANDROID ⚪
+## FASE 08 — Descubrimiento mDNS, QR, múltiples servidores, VPN (Tailscale), diagnóstico de red ⚪
+## FASE 09 — Sincronización, conflictos, modo offline ⚪
+## FASE 10 — Backup de fotos/videos, galería, álbum familiar, música, documentos ⚪
+## FASE 11 — Duplicados, papelera, versiones, caja fuerte, búsqueda, ZIP, buzón, descargas ⚪
+## FASE 12 — Backups del servidor, restauración, migración (incl. FileBrowser Quantum), integraciones ⚪
+## FASE 13 — Unidad virtual (Cloud Files API), auditoría integral, pruebas en dispositivos reales ⚪
+## FASE 14 — Instaladores, APK/AAB, documentación final, distribución ⚪
+
+Los criterios completos de cada fase se detallan al iniciarla, a partir de la
+especificación maestra (§22–§23) y se registran aquí antes de implementar.

@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server-linux:
+    name: Server — lint, test, build (Linux host)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/server/go.mod
+          cache-dependency-path: apps/server/go.sum
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - name: go vet (linux + windows)
+        run: |
+          go vet ./...
+          GOOS=windows GOARCH=amd64 go vet ./...
+      - name: go test (race)
+        run: go test -race -count=1 ./...
+      - name: Build release binaries
+        run: |
+          VERSION="0.1.0-dev+${GITHUB_SHA::8}"
+          LDFLAGS="-s -w -X github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo.Version=${VERSION} -X github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo.Commit=${GITHUB_SHA} -X github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo.Date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          mkdir -p ../../dist
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o ../../dist/kbcloud-server-windows-amd64.exe ./cmd/kbcloud-server
+          CGO_ENABLED=0 GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o ../../dist/kbcloud-server-linux-amd64 ./cmd/kbcloud-server
+          cd ../../dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kbcloud-server-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+
+  server-windows:
+    name: Server — test on real Windows
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: apps/server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/server/go.mod
+          cache-dependency-path: apps/server/go.sum
+      - name: go test
+        run: go test -count=1 ./...
+      - name: CLI smoke test
+        shell: pwsh
+        run: |
+          go build -o kbcloud-server.exe ./cmd/kbcloud-server
+          $d = Join-Path $env:RUNNER_TEMP "kbdata"
+          ./kbcloud-server.exe diagnose --data-dir $d --port 18443
+          ./kbcloud-server.exe init --data-dir $d --name ci --port 18443
+          ./kbcloud-server.exe db check --data-dir $d
+          ./kbcloud-server.exe identity show --data-dir $d
+
+  contracts:
+    name: API contract and i18n
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/check-contracts.mjs
+      - run: npx --yes @redocly/cli@2 lint --config packages/api-contracts/redocly.yaml packages/api-contracts/openapi.yaml
+        env:
+          REDOCLY_TELEMETRY: "off"
+
+  security:
+    name: Dependency vulnerabilities, secrets and SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/server/go.mod
+          cache-dependency-path: apps/server/go.sum
+      - name: govulncheck
+        working-directory: apps/server
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - name: gitleaks (secret scan, full history)
+        run: |
+          go install github.com/zricethezav/gitleaks/v8@latest
+          "$(go env GOPATH)/bin/gitleaks" git --redact --verbose .
+      - name: SBOM (SPDX) for the server
+        uses: anchore/sbom-action@v0
+        with:
+          path: apps/server
+          format: spdx-json
+          artifact-name: kbcloud-server-sbom.spdx.json
+
+# Jobs for apps/web, apps/windows (.NET) and apps/android are added in the
+# phases that create those projects (see ROADMAP.md). No job is declared for
+# code that does not exist yet.

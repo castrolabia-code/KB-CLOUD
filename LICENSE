@@ -1,0 +1,15 @@
+KB-CLOUD VALHALLA — Copyright (c) 2026 Castro Labs. All rights reserved.
+
+This software and its source code are proprietary. No license to use, copy,
+modify, distribute or sublicense is granted except by written permission of
+Castro Labs.
+
+PROVISIONAL NOTICE: the definitive distribution model (proprietary, source
+available, or an open-source license) has not been chosen yet. Until it is,
+the most restrictive option applies. All third-party dependencies currently
+used are under permissive licenses (BSD-3-Clause, MIT) compatible with any of
+these models; see docs/development/dependencies.md.
+
+Third-party components remain under their own licenses.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.

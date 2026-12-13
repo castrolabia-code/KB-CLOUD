@@ -1,0 +1,66 @@
+{
+  "app": {
+    "name": "KB-CLOUD VALHALLA",
+    "signature": "by Castro Labs",
+    "tagline": "Sua nuvem privada. Seus dados."
+  },
+  "common": {
+    "ok": "OK",
+    "cancel": "Cancelar",
+    "retry": "Tentar novamente",
+    "close": "Fechar",
+    "unavailable": "Indisponível",
+    "loading": "Carregando…"
+  },
+  "theme": {
+    "light": "Claro",
+    "dark": "Escuro",
+    "auto": "Automático (sistema)",
+    "reduceMotion": "Reduzir animações"
+  },
+  "errors": {
+    "bad_request": "A solicitação não é válida.",
+    "invalid_path": "O nome ou caminho contém caracteres não permitidos.",
+    "path_traversal": "O caminho tenta sair da pasta autorizada.",
+    "link_not_allowed": "Atalhos, links simbólicos e junctions não são permitidos.",
+    "not_found": "O item solicitado não foi encontrado.",
+    "conflict": "A operação conflita com o estado atual.",
+    "forbidden": "Você não tem permissão para fazer isso.",
+    "local_only": "Este recurso só está disponível no próprio servidor.",
+    "csrf_rejected": "Uma solicitação de outro site foi bloqueada por segurança.",
+    "payload_too_large": "Os dados enviados excedem o tamanho permitido.",
+    "unsupported_media_type": "Formato de dados não suportado.",
+    "method_not_allowed": "Operação não suportada.",
+    "internal_error": "Ocorreu um erro interno. Verifique o registro do servidor.",
+    "service_unavailable": "O servidor não está disponível no momento.",
+    "storage.area_exists": "Já existe um armazenamento com esse nome.",
+    "storage.overlap": "A pasta se sobrepõe a outro armazenamento ou aos dados do servidor.",
+    "storage.forbidden_path": "Não é possível usar uma pasta protegida do sistema.",
+    "storage.foreign_marker": "A pasta já pertence a outro armazenamento do KB-CLOUD.",
+    "storage.marker_mismatch": "A pasta não corresponde ao armazenamento esperado. Outro disco foi conectado?",
+    "storage.not_directory": "A pasta não existe ou não é uma pasta."
+  },
+  "storage": {
+    "status": {
+      "available": "Disponível",
+      "unavailable": "Desconectado",
+      "marker_mismatch": "Disco diferente detectado",
+      "disabled": "Desativado"
+    },
+    "kind": {
+      "internal_ssd": "SSD interno",
+      "internal_hdd": "HDD interno",
+      "external_ssd": "SSD externo",
+      "external_hdd": "HDD externo",
+      "usb": "Unidade USB",
+      "folder": "Pasta",
+      "unknown": "Desconhecido"
+    }
+  },
+  "diag": {
+    "ok": "Correto",
+    "info": "Informação",
+    "warn": "Aviso",
+    "fail": "Erro"
+  }
+}

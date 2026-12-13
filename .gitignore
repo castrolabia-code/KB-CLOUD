@@ -1,0 +1,32 @@
+# Build output
+/dist/
+*.exe
+!installers/**/*.exe.manifest
+apps/server/kbcloud-server
+# Local data directories and databases (never commit user data)
+*.db
+*.db-wal
+*.db-shm
+/data/
+**/kbdata/
+# Secrets and signing material
+*.key
+*.pem
+*.pfx
+*.p12
+*.jks
+*.keystore
+.env
+.env.*
+# Tooling
+node_modules/
+.gradle/
+build/
+bin/
+obj/
+.vs/
+.idea/
+*.iml
+local.properties
+.DS_Store
+Thumbs.db

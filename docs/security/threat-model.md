@@ -1,0 +1,41 @@
+# Modelo de amenazas — KB-CLOUD VALHALLA (v0.1, Fase 01)
+
+## Activos
+Archivos del usuario · credenciales y sesiones (Fase 02) · clave privada del
+servidor · base de metadatos · registros · contenido de la caja fuerte (Fase 11).
+
+## Actores y supuestos
+| Actor | Capacidad | Supuesto |
+|---|---|---|
+| Usuario/admin legítimo | Acceso autenticado | — |
+| Dispositivo en la misma LAN/Wi-Fi | Alcanza el puerto HTTPS | **No confiable**: Wi-Fi doméstica compartida |
+| Página web maliciosa en un navegador de la LAN o del servidor | Envía peticiones cross-site | Mitigado por chequeo CSRF + JSON obligatorio |
+| Atacante en Internet | Sin acceso | El servidor **no se expone** a Internet; acceso remoto sólo vía VPN privada |
+| Malware local con privilegios de administrador | Total | **Fuera de alcance** (puede leer todo el disco) |
+| Robo físico del equipo/disco externo | Lee el disco | Sólo la caja fuerte (Fase 11) protege contenido en reposo; BitLocker recomendado |
+
+## Amenazas y mitigaciones
+| Amenaza | Mitigación | Estado |
+|---|---|---|
+| Interceptación en la LAN (MITM) | HTTPS obligatorio, TLS ≥ 1.2, huella SPKI fijada en vinculación | ✅ servidor / ⚪ clientes |
+| Path traversal, ADS, nombres reservados | `CleanRelative` | ✅ |
+| Escape por symlink/junction | `Resolve` + `FILE_ATTRIBUTE_REPARSE_POINT` + `os.Root` | ✅ validación / ⚪ operaciones |
+| Disco ausente tratado como vacío → borrado propagado | Marcador UUID, estados, nunca crear raíz | ✅ |
+| CSRF contra API local | JSON obligatorio, `Sec-Fetch-Site`, `Origin` | ✅ |
+| Acceso remoto a admin sin auth | Gate loopback (temporal) | ✅ → Fase 02 |
+| Fuerza bruta de contraseñas | Argon2id + limitación + bloqueo progresivo | ⚪ Fase 02 |
+| Robo de token | Tokens cortos, refresh rotativo, revocación por dispositivo, sólo hash en BD | ⚪ Fase 02 |
+| Secretos en logs | Redacción por nombre de clave; nunca loguear query strings | ✅ |
+| DoS por cuerpos grandes / cabeceras lentas | `MaxBytesReader`, `ReadHeaderTimeout`, `MaxHeaderBytes` | ✅ (rate limit: Fase 02) |
+| Corrupción por apagado abrupto | WAL + `synchronous=FULL`, escrituras atómicas, `quick_check` al iniciar | ✅ |
+| Dos instancias sobre los mismos datos | Bloqueo de archivo del SO | ✅ |
+| Lectura de la clave privada por otros usuarios | Permisos 0600 / ACL por SID de servicio | ✅ Linux / ⏳ Windows |
+| SSRF (centro de descargas) | Bloqueo de loopback/link-local/privadas, validación de redirecciones | ⚪ Fase 11 |
+| ZIP Slip / bombas de descompresión | `CleanRelative` por entrada + límites de tamaño/ratio | ⚪ Fase 11 |
+| SO sin parches (Windows 10/X-Lite) | Diagnóstico advierte; recomendación de no exponer | ✅ |
+| Actualizaciones maliciosas | Manifiesto firmado + SHA-256 | ⚪ Fase 14 |
+
+## Caja fuerte (anticipo, Fase 11)
+El servidor descifra con la contraseña de la bóveda en memoria durante la
+sesión de apertura: **no es cifrado de extremo a extremo** y así se comunicará.
+Perder la contraseña ⇒ pérdida irrecuperable del contenido (salvo clave de recuperación exportada).

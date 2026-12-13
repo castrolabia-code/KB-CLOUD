@@ -1,0 +1,44 @@
+/* KB-CLOUD VALHALLA — design tokens (generated from tokens.json; keep in sync).
+ * Theme selection: <html data-theme="dark|light">; without the attribute the
+ * OS preference is followed (automatic mode). */
+:root {
+  --kb-radius-sm: 6px; --kb-radius-md: 10px; --kb-radius-lg: 16px; --kb-radius-pill: 999px;
+  --kb-space-1: 4px; --kb-space-2: 8px; --kb-space-3: 12px; --kb-space-4: 16px;
+  --kb-space-5: 24px; --kb-space-6: 32px; --kb-space-7: 48px;
+  --kb-font: "Segoe UI Variable", "Segoe UI", Roboto, "Noto Sans", system-ui, sans-serif;
+  --kb-font-mono: "Cascadia Mono", Consolas, "Roboto Mono", monospace;
+  --kb-duration-fast: 120ms; --kb-duration-base: 200ms; --kb-duration-slow: 320ms;
+  --kb-easing: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  --kb-bg: #101923; --kb-surface: #1B2938; --kb-surface-raised: #22344A; --kb-border: #344858;
+  --kb-primary: #48B9F2; --kb-primary-hover: #8CD5FF; --kb-on-primary: #06121C; --kb-accent-gold: #C9A878;
+  --kb-text: #E7F4FF; --kb-text-muted: #9FB3C4;
+  --kb-success: #3DD68C; --kb-warning: #F5B93D; --kb-danger: #FF6B6B; --kb-info: #8CD5FF;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --kb-bg: #F3F7FA; --kb-surface: #FFFFFF; --kb-surface-raised: #FFFFFF; --kb-border: #C9D6E0;
+  --kb-primary: #0F7CB8; --kb-primary-hover: #0B6494; --kb-on-primary: #FFFFFF; --kb-accent-gold: #8A6A3D;
+  --kb-text: #101923; --kb-text-muted: #4A5E6E;
+  --kb-success: #1B7F4E; --kb-warning: #8A5A00; --kb-danger: #C0322F; --kb-info: #0F7CB8;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --kb-bg: #F3F7FA; --kb-surface: #FFFFFF; --kb-surface-raised: #FFFFFF; --kb-border: #C9D6E0;
+    --kb-primary: #0F7CB8; --kb-primary-hover: #0B6494; --kb-on-primary: #FFFFFF; --kb-accent-gold: #8A6A3D;
+    --kb-text: #101923; --kb-text-muted: #4A5E6E;
+    --kb-success: #1B7F4E; --kb-warning: #8A5A00; --kb-danger: #C0322F; --kb-info: #0F7CB8;
+  }
+}
+
+/* Reduced motion: honoured from the OS or forced with data-motion="reduced". */
+@media (prefers-reduced-motion: reduce) {
+  :root { --kb-duration-fast: 0ms; --kb-duration-base: 0ms; --kb-duration-slow: 0ms; }
+}
+[data-motion="reduced"] { --kb-duration-fast: 0ms; --kb-duration-base: 0ms; --kb-duration-slow: 0ms; }

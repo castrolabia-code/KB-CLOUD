@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+// Verifies that API error codes are consistent across:
+//   - the Go server (apps/server/internal/apierr/apierr.go)
+//   - the OpenAPI contract (packages/api-contracts/openapi.yaml, ErrorCode enum)
+//   - every i18n catalog (packages/i18n/locales/*.json, keys errors.<code>)
+// and that all catalogs have exactly the same keys. No dependencies.
+import { readFileSync, readdirSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const problems = [];
+
+const goSrc = readFileSync(join(root, "apps/server/internal/apierr/apierr.go"), "utf8");
+const goCodes = new Set([...goSrc.matchAll(/^\s*\w+\s+Code\s*=\s*"([^"]+)"/gm)].map((m) => m[1]));
+
+const yaml = readFileSync(join(root, "packages/api-contracts/openapi.yaml"), "utf8");
+const enumBlock = yaml.split(/\n    ErrorCode:\n/)[1]?.split(/\n    \w+:\n/)[0] ?? "";
+const apiCodes = new Set([...enumBlock.matchAll(/^\s+- ([\w.]+)$/gm)].map((m) => m[1]));
+
+const diff = (a, b) => [...a].filter((x) => !b.has(x));
+for (const c of diff(goCodes, apiCodes)) problems.push(`code "${c}" defined in Go but missing from OpenAPI ErrorCode enum`);
+for (const c of diff(apiCodes, goCodes)) problems.push(`code "${c}" in OpenAPI enum but not defined in Go`);
+if (goCodes.size === 0) problems.push("no Go error codes found (parser broken?)");
+
+const flatten = (obj, prefix = "") =>
+  Object.entries(obj).flatMap(([k, v]) =>
+    v && typeof v === "object" && !(prefix === "" && k === "errors") ? flatten(v, prefix + k + ".") : [[prefix + k, v]],
+  );
+
+const localesDir = join(root, "packages/i18n/locales");
+const catalogs = Object.fromEntries(
+  readdirSync(localesDir).filter((f) => f.endsWith(".json")).map((f) => [f.replace(".json", ""), JSON.parse(readFileSync(join(localesDir, f), "utf8"))]),
+);
+for (const required of ["es", "en", "pt"]) if (!catalogs[required]) problems.push(`missing catalog ${required}.json`);
+
+const keysOf = (cat) => {
+  const keys = new Set();
+  for (const [k, v] of flatten(cat)) {
+    if (k === "errors") for (const ek of Object.keys(v)) keys.add("errors." + ek);
+    else keys.add(k);
+  }
+  return keys;
+};
+const ref = keysOf(catalogs.es ?? {});
+for (const [lang, cat] of Object.entries(catalogs)) {
+  const keys = keysOf(cat);
+  for (const k of diff(ref, keys)) problems.push(`${lang}: missing key ${k}`);
+  for (const k of diff(keys, ref)) problems.push(`${lang}: extra key ${k} (not in es)`);
+  for (const c of apiCodes) if (!keys.has("errors." + c)) problems.push(`${lang}: no translation for error code ${c}`);
+  for (const [k, v] of flatten(cat)) if (typeof v === "string" && v.trim() === "") problems.push(`${lang}: empty string at ${k}`);
+}
+
+if (problems.length) {
+  console.error("Contract check FAILED:\n  - " + problems.join("\n  - "));
+  process.exit(1);
+}
+console.log(`Contract check OK: ${goCodes.size} error codes, ${Object.keys(catalogs).length} catalogs × ${ref.size} keys.`);

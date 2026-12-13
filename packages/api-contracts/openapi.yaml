@@ -1,0 +1,352 @@
+openapi: 3.1.0
+info:
+  title: KB-CLOUD VALHALLA API
+  version: 0.1.0
+  summary: Private cloud storage API — by Castro Labs
+  description: |
+    Single source of truth for the contract between KB-CLOUD Server and its
+    clients (Windows, Android, web, admin tools and Castro Labs integrations).
+
+    **Transport.** HTTPS only. Servers use a self-signed certificate; clients
+    authenticate the server by pinning the SHA-256 of its SubjectPublicKeyInfo
+    (`spkiSha256`), obtained during pairing (ADR-0004). Clients must never
+    disable TLS validation globally.
+
+    **Errors.** All errors use the `Error` envelope. `code` is stable and is the
+    key clients translate through the shared i18n catalogs (`packages/i18n`);
+    `message` is an English developer fallback and must not be shown verbatim
+    to end users.
+
+    **State-changing requests** must send `Content-Type: application/json`
+    (or no body). Cross-site browser requests are rejected (`csrf_rejected`).
+
+    **Phase status.** Endpoints under `/admin` are, until Phase 02 adds
+    authentication, restricted to loopback connections (`local_only`, ADR-0008).
+  license:
+    name: Proprietary — Castro Labs (see LICENSE)
+    identifier: LicenseRef-CastroLabs-Proprietary
+# No authentication scheme exists yet (Phase 02). Admin endpoints are
+# protected by the loopback-only restriction described above, not by
+# credentials, so no scheme is declared rather than an aspirational one.
+security: []
+servers:
+  - url: https://{host}:{port}/api/v1
+    variables:
+      host:
+        default: localhost
+      port:
+        default: "8443"
+tags:
+  - name: public
+    description: Unauthenticated endpoints used for health checks and pairing.
+  - name: admin-system
+    description: Server resource monitoring (loopback-only until Phase 02).
+  - name: admin-storage
+    description: Storage area registration and health (loopback-only until Phase 02).
+paths:
+  /health:
+    get:
+      tags: [public]
+      operationId: getHealth
+      summary: Liveness and API compatibility check
+      responses:
+        "404": { $ref: "#/components/responses/NotFound" }
+        "200":
+          description: Server healthy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "503":
+          description: Server running but degraded (e.g. database unavailable)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+  /server/info:
+    get:
+      tags: [public]
+      operationId: getServerInfo
+      summary: Server identity used to verify pairing
+      responses:
+        "404": { $ref: "#/components/responses/NotFound" }
+        "200":
+          description: Server identity
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerInfo" }
+  /admin/system/metrics:
+    get:
+      tags: [admin-system]
+      operationId: getSystemMetrics
+      summary: Host and engine resource metrics
+      description: Values the host cannot provide are `null`; they are never estimated.
+      responses:
+        "200":
+          description: Current metrics
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SystemMetrics" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/storage/areas:
+    get:
+      tags: [admin-storage]
+      operationId: listStorageAreas
+      summary: List registered storage areas
+      responses:
+        "200":
+          description: Areas ordered by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/StorageArea" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [admin-storage]
+      operationId: createStorageArea
+      summary: Authorise an existing folder or disk as a storage area
+      description: |
+        The folder must already exist; the server never creates an area root.
+        A marker file `.kbcloud-area.json` holding the area UUID is written at
+        its root so a disconnected or replaced disk is never mistaken for an
+        empty area.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StorageAreaCreate" }
+      responses:
+        "201":
+          description: Area registered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorageArea" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+  /admin/storage/areas/{id}:
+    parameters:
+      - $ref: "#/components/parameters/AreaId"
+    get:
+      tags: [admin-storage]
+      operationId: getStorageArea
+      summary: Get one storage area
+      responses:
+        "200":
+          description: The area
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorageArea" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [admin-storage]
+      operationId: deleteStorageArea
+      summary: Unregister a storage area (files on disk are not touched)
+      responses:
+        "204": { description: Unregistered }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/storage/areas/{id}/relocate:
+    parameters:
+      - $ref: "#/components/parameters/AreaId"
+    post:
+      tags: [admin-storage]
+      operationId: relocateStorageArea
+      summary: Update an area's path after its disk was remounted (e.g. new drive letter)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [path]
+              properties:
+                path: { type: string, description: Absolute path containing the area marker }
+      responses:
+        "200":
+          description: Area relocated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorageArea" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/storage/check:
+    post:
+      tags: [admin-storage]
+      operationId: checkStorageAreas
+      summary: Probe all areas now and return those whose status changed
+      responses:
+        "200":
+          description: Probe completed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [changed]
+                properties:
+                  changed:
+                    type: array
+                    items: { $ref: "#/components/schemas/StorageArea" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+components:
+  parameters:
+    AreaId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    BadRequest:
+      description: Malformed or invalid request
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Forbidden:
+      description: Not allowed (`forbidden`, `local_only`, `csrf_rejected`, `storage.forbidden_path`)
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    NotFound:
+      description: Resource not found
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Conflict:
+      description: Conflicts with current state
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Unprocessable:
+      description: Path is not a usable directory
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { $ref: "#/components/schemas/ErrorCode" }
+            message: { type: string, description: English developer fallback; do not display to end users }
+            requestId: { type: string }
+    ErrorCode:
+      type: string
+      description: Stable error identifier; also the i18n key `errors.<code>`.
+      enum:
+        - bad_request
+        - invalid_path
+        - path_traversal
+        - link_not_allowed
+        - not_found
+        - conflict
+        - forbidden
+        - local_only
+        - csrf_rejected
+        - payload_too_large
+        - unsupported_media_type
+        - method_not_allowed
+        - internal_error
+        - service_unavailable
+        - storage.area_exists
+        - storage.overlap
+        - storage.forbidden_path
+        - storage.foreign_marker
+        - storage.marker_mismatch
+        - storage.not_directory
+    Health:
+      type: object
+      required: [status, apiVersion, version, time]
+      properties:
+        status: { type: string, enum: [ok, degraded] }
+        apiVersion: { type: string, examples: [v1] }
+        version: { type: string, description: Semantic version of the server }
+        time: { type: string, format: date-time }
+    ServerInfo:
+      type: object
+      required: [serverId, serverName, product, version, apiVersion, spkiSha256, certificateExpiry]
+      properties:
+        serverId: { type: string, format: uuid }
+        serverName: { type: string }
+        product: { type: string }
+        version: { type: string }
+        apiVersion: { type: string }
+        spkiSha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+          description: SHA-256 of the certificate SubjectPublicKeyInfo. Must match the pin stored at pairing.
+        certificateExpiry: { type: string, format: date-time }
+    Disk:
+      type: object
+      required: [totalBytes, freeBytes]
+      properties:
+        totalBytes: { type: integer, format: int64, minimum: 0 }
+        freeBytes: { type: integer, format: int64, minimum: 0, description: Bytes available to the service account }
+    Memory:
+      type: object
+      required: [totalBytes, availableBytes, usedBytes]
+      properties:
+        totalBytes: { type: integer, format: int64 }
+        availableBytes: { type: integer, format: int64 }
+        usedBytes: { type: integer, format: int64 }
+    ProcessMetrics:
+      type: object
+      required: [pid, residentBytes, goHeapBytes, goSysBytes, goroutines]
+      properties:
+        pid: { type: integer }
+        residentBytes: { type: [integer, "null"], format: int64, description: Working set (Windows) / RSS }
+        goHeapBytes: { type: integer, format: int64 }
+        goSysBytes: { type: integer, format: int64 }
+        goroutines: { type: integer }
+    SystemMetrics:
+      type: object
+      required: [collectedAt, cpuPercent, memory, process, dataDirDisk, serverUptimeS, hostUptimeS, temperatureC, diskSmart, network]
+      properties:
+        collectedAt: { type: string, format: date-time }
+        cpuPercent: { type: [number, "null"], minimum: 0, maximum: 100, description: Null until two samples exist }
+        memory:
+          oneOf: [{ $ref: "#/components/schemas/Memory" }, { type: "null" }]
+        process: { $ref: "#/components/schemas/ProcessMetrics" }
+        dataDirDisk:
+          oneOf: [{ $ref: "#/components/schemas/Disk" }, { type: "null" }]
+        serverUptimeS: { type: integer }
+        hostUptimeS: { type: [integer, "null"] }
+        temperatureC: { type: "null", description: Not implemented; reported as unavailable }
+        diskSmart: { type: "null", description: Not implemented; reported as unavailable }
+        network: { type: "null", description: Not implemented; reported as unavailable }
+    StorageKind:
+      type: string
+      enum: [internal_ssd, internal_hdd, external_ssd, external_hdd, usb, folder, unknown]
+    StorageStatus:
+      type: string
+      description: |
+        `available` — reachable and marker matches.
+        `unavailable` — path missing or unreadable (e.g. disk unplugged); operations are paused.
+        `marker_mismatch` — a directory exists at the path but it is not this area (e.g. another disk took the drive letter).
+        `disabled` — administratively disabled.
+      enum: [available, unavailable, marker_mismatch, disabled]
+    StorageAreaCreate:
+      type: object
+      additionalProperties: false
+      required: [name, path, kind]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 64 }
+        path: { type: string, description: Absolute path of an existing directory }
+        kind: { $ref: "#/components/schemas/StorageKind" }
+    StorageArea:
+      type: object
+      required: [id, name, path, kind, status, quotaBytes, createdAt, lastSeenAt, lastCheckedAt, capacity]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        path: { type: string }
+        kind: { $ref: "#/components/schemas/StorageKind" }
+        status: { $ref: "#/components/schemas/StorageStatus" }
+        volumeHint: { type: string, description: OS volume identifier (Windows volume GUID path); informative only }
+        quotaBytes: { type: [integer, "null"], format: int64 }
+        createdAt: { type: string }
+        lastSeenAt: { type: [string, "null"] }
+        lastCheckedAt: { type: [string, "null"] }
+        capacity:
+          oneOf: [{ $ref: "#/components/schemas/Disk" }, { type: "null" }]

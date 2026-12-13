@@ -1,0 +1,66 @@
+{
+  "app": {
+    "name": "KB-CLOUD VALHALLA",
+    "signature": "by Castro Labs",
+    "tagline": "Your private cloud. Your data."
+  },
+  "common": {
+    "ok": "OK",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "close": "Close",
+    "unavailable": "Unavailable",
+    "loading": "Loading…"
+  },
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "auto": "Automatic (system)",
+    "reduceMotion": "Reduce motion"
+  },
+  "errors": {
+    "bad_request": "The request is not valid.",
+    "invalid_path": "The name or path contains characters that are not allowed.",
+    "path_traversal": "The path tries to leave the authorised folder.",
+    "link_not_allowed": "Shortcuts, symbolic links and junctions are not allowed.",
+    "not_found": "The requested item was not found.",
+    "conflict": "The operation conflicts with the current state.",
+    "forbidden": "You do not have permission to do this.",
+    "local_only": "This feature is only available on the server itself.",
+    "csrf_rejected": "A request from another site was blocked for security.",
+    "payload_too_large": "The data sent exceeds the allowed size.",
+    "unsupported_media_type": "Unsupported data format.",
+    "method_not_allowed": "Operation not supported.",
+    "internal_error": "An internal error occurred. Check the server log.",
+    "service_unavailable": "The server is not available right now.",
+    "storage.area_exists": "A storage area with that name already exists.",
+    "storage.overlap": "The folder overlaps another storage area or the server data.",
+    "storage.forbidden_path": "A protected system folder cannot be used.",
+    "storage.foreign_marker": "The folder already belongs to another KB-CLOUD storage area.",
+    "storage.marker_mismatch": "The folder is not the expected storage area. Was a different disk connected?",
+    "storage.not_directory": "The folder does not exist or is not a folder."
+  },
+  "storage": {
+    "status": {
+      "available": "Available",
+      "unavailable": "Disconnected",
+      "marker_mismatch": "Different disk detected",
+      "disabled": "Disabled"
+    },
+    "kind": {
+      "internal_ssd": "Internal SSD",
+      "internal_hdd": "Internal HDD",
+      "external_ssd": "External SSD",
+      "external_hdd": "External HDD",
+      "usb": "USB drive",
+      "folder": "Folder",
+      "unknown": "Unknown"
+    }
+  },
+  "diag": {
+    "ok": "OK",
+    "info": "Information",
+    "warn": "Warning",
+    "fail": "Error"
+  }
+}
