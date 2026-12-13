@@ -40,20 +40,33 @@ type API struct {
 // MetricsCache holds the latest CPU and network samples, refreshed by a
 // background loop so that requests never block on sampling.
 type MetricsCache struct {
+	// DiskPath selects the volume whose activity is reported (the data directory).
+	DiskPath string
+
 	mu  sync.RWMutex
 	cpu *float64
 	net *system.Network
+	io  *system.DiskIO
 	s   system.CPUSampler
 	ns  system.NetSampler
+	ds  system.DiskIOSampler
 }
 
 // Refresh takes new CPU and network samples. Only the background loop calls
 // it, so the samplers themselves need no lock.
 func (m *MetricsCache) Refresh() {
-	v, n := m.s.Sample(), m.ns.Sample()
+	m.ds.Path = m.DiskPath
+	v, n, d := m.s.Sample(), m.ns.Sample(), m.ds.Sample()
 	m.mu.Lock()
-	m.cpu, m.net = v, n
+	m.cpu, m.net, m.io = v, n, d
 	m.mu.Unlock()
+}
+
+// DiskIO returns the latest data-volume activity sample (nil when unavailable).
+func (m *MetricsCache) DiskIO() *system.DiskIO {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.io
 }
 
 // Network returns the latest throughput sample (nil when unavailable).
@@ -181,6 +194,7 @@ func (a *API) metricsSnapshot() map[string]any {
 		"process":       system.ReadProcess(),
 		"serverUptimeS": int64(time.Since(a.Started).Seconds()),
 		"network":       a.Metrics.Network(),
+		"dataDirIO":     a.Metrics.DiskIO(),
 		// Not implemented; reported explicitly as unavailable rather than
 		// invented (spec §6.4).
 		"temperatureC": nil,

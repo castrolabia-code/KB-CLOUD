@@ -101,6 +101,23 @@ public partial class MainWindow : Window
             DiskTotal.Text = m.DataDirDisk is { } d2 ? Loc.T("web.dashboard.freeOf", ("total", Format.Bytes(d2.TotalBytes))) : "";
             UptimeText.Text = Format.Duration(m.ServerUptimeS);
             HostUptimeText.Text = Loc.T("web.dashboard.hostUptime", ("value", Format.Duration(m.HostUptimeS)));
+            if (m.DataDirIO is { } io)
+            {
+                DiskReadText.Text = Loc.T("web.dashboard.diskRead", ("value", Format.Bytes((long)io.ReadBytesPerSec)));
+                DiskWriteText.Text = Loc.T("web.dashboard.diskWrite", ("value", Format.Bytes((long)io.WriteBytesPerSec)));
+                DiskBusyText.Text = io.BusyPercent is double b
+                    ? Loc.T("web.dashboard.diskBusy", ("value", b.ToString("0", CultureInfo.CurrentCulture) + " %"))
+                    : "";
+                DiskBusyBar.Value = io.BusyPercent ?? 0;
+                DiskBusyBar.Visibility = io.BusyPercent is null ? Visibility.Collapsed : Visibility.Visible;
+            }
+            else
+            {
+                DiskReadText.Text = na;
+                DiskWriteText.Text = "";
+                DiskBusyText.Text = "";
+                DiskBusyBar.Visibility = Visibility.Collapsed;
+            }
             if (m.Network is { } net)
             {
                 NetRxText.Text = Loc.T("web.dashboard.networkRx", ("value", Format.Bytes((long)net.RxBytesPerSec)));

@@ -48,7 +48,7 @@ Criterios: asistente gráfico (nombre, admin, carpeta de datos, discos, puerto, 
 - ✅ CSP estricta sin excepciones; assets con hash inmutables; svelte-check + `npm audit` en CI.
 - ✅ App WPF de administración (.NET 10) + biblioteca cliente compartida con pinning SPKI, probada contra el servidor real en Linux y Windows (ADR-0012). ⏳ Uso interactivo en Windows real.
 - ✅ Asistente de primer arranque (`KbCloudAdmin.exe --setup`, elevado, sobre la CLI probada). ⏳ Prueba real en Windows.
-- ✅ Métrica de red (adaptadores físicos). ✅ eventos en vivo (SSE, ADR-0013) · ⚪ métricas de E/S de disco / SMART.
+- ✅ Métrica de red (adaptadores físicos). ✅ eventos en vivo (SSE, ADR-0013) · ✅ E/S del disco de datos · ⚪ SMART.
 - ⏳ Prueba del panel en Windows real (Edge/Chrome) con certificado autofirmado.
 
 ## FASE 04 — Explorador, multidisco, cuotas, operaciones de archivos ⚪

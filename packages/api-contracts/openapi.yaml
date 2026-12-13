@@ -747,6 +747,13 @@ components:
         goHeapBytes: { type: integer, format: int64 }
         goSysBytes: { type: integer, format: int64 }
         goroutines: { type: integer }
+    DiskIO:
+      type: object
+      required: [readBytesPerSec, writeBytesPerSec, busyPercent]
+      properties:
+        readBytesPerSec: { type: number, minimum: 0 }
+        writeBytesPerSec: { type: number, minimum: 0 }
+        busyPercent: { type: [number, "null"], minimum: 0, maximum: 100, description: Share of time with I/O in flight }
     NetworkMetrics:
       type: object
       required: [rxBytesPerSec, txBytesPerSec, adapters]
@@ -756,7 +763,7 @@ components:
         adapters: { type: integer, minimum: 1, description: "Physical adapters that are up (loopback, virtual and filter interfaces excluded)" }
     SystemMetrics:
       type: object
-      required: [collectedAt, cpuPercent, memory, process, dataDirDisk, serverUptimeS, hostUptimeS, temperatureC, diskSmart, network]
+      required: [collectedAt, cpuPercent, memory, process, dataDirDisk, dataDirIO, serverUptimeS, hostUptimeS, temperatureC, diskSmart, network]
       properties:
         collectedAt: { type: string, format: date-time }
         cpuPercent: { type: [number, "null"], minimum: 0, maximum: 100, description: Null until two samples exist }
@@ -765,6 +772,9 @@ components:
         process: { $ref: "#/components/schemas/ProcessMetrics" }
         dataDirDisk:
           oneOf: [{ $ref: "#/components/schemas/Disk" }, { type: "null" }]
+        dataDirIO:
+          description: Read/write activity of the volume holding the data directory over the last sampling interval. Null on the first sample or when the OS does not expose counters (e.g. Windows disk performance counters disabled).
+          oneOf: [{ $ref: "#/components/schemas/DiskIO" }, { type: "null" }]
         serverUptimeS: { type: integer }
         hostUptimeS: { type: [integer, "null"] }
         temperatureC: { type: "null", description: Not implemented; reported as unavailable }

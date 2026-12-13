@@ -92,6 +92,15 @@
               </Border>
               <Border Style="{StaticResource Card}" Width="230">
                 <StackPanel>
+                  <TextBlock Text="{Binding [web.dashboard.diskIO], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Label}" />
+                  <TextBlock x:Name="DiskReadText" Style="{StaticResource Stat}" FontSize="22" />
+                  <TextBlock x:Name="DiskWriteText" Style="{StaticResource Muted}" />
+                  <TextBlock x:Name="DiskBusyText" Style="{StaticResource Muted}" />
+                  <ProgressBar x:Name="DiskBusyBar" Height="4" Maximum="100" Margin="0,8,0,0" Foreground="{StaticResource Steel}" Background="{StaticResource Border}" BorderThickness="0" />
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Card}" Width="230">
+                <StackPanel>
                   <TextBlock Text="{Binding [web.dashboard.sensors], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Label}" />
                   <TextBlock Text="{Binding [web.dashboard.sensorsUnavailable], Source={x:Static local:Loc.Instance}}" Margin="0,6,0,0" />
                 </StackPanel>

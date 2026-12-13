@@ -97,6 +97,19 @@
         {:else}<div class="stat">{na()}</div>{/if}
       </div>
       <div class="card">
+        <h3>{t("web.dashboard.diskIO")}</h3>
+        {#if m.dataDirIO}
+          {@const rd = t("web.dashboard.diskRead", { value: bytes(m.dataDirIO.readBytesPerSec) ?? "" })}
+          {@const wr = t("web.dashboard.diskWrite", { value: bytes(m.dataDirIO.writeBytesPerSec) ?? "" })}
+          <div class="stat" title={rd}><span class="tag" aria-hidden="true">{t("web.dashboard.diskReadShort")}</span><span class="sr">{rd}</span><span aria-hidden="true">{bytes(m.dataDirIO.readBytesPerSec)}/s</span></div>
+          <p class="muted" title={wr}><span aria-hidden="true">{t("web.dashboard.diskWriteShort")} {bytes(m.dataDirIO.writeBytesPerSec)}/s</span><span class="sr">{wr}</span></p>
+          {#if m.dataDirIO.busyPercent != null}
+            <p class="muted small">{t("web.dashboard.diskBusy", { value: percent(m.dataDirIO.busyPercent) ?? "" })}</p>
+            <meter min="0" max="100" low="60" high="85" optimum="0" value={m.dataDirIO.busyPercent}></meter>
+          {/if}
+        {:else}<div class="stat">{na()}</div>{/if}
+      </div>
+      <div class="card">
         <h3>{t("web.dashboard.uptime")}</h3>
         <div class="stat">{duration(m.serverUptimeS)}</div>
         <p class="muted">{t("web.dashboard.hostUptime", { value: duration(m.hostUptimeS) ?? na() })}</p>
@@ -146,6 +159,7 @@
   .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--kb-border-strong); }
   .live.on::before { background: var(--kb-success); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tag { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--kb-steel); margin-right: 0.5em; vertical-align: middle; }
   .dir { color: var(--kb-steel); margin-right: 0.25em; font-weight: 400; }
   @media (max-width: 760px) { .server { grid-template-columns: 1fr; } }
 </style>

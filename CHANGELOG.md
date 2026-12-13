@@ -15,6 +15,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - Biblioteca `packages/dotnet/KbCloud.Client` (pinning SPKI, refresh rotativo, i18n compartido) con pruebas de integración contra el servidor Go real (ADR-0012).
 - Asistente de primer arranque `KbCloudAdmin.exe --setup` (pide elevación UAC): diagnóstico, administrador, servicio, carpeta opcional, firewall sólo con consentimiento, arranque y huella. Usa la CLI de `kbcloud-server` (`ServerCli`); la contraseña viaja sólo por stdin; conserva instalaciones existentes.
 - Eventos en vivo por Server-Sent Events (`GET /api/v1/admin/events`, ADR-0013): el panel se actualiza sin recargar y muestra "En vivo"; la sesión se revalida cada 25 s.
+- Métrica de actividad del disco de datos (`dataDirIO`: lectura/escritura por segundo y % ocupado) en la API, el panel y la app WPF.
 - Métrica de red (`network`: B/s recibidos/enviados de adaptadores físicos activos) en la API, el panel web y la app WPF. `null` en la primera muestra o si cambian los adaptadores (sin picos falsos).
 - QR para activar la verificación en dos pasos (SVG propio con `uqr`, compatible con la CSP; verificado con un decodificador independiente).
 - `check-contracts.mjs` verifica que cada clave i18n usada por el panel exista; 110 claves nuevas es/en/pt.

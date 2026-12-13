@@ -134,7 +134,7 @@ func Run(ctx context.Context, opts Options) (err error) {
 		log.Warn("initial storage check failed", "err", err)
 	}
 
-	metrics := &httpapi.MetricsCache{}
+	metrics := &httpapi.MetricsCache{DiskPath: opts.DataDir}
 	metrics.Refresh()
 	hub := events.NewHub(maxEventStreams)
 	api := &httpapi.API{Cfg: cfg, DB: database, ID: id, Storage: sm, Auth: authSvc, Log: log, Started: time.Now(), Metrics: metrics, Events: hub, StreamHeartbeat: opts.EventHeartbeat}

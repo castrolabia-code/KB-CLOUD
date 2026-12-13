@@ -25,7 +25,10 @@ public sealed record MemoryInfo(long TotalBytes, long AvailableBytes, long UsedB
 public sealed record ProcessMetrics(int Pid, long? ResidentBytes, long GoHeapBytes, long GoSysBytes, int Goroutines);
 
 public sealed record SystemMetrics(DateTimeOffset CollectedAt, double? CpuPercent, MemoryInfo? Memory,
-    ProcessMetrics Process, Disk? DataDirDisk, long ServerUptimeS, long? HostUptimeS, NetworkMetrics? Network);
+    ProcessMetrics Process, Disk? DataDirDisk, long ServerUptimeS, long? HostUptimeS, NetworkMetrics? Network,
+    DiskIO? DataDirIO = null);
+
+public sealed record DiskIO(double ReadBytesPerSec, double WriteBytesPerSec, double? BusyPercent);
 
 public sealed record NetworkMetrics(double RxBytesPerSec, double TxBytesPerSec, int Adapters);
 
