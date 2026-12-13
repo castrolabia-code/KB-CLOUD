@@ -515,5 +515,23 @@
     "none": "No local network address was found. Check that the server PC is connected to Wi-Fi or by cable.",
     "localOnly": "The server is set to listen only on {address}: other PCs cannot connect.",
     "certHint": "The first time, the browser shows a certificate warning: before accepting it, check that the fingerprint matches the one on this panel."
+  },
+  "client": {
+    "title": "KB-CLOUD",
+    "server": "Server",
+    "addServer": "Add server…",
+    "forgetServer": "Forget this server",
+    "forgetConfirm": "You will be signed out and “{name}” removed from this PC's list. Nothing is deleted on the server.",
+    "account": "My account",
+    "confirmStop": "Transfers are in progress. If you continue they pause: uploads can be resumed later and downloads continue where they left off.",
+    "stopTransfers": "Pause and continue",
+    "tray": {
+      "open": "Open KB-CLOUD",
+      "exit": "Exit",
+      "running": "KB-CLOUD keeps running in the notification area: transfers continue.",
+      "uploaded": "Uploaded: {name}",
+      "downloaded": "Downloaded: {name}",
+      "failed": "Could not finish: {name}"
+    }
   }
 }

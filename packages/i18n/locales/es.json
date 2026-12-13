@@ -515,5 +515,23 @@
     "none": "No se encontró ninguna dirección de la red local. Revisá que la PC del servidor esté conectada al Wi-Fi o por cable.",
     "localOnly": "El servidor está configurado para atender solo en {address}: las otras PCs no pueden entrar.",
     "certHint": "La primera vez, el navegador muestra un aviso de certificado: antes de aceptarlo, comprobá que la huella coincida con la de este panel."
+  },
+  "client": {
+    "title": "KB-CLOUD",
+    "server": "Servidor",
+    "addServer": "Agregar servidor…",
+    "forgetServer": "Olvidar este servidor",
+    "forgetConfirm": "Se cierra la sesión y se quita «{name}» de la lista de esta PC. No se borra nada en el servidor.",
+    "account": "Mi cuenta",
+    "confirmStop": "Hay transferencias en curso. Si seguís se pausan: las subidas se pueden retomar después y las descargas continúan desde donde quedaron.",
+    "stopTransfers": "Pausar y continuar",
+    "tray": {
+      "open": "Abrir KB-CLOUD",
+      "exit": "Salir",
+      "running": "KB-CLOUD sigue en la bandeja: las transferencias continúan.",
+      "uploaded": "Subido: {name}",
+      "downloaded": "Descargado: {name}",
+      "failed": "No se pudo completar: {name}"
+    }
   }
 }

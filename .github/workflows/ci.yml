@@ -155,6 +155,18 @@ jobs:
           $n = (Get-ChildItem $shots -Filter *.png).Count
           if ($n -lt 24) { Write-Host "expected 24 snapshots, got $n"; exit 1 }
           Write-Host "WPF self-test passed ($n snapshots)"
+      - name: Publish Windows client (self-contained single file)
+        run: dotnet publish apps/windows/KbCloud.Windows/KbCloud.Windows.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o dist/client
+      - name: Windows client self-test (es/en/pt windows rendered to PNG)
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $shots = Join-Path $env:RUNNER_TEMP "wpf-snapshots"
+          $p = Start-Process -FilePath dist/client/KbCloud.exe -ArgumentList "--self-test", "`"$shots`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content (Join-Path $env:TEMP "kbcloud-client-selftest.log") -ErrorAction SilentlyContinue; exit 1 }
+          $n = (Get-ChildItem $shots -Filter client-*.png).Count
+          if ($n -lt 6) { Write-Host "expected 6 client snapshots, got $n"; exit 1 }
+          Write-Host "Windows client self-test passed ($n snapshots)"
       - uses: actions/upload-artifact@v7
         with:
           name: wpf-snapshots-${{ github.sha }}

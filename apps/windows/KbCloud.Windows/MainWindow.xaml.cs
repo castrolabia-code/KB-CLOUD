@@ -1,0 +1,193 @@
+using System.Diagnostics;
+using System.Windows;
+using KbCloud.Client;
+using KbCloud.Wpf;
+
+namespace KbCloud.Windows;
+
+public partial class MainWindow : Window
+{
+    private sealed record ServerRow(ServerProfile Profile)
+    {
+        public override string ToString() => $"{Profile.Name} — {new Uri(Profile.BaseUri).Authority}";
+    }
+
+    private readonly KbCloudClient _client;
+    private readonly ServerProfile _profile;
+    private bool _leaving;
+    private bool _hintShown;
+
+    public MainWindow(KbCloudClient client, ServerProfile profile)
+    {
+        InitializeComponent();
+        Icon = App.AppIcon;
+        _client = client;
+        _profile = profile;
+        UserText.Text = client.CurrentUser?.DisplayName ?? profile.Username;
+        _client.SessionLost += (_, _) => Dispatcher.Invoke(() =>
+        {
+            App.ShowConnect(newServer: false);
+            Leave();
+            MessageBox.Show(Loc.Error("unauthorized"), Loc.T("client.title"), MessageBoxButton.OK, MessageBoxImage.Information);
+        });
+        Explorer.Attach(client, Status);
+        Explorer.Queue.Finished += OnFinished;
+        FillServers();
+        Loaded += async (_, _) => await Explorer.ShowAsync();
+        Closing += OnClosing;
+        Closed += (_, _) =>
+        {
+            if (!_leaving)
+            {
+                _client.Dispose();
+            }
+        };
+    }
+
+    private void Status(string text) =>
+        StatusText.Text = string.IsNullOrEmpty(text) ? "" : $"{DateTime.Now:t} · {text}";
+
+    private void FillServers()
+    {
+        ServerBox.SelectionChanged -= Server_Changed;
+        ServerBox.Items.Clear();
+        foreach (var p in KbHost.Settings.Servers)
+        {
+            ServerBox.Items.Add(new ServerRow(p));
+        }
+        ServerBox.SelectedItem = ServerBox.Items.Cast<ServerRow>().FirstOrDefault(r => r.Profile.ServerId == _profile.ServerId);
+        ServerBox.SelectionChanged += Server_Changed;
+    }
+
+    /// <summary>Closing the window while files are moving keeps them going from the tray.</summary>
+    private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (_leaving || App.Exiting || !Explorer.Queue.Busy)
+        {
+            return;
+        }
+        e.Cancel = true;
+        Hide();
+        if (!_hintShown)
+        {
+            _hintShown = true;
+            App.Tray?.Notify(Loc.T("client.title"), Loc.T("client.tray.running"));
+        }
+    }
+
+    private void OnFinished(TransferItem item)
+    {
+        if (IsVisible && IsActive)
+        {
+            return; // the queue on screen already shows it
+        }
+        var key = item.State == "done" ? (item.Upload ? "client.tray.uploaded" : "client.tray.downloaded") : "client.tray.failed";
+        App.Tray?.Notify(Loc.T("client.title"), Loc.T(key, ("name", item.Name)), item.State != "done");
+        if (!IsVisible && !Explorer.Queue.Busy && item.State == "done")
+        {
+            Status(Loc.T(key, ("name", item.Name)));
+        }
+    }
+
+    /// <summary>Asks before stopping transfers in progress; true when it is fine to go on.</summary>
+    public bool ConfirmStop()
+    {
+        if (!Explorer.Queue.Busy)
+        {
+            return true;
+        }
+        var (choice, _) = PromptWindow.Ask(IsVisible ? this : null, Loc.T("client.title"), Loc.T("client.confirmStop"), null,
+            Loc.T("client.stopTransfers"), Loc.T("common.cancel"));
+        return choice == 0;
+    }
+
+    /// <summary>Closes this window for good (switching server, signing out): transfers are cancelled
+    /// (uploads stay resumable on the server, downloads keep their .kbpart).</summary>
+    public void Leave()
+    {
+        if (_leaving)
+        {
+            return;
+        }
+        _leaving = true;
+        foreach (var t in Explorer.Queue.Items)
+        {
+            Transfers.CancelItem(t);
+        }
+        _client.Dispose();
+        Close();
+    }
+
+    private async void Server_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (ServerBox.SelectedItem is not ServerRow row || row.Profile.ServerId == _profile.ServerId)
+        {
+            return;
+        }
+        if (!ConfirmStop())
+        {
+            FillServers();
+            return;
+        }
+        KbHost.Settings.Remember(row.Profile); // first in the list = the one StartWithLastServer opens
+        App.Switching = true;
+        Leave();
+        await App.StartWithLastServer();
+    }
+
+    private void AddServer_Click(object sender, RoutedEventArgs e) => App.ShowConnect(newServer: true);
+
+    private async void ForgetServer_Click(object sender, RoutedEventArgs e)
+    {
+        var (choice, _) = PromptWindow.Ask(this, Loc.T("client.forgetServer"), Loc.T("client.forgetConfirm", ("name", _profile.Name)), null,
+            Loc.T("client.forgetServer"), Loc.T("common.cancel"));
+        if (choice != 0 || !ConfirmStop())
+        {
+            return;
+        }
+        await SignOutQuietly();
+        KbHost.Settings.Servers.RemoveAll(s => s.ServerId == _profile.ServerId);
+        KbHost.Settings.Save();
+        KbHost.Tokens.Clear(_profile.ServerId);
+        App.Switching = true;
+        Leave();
+        await App.StartWithLastServer();
+    }
+
+    private void Account_Click(object sender, RoutedEventArgs e)
+    {
+        // Password, two-step verification and devices live in the web panel; the browser checks
+        // the certificate itself (the user compares the same fingerprint).
+        try
+        {
+            Process.Start(new ProcessStartInfo(_profile.BaseUri.TrimEnd('/') + "/#/account") { UseShellExecute = true });
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            Status(ex.Message);
+        }
+    }
+
+    private async void SignOut_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ConfirmStop())
+        {
+            return;
+        }
+        await SignOutQuietly();
+        App.ShowConnect(newServer: false);
+        Leave();
+    }
+
+    private async Task SignOutQuietly()
+    {
+        try
+        {
+            await _client.LogoutAsync();
+        }
+        catch (ApiException)
+        {
+            // Local tokens are cleared anyway.
+        }
+    }
+}

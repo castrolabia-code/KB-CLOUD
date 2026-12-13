@@ -28,6 +28,15 @@ public partial class ConnectWindow : Window
         }
     }
 
+    /// <summary>"Add a server": start from an empty address instead of the last server.</summary>
+    public void PrepareNewServer()
+    {
+        Address.Text = "https://";
+        Username.Text = "";
+        Address.Focus();
+        Address.CaretIndex = Address.Text.Length;
+    }
+
     private void ApplyTitle() => Title = AppTitle.Text = Loc.T(KbHost.TitleKey);
 
     private void ShowError(string? text)
