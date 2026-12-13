@@ -152,7 +152,7 @@ jobs:
           $p = Start-Process -FilePath dist/admin/KbCloudAdmin.exe -ArgumentList "--self-test", "`"$shots`"" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content (Join-Path $env:TEMP "kbcloud-admin-selftest.log") -ErrorAction SilentlyContinue; exit 1 }
           $n = (Get-ChildItem $shots -Filter *.png).Count
-          if ($n -lt 21) { Write-Host "expected 21 snapshots, got $n"; exit 1 }
+          if ($n -lt 24) { Write-Host "expected 24 snapshots, got $n"; exit 1 }
           Write-Host "WPF self-test passed ($n snapshots)"
       - uses: actions/upload-artifact@v7
         with:

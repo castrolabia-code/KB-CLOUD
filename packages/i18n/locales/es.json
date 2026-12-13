@@ -390,6 +390,31 @@
       "usersHint": "Crear usuarios, restablecer contraseñas y cambiar roles: en el panel web.",
       "selectOtherUser": "Seleccioná un usuario que no seas vos.",
       "selectOtherSession": "Seleccioná un dispositivo distinto del actual."
+    },
+    "files": {
+      "up": "Volver",
+      "dirUp": "Subida",
+      "dirDown": "Descarga",
+      "downloaded": "Descargado",
+      "hashing": "Verificando el archivo…",
+      "receiving": "Descargando",
+      "localError": "Error en esta PC: {message}",
+      "uploadLimit": "Subida máx.",
+      "downloadLimit": "Descarga máx.",
+      "noLimit": "Sin límite",
+      "mbps": "{n} MB/s",
+      "transfers": "Transferencias",
+      "dropHint": "Arrastrá archivos o carpetas desde el Explorador de Windows a la lista para subirlos. Si se corta la conexión, se retoma solo; si cerrás la app, volvé a subir lo mismo y continúa.",
+      "selectItem": "Seleccioná un archivo o carpeta.",
+      "selectFiles": "Seleccioná uno o más archivos (no carpetas) para descargar.",
+      "conflictText": "Ya existe “{name}” en {place}.",
+      "applyAll": "Hacer lo mismo con los demás",
+      "skip": "Omitir",
+      "savedAs": "Guardado en el servidor como “{name}”.",
+      "savedIn": "Guardado en {folder}.",
+      "savedRenamed": "Ya había un archivo con ese nombre en tu PC; se guardó como “{name}”.",
+      "notFound": "{n} elementos ya no existen en tu PC y se omitieron.",
+      "confirmClose": "Hay transferencias en curso. Si cerrás, se detienen (podés retomarlas después). ¿Cerrar igual?"
     }
   },
   "setup": {

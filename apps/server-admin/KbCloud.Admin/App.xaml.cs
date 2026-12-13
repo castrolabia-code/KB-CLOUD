@@ -110,6 +110,9 @@ public partial class App : Application
                 {
                     Snapshot(connect, snapshotDir, $"{lang}-connect");
                     Snapshot(main, snapshotDir, $"{lang}-main");
+                    main.Tabs.SelectedItem = main.FilesTab;
+                    main.Explorer.ShowSampleForSnapshot();
+                    Snapshot(main, snapshotDir, $"{lang}-files");
                     for (var page = 0; page < 5; page++)
                     {
                         var setup = new SetupWindow();

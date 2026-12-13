@@ -390,6 +390,31 @@
       "usersHint": "Criar usuários, redefinir senhas e alterar funções: no painel web.",
       "selectOtherUser": "Selecione um usuário que não seja você.",
       "selectOtherSession": "Selecione um dispositivo diferente do atual."
+    },
+    "files": {
+      "up": "Voltar",
+      "dirUp": "Envio",
+      "dirDown": "Download",
+      "downloaded": "Baixado",
+      "hashing": "Verificando o arquivo…",
+      "receiving": "Baixando",
+      "localError": "Erro neste PC: {message}",
+      "uploadLimit": "Envio máx.",
+      "downloadLimit": "Download máx.",
+      "noLimit": "Sem limite",
+      "mbps": "{n} MB/s",
+      "transfers": "Transferências",
+      "dropHint": "Arraste arquivos ou pastas do Explorador do Windows para a lista para enviá-los. Se a conexão cair, retoma sozinho; se fechar o app, envie o mesmo de novo e continua.",
+      "selectItem": "Selecione um arquivo ou pasta.",
+      "selectFiles": "Selecione um ou mais arquivos (não pastas) para baixar.",
+      "conflictText": "Já existe “{name}” em {place}.",
+      "applyAll": "Fazer o mesmo com os demais",
+      "skip": "Ignorar",
+      "savedAs": "Salvo no servidor como “{name}”.",
+      "savedIn": "Salvo em {folder}.",
+      "savedRenamed": "Já havia um arquivo com esse nome no seu PC; salvo como “{name}”.",
+      "notFound": "{n} itens não existem mais no seu PC e foram ignorados.",
+      "confirmClose": "Há transferências em andamento. Fechar as interrompe (você pode retomá-las depois). Fechar mesmo assim?"
     }
   },
   "setup": {

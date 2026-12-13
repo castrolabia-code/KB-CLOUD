@@ -390,6 +390,31 @@
       "usersHint": "Create users, reset passwords and change roles in the web panel.",
       "selectOtherUser": "Select a user other than yourself.",
       "selectOtherSession": "Select a device other than this one."
+    },
+    "files": {
+      "up": "Back",
+      "dirUp": "Upload",
+      "dirDown": "Download",
+      "downloaded": "Downloaded",
+      "hashing": "Checking the file…",
+      "receiving": "Downloading",
+      "localError": "Error on this PC: {message}",
+      "uploadLimit": "Max upload",
+      "downloadLimit": "Max download",
+      "noLimit": "No limit",
+      "mbps": "{n} MB/s",
+      "transfers": "Transfers",
+      "dropHint": "Drag files or folders from Windows Explorer onto the list to upload them. If the connection drops it resumes on its own; if you close the app, upload the same again and it continues.",
+      "selectItem": "Select a file or folder.",
+      "selectFiles": "Select one or more files (not folders) to download.",
+      "conflictText": "“{name}” already exists in {place}.",
+      "applyAll": "Do the same for the rest",
+      "skip": "Skip",
+      "savedAs": "Saved on the server as “{name}”.",
+      "savedIn": "Saved in {folder}.",
+      "savedRenamed": "A file with that name already existed on your PC; saved as “{name}”.",
+      "notFound": "{n} items no longer exist on your PC and were skipped.",
+      "confirmClose": "Transfers are in progress. Closing stops them (you can resume later). Close anyway?"
     }
   },
   "setup": {

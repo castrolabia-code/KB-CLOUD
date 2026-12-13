@@ -13,6 +13,11 @@ public sealed class Settings
 
     public List<ServerProfile> Servers { get; set; } = [];
 
+    /// <summary>Transfer speed limits in MB/s; 0 = no limit.</summary>
+    public int UploadLimitMBps { get; set; }
+
+    public int DownloadLimitMBps { get; set; }
+
     public static string Folder { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KB-CLOUD", "Admin");
 

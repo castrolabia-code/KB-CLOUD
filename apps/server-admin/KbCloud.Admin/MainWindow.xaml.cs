@@ -28,6 +28,15 @@ public partial class MainWindow : Window
         ServerText.Text = $"{profile.Name} — {profile.BaseUri}";
         UserText.Text = client.CurrentUser?.DisplayName ?? profile.Username;
         _timer.Tick += async (_, _) => await RefreshMetrics();
+        Explorer.Attach(client, Status);
+        Closing += (_, e) =>
+        {
+            if (!_signingOut && Explorer.Queue.Busy && MessageBox.Show(this, Loc.T("admin.files.confirmClose"), Loc.T("admin.title"),
+                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            {
+                e.Cancel = true;
+            }
+        };
         Loaded += async (_, _) => await LoadDashboard();
         Closed += (_, _) =>
         {
@@ -142,6 +151,10 @@ public partial class MainWindow : Window
         if (Tabs.SelectedItem == DashboardTab)
         {
             await RefreshMetrics();
+        }
+        else if (Tabs.SelectedItem == FilesTab)
+        {
+            await Explorer.ShowAsync();
         }
         else if (Tabs.SelectedItem == StorageTab)
         {
@@ -262,6 +275,10 @@ public partial class MainWindow : Window
         if (_signingOut)
         {
             return;
+        }
+        foreach (var t in Explorer.Queue.Items)
+        {
+            Transfers.CancelItem(t);
         }
         _signingOut = true;
         _timer.Stop();

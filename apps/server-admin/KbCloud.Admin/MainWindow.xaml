@@ -110,6 +110,11 @@
         </ScrollViewer>
       </TabItem>
 
+      <!-- Files -->
+      <TabItem x:Name="FilesTab" Header="{Binding [web.nav.files], Source={x:Static local:Loc.Instance}}">
+        <local:ExplorerView x:Name="Explorer" />
+      </TabItem>
+
       <!-- Storage -->
       <TabItem x:Name="StorageTab" Header="{Binding [web.nav.storage], Source={x:Static local:Loc.Instance}}">
         <DockPanel>
