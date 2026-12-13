@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/events"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/files"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -28,6 +29,7 @@ type API struct {
 	DB      *db.DB
 	ID      *identity.Identity
 	Storage *storage.Manager
+	Files   *files.Service
 	Auth    *auth.Service
 	Log     *slog.Logger
 	Started time.Time
@@ -101,7 +103,8 @@ func (a *API) Handler() http.Handler {
 	user.HandleFunc("POST /api/v1/auth/totp/setup", a.totpSetup)
 	user.HandleFunc("POST /api/v1/auth/totp/confirm", a.totpConfirm)
 	user.HandleFunc("POST /api/v1/auth/totp/disable", a.totpDisable)
-	for _, p := range []string{"/api/v1/auth/logout", "/api/v1/auth/me", "/api/v1/auth/password", "/api/v1/auth/sessions", "/api/v1/auth/sessions/", "/api/v1/auth/totp/"} {
+	a.fileRoutes(user)
+	for _, p := range []string{"/api/v1/files/", "/api/v1/auth/logout", "/api/v1/auth/me", "/api/v1/auth/password", "/api/v1/auth/sessions", "/api/v1/auth/sessions/", "/api/v1/auth/totp/"} {
 		mux.Handle(p, a.requireAuth(user))
 	}
 
@@ -124,6 +127,9 @@ func (a *API) Handler() http.Handler {
 	admin.HandleFunc("POST /api/v1/admin/storage/areas/{id}/relocate", a.relocateArea)
 	admin.HandleFunc("POST /api/v1/admin/storage/check", a.checkAreas)
 	admin.HandleFunc("GET /api/v1/admin/events", a.eventStream)
+	admin.HandleFunc("GET /api/v1/admin/files/grants", a.listGrants)
+	admin.HandleFunc("PUT /api/v1/admin/files/grants", a.setGrant)
+	admin.HandleFunc("DELETE /api/v1/admin/files/grants", a.deleteGrant)
 	mux.Handle("/api/v1/admin/", a.requireAuth(requireAdmin(admin)))
 
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/events"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/files"
 	"log/slog"
 	"net"
 	"net/http"
@@ -137,7 +138,7 @@ func Run(ctx context.Context, opts Options) (err error) {
 	metrics := &httpapi.MetricsCache{DiskPath: opts.DataDir}
 	metrics.Refresh()
 	hub := events.NewHub(maxEventStreams)
-	api := &httpapi.API{Cfg: cfg, DB: database, ID: id, Storage: sm, Auth: authSvc, Log: log, Started: time.Now(), Metrics: metrics, Events: hub, StreamHeartbeat: opts.EventHeartbeat}
+	api := &httpapi.API{Cfg: cfg, DB: database, ID: id, Storage: sm, Files: &files.Service{DB: database.DB, Storage: sm, Log: log}, Auth: authSvc, Log: log, Started: time.Now(), Metrics: metrics, Events: hub, StreamHeartbeat: opts.EventHeartbeat}
 
 	ln := opts.Listener
 	if ln == nil {

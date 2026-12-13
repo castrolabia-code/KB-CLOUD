@@ -1,0 +1,312 @@
+package httpapi
+
+import (
+	"errors"
+	"mime"
+	"net/http"
+	"strconv"
+
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/apierr"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/files"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/storage"
+)
+
+// fileRoutes mounts the explorer API (ADR-0014) for any signed-in user;
+// access is decided per path by the files service.
+func (a *API) fileRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/v1/files/roots", a.fileRoots)
+	mux.HandleFunc("GET /api/v1/files/list", a.fileList)
+	mux.HandleFunc("GET /api/v1/files/stat", a.fileStat)
+	mux.HandleFunc("GET /api/v1/files/download", a.fileDownload)
+	mux.HandleFunc("POST /api/v1/files/mkdir", a.fileMkdir)
+	mux.HandleFunc("POST /api/v1/files/rename", a.fileRename)
+	mux.HandleFunc("POST /api/v1/files/copy", a.fileCopy)
+	mux.HandleFunc("POST /api/v1/files/move", a.fileMove)
+	mux.HandleFunc("POST /api/v1/files/trash", a.fileTrash)
+	mux.HandleFunc("GET /api/v1/files/trash", a.trashList)
+	mux.HandleFunc("POST /api/v1/files/trash/{id}/restore", a.trashRestore)
+	mux.HandleFunc("DELETE /api/v1/files/trash/{id}", a.trashPurge)
+}
+
+func actor(r *http.Request) files.Actor {
+	p := principal(r)
+	return files.Actor{ID: p.User.ID, Role: p.User.Role}
+}
+
+func fileError(w http.ResponseWriter, r *http.Request, err error) {
+	type m struct {
+		err    error
+		status int
+		code   apierr.Code
+	}
+	for _, x := range []m{
+		{files.ErrNotFound, http.StatusNotFound, apierr.FileNotFound},
+		{files.ErrExists, http.StatusConflict, apierr.FileExists},
+		{files.ErrNotDirectory, http.StatusUnprocessableEntity, apierr.FileNotDirectory},
+		{files.ErrIsDirectory, http.StatusUnprocessableEntity, apierr.FileIsDirectory},
+		{files.ErrInvalidMove, http.StatusUnprocessableEntity, apierr.FileInvalidMove},
+		{files.ErrAccessDenied, http.StatusForbidden, apierr.FileAccessDenied},
+		{files.ErrTooDeep, http.StatusUnprocessableEntity, apierr.FileTooDeep},
+		{files.ErrInvalidGrant, http.StatusBadRequest, apierr.FileInvalidGrant},
+		{files.ErrTrashNotFound, http.StatusNotFound, apierr.TrashNotFound},
+		{storage.ErrAreaUnavailable, http.StatusServiceUnavailable, apierr.StorageAreaUnavailable},
+		{storage.ErrPathTraversal, http.StatusBadRequest, apierr.PathTraversal},
+		{storage.ErrInvalidPath, http.StatusBadRequest, apierr.InvalidPath},
+	} {
+		if errors.Is(err, x.err) {
+			apierr.Write(w, r, x.status, x.code, x.err.Error())
+			return
+		}
+	}
+	if errors.Is(err, r.Context().Err()) && r.Context().Err() != nil {
+		return // client went away
+	}
+	storageError(w, r, err)
+}
+
+func policy(w http.ResponseWriter, r *http.Request, s string) (files.Policy, bool) {
+	p, ok := files.ParsePolicy(s)
+	if !ok {
+		apierr.Write(w, r, http.StatusBadRequest, apierr.BadRequest, `onConflict must be "fail" or "rename"`)
+	}
+	return p, ok
+}
+
+func (a *API) fileRoots(w http.ResponseWriter, r *http.Request) {
+	roots, err := a.Files.Roots(r.Context(), actor(r))
+	if err != nil {
+		fileError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": roots})
+}
+
+func (a *API) fileList(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	offset, _ := strconv.Atoi(q.Get("offset"))
+	limit, _ := strconv.Atoi(q.Get("limit"))
+	l, err := a.Files.List(r.Context(), actor(r), q.Get("area"), q.Get("path"), offset, limit)
+	if err != nil {
+		fileError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, l)
+}
+
+func (a *API) fileStat(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	e, err := a.Files.Stat(r.Context(), actor(r), q.Get("area"), q.Get("path"))
+	if err != nil {
+		fileError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, e)
+}
+
+// fileDownload streams a file with range support. It is always served as an
+// attachment with a neutral type, so the browser never renders user content
+// in the panel's origin.
+func (a *API) fileDownload(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	f, fi, err := a.Files.Open(r.Context(), actor(r), q.Get("area"), q.Get("path"))
+	if err != nil {
+		fileError(w, r, err)
+		return
+	}
+	defer f.Close()
+	h := w.Header()
+	h.Set("Content-Type", "application/octet-stream")
+	h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": fi.Name()}))
+	h.Set("Cache-Control", "private, no-store")
+	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	http.ServeContent(w, r, "", fi.ModTime(), f)
+}
+
+type mkdirReq struct {
+	Area       string `json:"area"`
+	Path       string `json:"path"`
+	Name       string `json:"name"`
+	OnConflict string `json:"onConflict"`
+}
+
+func (a *API) fileMkdir(w http.ResponseWriter, r *http.Request) {
+	var req mkdirReq
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	p, ok := policy(w, r, req.OnConflict)
+	if !ok {
+		return
+	}
+	e, err := a.Files.Mkdir(r.Context(), actor(r), req.Area, req.Path, req.Name, p)
+	if err != nil {
+		fileError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, e)
+}
+
+type renameReq struct {
+	Area       string `json:"area"`
+	Path       string `json:"path"`
+	NewName    string `json:"newName"`
+	OnConflict string `json:"onConflict"`
+}
+
+func (a *API) fileRename(w http.ResponseWriter, r *http.Request) {
+	var req renameReq
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	p, ok := policy(w, r, req.OnConflict)
+	if !ok {
+		return
+	}
+	e, err := a.Files.Rename(r.Context(), actor(r), req.Area, req.Path, req.NewName, p)
+	if err != nil {
+		fileError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, e)
+}
+
+type transferReq struct {
+	Area       string `json:"area"`
+	Path       string `json:"path"`
+	ToArea     string `json:"toArea"`
+	ToPath     string `json:"toPath"`
+	OnConflict string `json:"onConflict"`
+}
+
+func (a *API) transfer(w http.ResponseWriter, r *http.Request, move bool) {
+	var req transferReq
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	p, ok := policy(w, r, req.OnConflict)
+	if !ok {
+		return
+	}
+	if req.ToArea == "" {
+		req.ToArea = req.Area
+	}
+	op := a.Files.Copy
+	if move {
+		op = a.Files.Move
+	}
+	res, err := op(r.Context(), actor(r), req.Area, req.Path, req.ToArea, req.ToPath, p)
+	if err != nil {
+		if res != nil {
+			// Cross-area move: the copy succeeded but the source could not be
+			// moved to the trash. Both exist; report it, nothing was lost.
+			a.Log.Warn("move: source kept after copy", "err", err)
+			writeJSON(w, http.StatusOK, map[string]any{"entry": res.Entry, "skippedLinks": res.SkippedLinks, "sourceKept": true})
+			return
+		}
+		fileError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"entry": res.Entry, "skippedLinks": res.SkippedLinks, "sourceKept": false})
+}
+
+func (a *API) fileCopy(w http.ResponseWriter, r *http.Request) { a.transfer(w, r, false) }
+func (a *API) fileMove(w http.ResponseWriter, r *http.Request) { a.transfer(w, r, true) }
+
+type pathReq struct {
+	Area string `json:"area"`
+	Path string `json:"path"`
+}
+
+func (a *API) fileTrash(w http.ResponseWriter, r *http.Request) {
+	var req pathReq
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	t, err := a.Files.Trash(r.Context(), actor(r), req.Area, req.Path)
+	if err != nil {
+		fileError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, t)
+}
+
+func (a *API) trashList(w http.ResponseWriter, r *http.Request) {
+	items, err := a.Files.ListTrash(r.Context(), actor(r), r.URL.Query().Get("area"))
+	if err != nil {
+		fileError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+type restoreReq struct {
+	OnConflict string `json:"onConflict"`
+}
+
+func (a *API) trashRestore(w http.ResponseWriter, r *http.Request) {
+	var req restoreReq
+	if r.ContentLength != 0 && !decodeJSON(w, r, &req) {
+		return
+	}
+	p, ok := policy(w, r, req.OnConflict)
+	if !ok {
+		return
+	}
+	e, err := a.Files.Restore(r.Context(), actor(r), r.PathValue("id"), p)
+	if err != nil {
+		fileError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, e)
+}
+
+func (a *API) trashPurge(w http.ResponseWriter, r *http.Request) {
+	if !principal(r).IsAdmin() {
+		apierr.Write(w, r, http.StatusForbidden, apierr.Forbidden, "administrator role required")
+		return
+	}
+	if err := a.Files.Purge(r.Context(), actor(r), r.PathValue("id")); err != nil {
+		fileError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *API) listGrants(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	gs, err := a.Files.ListGrants(r.Context(), q.Get("area"), q.Get("user"))
+	if err != nil {
+		fileError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": gs})
+}
+
+type grantReq struct {
+	AreaID string `json:"areaId"`
+	UserID string `json:"userId"`
+	Path   string `json:"path"`
+	Access string `json:"access"`
+}
+
+func (a *API) setGrant(w http.ResponseWriter, r *http.Request) {
+	var req grantReq
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	g, err := a.Files.SetGrant(r.Context(), actor(r), req.AreaID, req.UserID, req.Path, req.Access)
+	if err != nil {
+		fileError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, g)
+}
+
+func (a *API) deleteGrant(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	if err := a.Files.DeleteGrant(r.Context(), actor(r), q.Get("area"), q.Get("user"), q.Get("path")); err != nil {
+		fileError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

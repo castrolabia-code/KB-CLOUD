@@ -26,8 +26,8 @@ info:
     Reusing an already-rotated refresh token revokes the session. Endpoints
     under `/admin` require the `admin` role.
   license:
-    name: Proprietary — Castro Labs (see LICENSE)
-    identifier: LicenseRef-CastroLabs-Proprietary
+    name: Apache-2.0
+    identifier: Apache-2.0
 security:
   - bearerAuth: []
   - cookieAuth: []
@@ -49,6 +49,15 @@ tags:
     description: Server resource monitoring (admin role).
   - name: admin-storage
     description: Storage area registration and health (admin role).
+  - name: files
+    description: |
+      File explorer over storage areas (ADR-0014). Admins see every area;
+      other users see only folders granted to them (longest prefix wins;
+      guests are read-only). Paths are relative to the area, "/"-separated.
+      Items the caller cannot access are reported as `file.not_found`. A
+      disconnected area answers `storage.area_unavailable`, never an empty
+      folder. There is no overwrite: on a name clash `onConflict` is `fail`
+      (default) or `rename` ("name (2).ext").
 paths:
   /health:
     get:
@@ -598,6 +607,338 @@ paths:
                     items: { $ref: "#/components/schemas/StorageArea" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /files/roots:
+    get:
+      tags: [files]
+      operationId: listFileRoots
+      summary: Entry points visible to the caller (areas or granted folders)
+      responses:
+        "200":
+          description: Roots
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/FileRoot" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /files/list:
+    get:
+      tags: [files]
+      operationId: listFolder
+      summary: One page of a folder (folders first, then by name)
+      parameters:
+        - $ref: "#/components/parameters/FileArea"
+        - $ref: "#/components/parameters/FilePath"
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1000, default: 1000 }
+      responses:
+        "200":
+          description: Listing
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FileListing" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /files/stat:
+    get:
+      tags: [files]
+      operationId: statFile
+      summary: Details of one item
+      parameters:
+        - $ref: "#/components/parameters/FileArea"
+        - $ref: "#/components/parameters/FilePath"
+      responses:
+        "200":
+          description: The item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FileEntry" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /files/download:
+    get:
+      tags: [files]
+      operationId: downloadFile
+      summary: Download a file (attachment; supports Range requests)
+      parameters:
+        - $ref: "#/components/parameters/FileArea"
+        - $ref: "#/components/parameters/FilePath"
+      responses:
+        "200":
+          description: File content
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "206":
+          description: Partial content
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /files/mkdir:
+    post:
+      tags: [files]
+      operationId: createFolder
+      summary: Create a folder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MkdirRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FileEntry" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /files/rename:
+    post:
+      tags: [files]
+      operationId: renameFile
+      summary: Rename an item in place
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RenameRequest" }
+      responses:
+        "200":
+          description: Renamed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FileEntry" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /files/copy:
+    post:
+      tags: [files]
+      operationId: copyFile
+      summary: Copy an item into a folder (any area)
+      description: Links inside a copied folder are not followed; they are counted in `skippedLinks`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TransferRequest" }
+      responses:
+        "200":
+          description: Copied
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TransferResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /files/move:
+    post:
+      tags: [files]
+      operationId: moveFile
+      summary: Move an item into a folder (any area)
+      description: |
+        Within one area this is an atomic rename. Across areas the item is
+        copied and the source is then moved to its area's trash; if that last
+        step fails both copies remain and `sourceKept` is true.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TransferRequest" }
+      responses:
+        "200":
+          description: Moved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TransferResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /files/trash:
+    get:
+      tags: [files]
+      operationId: listTrash
+      summary: Trash items the caller may restore, newest first
+      parameters:
+        - name: area
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Trash items
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/TrashItem" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [files]
+      operationId: trashFile
+      summary: Move an item to its area's trash (nothing is deleted)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FilePathRequest" }
+      responses:
+        "200":
+          description: Trashed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrashItem" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /files/trash/{id}/restore:
+    parameters:
+      - $ref: "#/components/parameters/TrashId"
+    post:
+      tags: [files]
+      operationId: restoreTrashItem
+      summary: Restore an item to its original path (missing parents are recreated)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RestoreRequest" }
+      responses:
+        "200":
+          description: Restored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FileEntry" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /files/trash/{id}:
+    parameters:
+      - $ref: "#/components/parameters/TrashId"
+    delete:
+      tags: [files]
+      operationId: purgeTrashItem
+      summary: Permanently delete a trash item (admin role; cannot be undone)
+      responses:
+        "204": { description: Deleted permanently }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /admin/files/grants:
+    get:
+      tags: [admin-storage]
+      operationId: listFileGrants
+      summary: List folder grants
+      parameters:
+        - name: area
+          in: query
+          schema: { type: string, format: uuid }
+        - name: user
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Grants
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/FileGrant" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [admin-storage]
+      operationId: setFileGrant
+      summary: Create or replace a grant (guests can only get read)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FileGrantSet" }
+      responses:
+        "200":
+          description: The grant
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FileGrant" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [admin-storage]
+      operationId: deleteFileGrant
+      summary: Remove a grant
+      parameters:
+        - name: area
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+        - name: user
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+        - name: path
+          in: query
+          schema: { type: string, default: "" }
+      responses:
+        "204": { description: Removed }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
 components:
   securitySchemes:
     bearerAuth:
@@ -629,7 +970,25 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    FileArea:
+      name: area
+      in: query
+      required: true
+      schema: { type: string, format: uuid }
+    FilePath:
+      name: path
+      in: query
+      description: Path relative to the area ("" or "/" = area root)
+      schema: { type: string, default: "" }
+    TrashId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
   responses:
+    AreaUnavailable:
+      description: The storage area is disconnected, disabled or its marker does not match (`storage.area_unavailable`)
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
     Unauthorized:
       description: Missing/invalid token (`unauthorized`) or failed sign-in (`auth.invalid_credentials`, `auth.totp_required`, `auth.totp_invalid`)
       content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
@@ -691,6 +1050,16 @@ components:
         - storage.foreign_marker
         - storage.marker_mismatch
         - storage.not_directory
+        - storage.area_unavailable
+        - file.not_found
+        - file.exists
+        - file.not_directory
+        - file.is_directory
+        - file.invalid_move
+        - file.access_denied
+        - file.too_deep
+        - file.invalid_grant
+        - trash.not_found
         - unauthorized
         - auth.invalid_credentials
         - auth.throttled
@@ -817,6 +1186,124 @@ components:
         lastCheckedAt: { type: [string, "null"] }
         capacity:
           oneOf: [{ $ref: "#/components/schemas/Disk" }, { type: "null" }]
+    OnConflict:
+      type: string
+      enum: [fail, rename]
+      default: fail
+      description: What to do when the target name exists. There is deliberately no overwrite.
+    FileAccess:
+      type: string
+      enum: [read, write]
+    FileRoot:
+      type: object
+      required: [areaId, areaName, path, name, access, status]
+      properties:
+        areaId: { type: string, format: uuid }
+        areaName: { type: string }
+        path: { type: string }
+        name: { type: string }
+        access: { $ref: "#/components/schemas/FileAccess" }
+        status: { $ref: "#/components/schemas/StorageStatus" }
+    FileEntry:
+      type: object
+      required: [name, path, isDir, size, modified, link]
+      properties:
+        name: { type: string }
+        path: { type: string }
+        isDir: { type: boolean }
+        size: { type: [integer, "null"], format: int64, description: Files only }
+        modified: { type: string, format: date-time }
+        link: { type: boolean, description: Symlink or junction; shown but never followed }
+    FileListing:
+      type: object
+      required: [areaId, path, access, entries, total, offset]
+      properties:
+        areaId: { type: string, format: uuid }
+        path: { type: string }
+        access: { $ref: "#/components/schemas/FileAccess" }
+        entries:
+          type: array
+          items: { $ref: "#/components/schemas/FileEntry" }
+        total: { type: integer }
+        offset: { type: integer }
+    MkdirRequest:
+      type: object
+      required: [area, name]
+      additionalProperties: false
+      properties:
+        area: { type: string, format: uuid }
+        path: { type: string, description: Parent folder }
+        name: { type: string }
+        onConflict: { $ref: "#/components/schemas/OnConflict" }
+    RenameRequest:
+      type: object
+      required: [area, path, newName]
+      additionalProperties: false
+      properties:
+        area: { type: string, format: uuid }
+        path: { type: string }
+        newName: { type: string }
+        onConflict: { $ref: "#/components/schemas/OnConflict" }
+    TransferRequest:
+      type: object
+      required: [area, path]
+      additionalProperties: false
+      properties:
+        area: { type: string, format: uuid }
+        path: { type: string }
+        toArea: { type: string, format: uuid, description: Defaults to `area` }
+        toPath: { type: string, description: Destination folder }
+        onConflict: { $ref: "#/components/schemas/OnConflict" }
+    TransferResult:
+      type: object
+      required: [entry, skippedLinks, sourceKept]
+      properties:
+        entry: { $ref: "#/components/schemas/FileEntry" }
+        skippedLinks: { type: integer }
+        sourceKept: { type: boolean }
+    FilePathRequest:
+      type: object
+      required: [area, path]
+      additionalProperties: false
+      properties:
+        area: { type: string, format: uuid }
+        path: { type: string }
+    RestoreRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        onConflict: { $ref: "#/components/schemas/OnConflict" }
+    TrashItem:
+      type: object
+      required: [id, areaId, originalPath, name, isDir, size, deletedAt]
+      properties:
+        id: { type: string, format: uuid }
+        areaId: { type: string, format: uuid }
+        originalPath: { type: string }
+        name: { type: string }
+        isDir: { type: boolean }
+        size: { type: [integer, "null"], format: int64 }
+        deletedBy: { type: string }
+        deletedAt: { type: string, format: date-time }
+    FileGrant:
+      type: object
+      required: [areaId, userId, path, access, createdAt]
+      properties:
+        areaId: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        path: { type: string }
+        access: { $ref: "#/components/schemas/FileAccess" }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    FileGrantSet:
+      type: object
+      required: [areaId, userId, access]
+      additionalProperties: false
+      properties:
+        areaId: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        path: { type: string, default: "" }
+        access: { $ref: "#/components/schemas/FileAccess" }
     Role:
       type: string
       enum: [admin, standard, guest]
