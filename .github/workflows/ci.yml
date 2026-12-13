@@ -201,7 +201,7 @@ jobs:
         run: go build -o "$RUNNER_TEMP/kbcloud-server" ./cmd/kbcloud-server
       - name: Tests, lint and debug APK (debug key only, not a signed release)
         working-directory: apps/android
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assemblePreview
         env:
           KBCLOUD_SERVER_BIN: ${{ runner.temp }}/kbcloud-server
           KBCLOUD_SNAPSHOT_DIR: ${{ runner.temp }}/android-screens
@@ -216,7 +216,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: kbcloud-android-debug-${{ github.sha }}
-          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            apps/android/app/build/outputs/apk/debug/app-debug.apk
+            apps/android/app/build/outputs/apk/preview/app-preview.apk
 
   contracts:
     name: API contract and i18n

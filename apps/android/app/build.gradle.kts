@@ -30,6 +30,15 @@ android {
             // Signing keys stay outside the repository (spec): the release is signed
             // only when keystore.properties exists on the build machine.
         }
+        // Optimized like the release (R8, resources shrunk: a few MB instead of ~37) but signed
+        // with the debug key, so it can be handed to testers. Not a publication build.
+        create("preview") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-preview"
+            matchingFallbacks += listOf("release")
+        }
     }
 
     compileOptions {
