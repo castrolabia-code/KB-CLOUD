@@ -72,59 +72,99 @@ func trashKey(id string) string { return storage.TrashDirName + "/" + id + "/" +
 // quota and the user quota atomically with every other reservation in flight.
 // The returned release must be called when the write ends (success or not).
 func (s *Service) reserve(ctx context.Context, area *storage.Area, userID string, n int64) (release func(), err error) {
+	c, err := s.claimSpace(ctx, area, userID, n, true)
+	if err != nil {
+		return nil, err
+	}
+	return c.release, nil
+}
+
+// claim is a reservation that can shrink as bytes land on disk (uploads).
+type claim struct {
+	q          *quotaState
+	area, user string
+	mu         sync.Mutex
+	n          int64
+}
+
+// claimSpace reserves n bytes. With check=false the limits are not
+// re-evaluated (restoring a reservation granted before a restart).
+func (s *Service) claimSpace(ctx context.Context, area *storage.Area, userID string, n int64, check bool) (*claim, error) {
 	q := &s.q
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	if q.byArea == nil {
 		q.byArea, q.byUser = map[string]int64{}, map[string]int64{}
 	}
-	free, total, err := s.diskFree(area.Path)
-	if err != nil {
-		return nil, storage.ErrAreaUnavailable // cannot verify space: do not write
-	}
-	if free-q.total-n < safetyFloor(total) {
-		return nil, ErrDiskFull
-	}
-	if area.QuotaBytes != nil {
-		used, measured, _, err := s.areaUsed(ctx, area.ID)
-		if err != nil {
+	if check {
+		if err := s.checkLimits(ctx, area, userID, n); err != nil {
 			return nil, err
-		}
-		if !measured {
-			return nil, errAreaUnmeasure
-		}
-		if used+q.byArea[area.ID]+n > *area.QuotaBytes {
-			return nil, ErrAreaQuota
-		}
-	}
-	if userID != "" {
-		var quota sql.NullInt64
-		if err := s.DB.QueryRowContext(ctx, `SELECT quota_bytes FROM users WHERE id=?`, userID).Scan(&quota); err != nil {
-			return nil, err
-		}
-		if quota.Valid {
-			used, err := s.userUsed(ctx, userID)
-			if err != nil {
-				return nil, err
-			}
-			if used+q.byUser[userID]+n > quota.Int64 {
-				return nil, ErrUserQuota
-			}
 		}
 	}
 	q.total += n
 	q.byArea[area.ID] += n
 	q.byUser[userID] += n
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			q.mu.Lock()
-			q.total -= n
-			q.byArea[area.ID] -= n
-			q.byUser[userID] -= n
-			q.mu.Unlock()
-		})
-	}, nil
+	return &claim{q: q, area: area.ID, user: userID, n: n}, nil
+}
+
+func (s *Service) checkLimits(ctx context.Context, area *storage.Area, userID string, n int64) error {
+	q := &s.q
+	free, total, err := s.diskFree(area.Path)
+	if err != nil {
+		return storage.ErrAreaUnavailable // cannot verify space: do not write
+	}
+	if free-q.total-n < safetyFloor(total) {
+		return ErrDiskFull
+	}
+	if area.QuotaBytes != nil {
+		used, measured, _, err := s.areaUsed(ctx, area.ID)
+		if err != nil {
+			return err
+		}
+		if !measured {
+			return errAreaUnmeasure
+		}
+		if used+q.byArea[area.ID]+n > *area.QuotaBytes {
+			return ErrAreaQuota
+		}
+	}
+	if userID != "" {
+		var quota sql.NullInt64
+		if err := s.DB.QueryRowContext(ctx, `SELECT quota_bytes FROM users WHERE id=?`, userID).Scan(&quota); err != nil {
+			return err
+		}
+		if quota.Valid {
+			used, err := s.userUsed(ctx, userID)
+			if err != nil {
+				return err
+			}
+			if used+q.byUser[userID]+n > quota.Int64 {
+				return ErrUserQuota
+			}
+		}
+	}
+	return nil
+}
+
+// shrink returns d bytes of the reservation (they are now on disk and accounted).
+func (c *claim) shrink(d int64) {
+	c.mu.Lock()
+	d = min(d, c.n)
+	c.n -= d
+	c.mu.Unlock()
+	c.q.mu.Lock()
+	c.q.total -= d
+	c.q.byArea[c.area] -= d
+	c.q.byUser[c.user] -= d
+	c.q.mu.Unlock()
+}
+
+// release returns whatever is left of the reservation. Idempotent.
+func (c *claim) release() {
+	c.mu.Lock()
+	n := c.n
+	c.mu.Unlock()
+	c.shrink(n)
 }
 
 // IsScanning reports whether a usage scan of the area is running.
@@ -157,7 +197,9 @@ func (s *Service) areaUsed(ctx context.Context, areaID string) (used int64, meas
 
 func (s *Service) userUsed(ctx context.Context, userID string) (int64, error) {
 	var n int64
-	err := s.DB.QueryRowContext(ctx, `SELECT COALESCE(SUM(size_bytes),0) FROM file_usage WHERE user_id=?`, userID).Scan(&n)
+	// Files written through KB-CLOUD plus what open upload sessions already hold.
+	err := s.DB.QueryRowContext(ctx, `SELECT (SELECT COALESCE(SUM(size_bytes),0) FROM file_usage WHERE user_id=?)
+		+ (SELECT COALESCE(SUM(received_bytes),0) FROM uploads WHERE user_id=?)`, userID, userID).Scan(&n)
 	return n, err
 }
 

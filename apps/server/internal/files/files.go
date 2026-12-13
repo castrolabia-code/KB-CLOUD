@@ -121,8 +121,14 @@ type Service struct {
 	// DiskFree overrides the free/total space probe (tests); nil = real volume.
 	DiskFree func(path string) (free, total int64, err error)
 
-	locks sync.Map // area id -> *sync.Mutex
-	q     quotaState
+	// MaxTransfers caps concurrent chunk writes (limits.maxConcurrentTransfers).
+	MaxTransfers int
+
+	locks   sync.Map // area id -> *sync.Mutex
+	q       quotaState
+	uploads sync.Map // upload id -> *uploadRT
+	semOnce sync.Once
+	sem     chan struct{}
 }
 
 const (
@@ -150,7 +156,8 @@ func clean(rel string) ([]string, error) {
 }
 
 func reserved(name string) bool {
-	return strings.EqualFold(name, storage.MarkerName) || strings.EqualFold(name, storage.TrashDirName)
+	return strings.EqualFold(name, storage.MarkerName) || strings.EqualFold(name, storage.TrashDirName) ||
+		strings.EqualFold(name, storage.UploadsDirName)
 }
 
 func hiddenTemp(name string) bool {
