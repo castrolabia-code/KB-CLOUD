@@ -113,6 +113,7 @@ public partial class App : Application
                     main.Tabs.SelectedItem = main.FilesTab;
                     main.Explorer.ShowSampleForSnapshot();
                     Snapshot(main, snapshotDir, $"{lang}-files");
+                    main.Explorer.Queue.Items.Clear(); // the sample "sending" row would make Closing ask for confirmation
                     for (var page = 0; page < 5; page++)
                     {
                         var setup = new SetupWindow();

@@ -147,6 +147,7 @@ jobs:
         run: dotnet publish apps/server-admin/KbCloud.Admin/KbCloud.Admin.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o dist/admin
       - name: WPF self-test (builds every window in es/en/pt and renders them to PNG)
         shell: pwsh
+        timeout-minutes: 5
         run: |
           $shots = Join-Path $env:RUNNER_TEMP "wpf-snapshots"
           $p = Start-Process -FilePath dist/admin/KbCloudAdmin.exe -ArgumentList "--self-test", "`"$shots`"" -Wait -PassThru
