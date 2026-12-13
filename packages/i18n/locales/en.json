@@ -219,5 +219,28 @@
       "totpStepScan": "Scan this code with your authenticator app (Google Authenticator, Microsoft Authenticator, Aegis…).",
       "totpQrLabel": "QR code for the authenticator app"
     }
+  },
+  "admin": {
+    "title": "KB-CLOUD VALHALLA — Administration",
+    "connect": {
+      "address": "Server address",
+      "addressHint": "On the server itself: https://127.0.0.1:8443. From another computer: https://SERVER-IP:8443.",
+      "connect": "Connect",
+      "invalidAddress": "Enter a valid https:// address.",
+      "compare": "First connection to this server. Compare this fingerprint with the one shown by “kbcloud-server identity show” on the server:",
+      "compareHint": "If it does not match, cancel: someone could be impersonating your server. Once confirmed, the app only accepts this server with this key.",
+      "trust": "It matches, trust it",
+      "keyChanged": "Warning! This server's key changed since the last connection. If you did not reinstall the server, do not continue. If you did, compare the new fingerprint.",
+      "remember": "Keep me signed in on this computer (protected by your Windows account)",
+      "otherServer": "Other server"
+    },
+    "main": {
+      "openWeb": "Open web panel",
+      "storageHint": "To authorize, move or remove storage use the web panel or the console.",
+      "toggleUser": "Enable / disable",
+      "usersHint": "Create users, reset passwords and change roles in the web panel.",
+      "selectOtherUser": "Select a user other than yourself.",
+      "selectOtherSession": "Select a device other than this one."
+    }
   }
 }

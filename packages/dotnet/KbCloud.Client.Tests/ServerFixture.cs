@@ -77,9 +77,9 @@ public sealed class ServerFixture : IAsyncLifetime
             {
                 Directory.Delete(_dir, recursive: true);
             }
-            catch (IOException)
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                // Temp dir; best effort.
+                // Temp dir; best effort (Windows may still hold the WAL files briefly).
             }
         }
     }

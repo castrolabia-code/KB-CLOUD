@@ -20,6 +20,7 @@ No re-analices todo el repositorio si PROJECT_STATUS y los ADR están vigentes.
 cd apps/server && gofmt -l . && go vet ./... && GOOS=windows go vet ./... && go test -race ./...
 node scripts/check-contracts.mjs
 cd apps/web && npm ci && npm run check && npm run build   # panel → apps/server/internal/webui/dist
+KBCLOUD_SERVER_BIN=/ruta/kbcloud-server dotnet test --solution KbCloud.slnx   # .NET: cliente + WPF (compila en Linux)
 npx --yes @redocly/cli@2 lint --config packages/api-contracts/redocly.yaml packages/api-contracts/openapi.yaml
 bash scripts/build-server.sh
 ```

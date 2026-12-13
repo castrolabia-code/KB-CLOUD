@@ -46,7 +46,8 @@ Criterios: asistente gráfico (nombre, admin, carpeta de datos, discos, puerto, 
 - ✅ Panel web Svelte 5 + TS embebido en el binario (`go:embed`): login con 2FA/recuperación, panel de métricas reales, almacenamiento, usuarios, dispositivos, actividad, mi cuenta; es/en/pt; tema claro/oscuro/automático; adaptable a móvil.
 - ✅ Sesión de navegador con cookies HttpOnly/SameSite=Strict + cabecera anti-CSRF (ADR-0011), probada con navegador real (Playwright): JS no puede leer las cookies.
 - ✅ CSP estricta sin excepciones; assets con hash inmutables; svelte-check + `npm audit` en CI.
-- ⚪ Asistente gráfico de primer arranque · ⚪ app WPF de administración (requiere .NET SDK) · ⚪ eventos en vivo (WebSocket) · ⚪ métricas de red / E/S / SMART.
+- ✅ App WPF de administración (.NET 10) + biblioteca cliente compartida con pinning SPKI, probada contra el servidor real en Linux y Windows (ADR-0012). ⏳ Uso interactivo en Windows real.
+- ⚪ Asistente gráfico de primer arranque · ⚪ eventos en vivo (WebSocket) · ⚪ métricas de red / E/S / SMART.
 - ⏳ Prueba del panel en Windows real (Edge/Chrome) con certificado autofirmado.
 
 ## FASE 04 — Explorador, multidisco, cuotas, operaciones de archivos ⚪

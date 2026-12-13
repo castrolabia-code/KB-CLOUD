@@ -1,0 +1,247 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Threading;
+using KbCloud.Client;
+
+namespace KbCloud.Admin;
+
+public sealed record SessionRow(Session Session, string Username);
+
+public sealed record ActivityRow(ActivityEntry Entry, string Who, string Target, string Outcome);
+
+public partial class MainWindow : Window
+{
+    private readonly KbCloudClient _client;
+    private readonly ServerProfile _profile;
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private Dictionary<string, string> _usernames = [];
+    private readonly List<ActivityRow> _activity = [];
+    private bool _signingOut;
+
+    public MainWindow(KbCloudClient client, ServerProfile profile)
+    {
+        InitializeComponent();
+        _client = client;
+        _profile = profile;
+        _client.SessionLost += (_, _) => Dispatcher.Invoke(() => BackToConnect(Loc.Error("unauthorized")));
+        ServerText.Text = $"{profile.Name} — {profile.BaseUri}";
+        UserText.Text = client.CurrentUser?.DisplayName ?? profile.Username;
+        _timer.Tick += async (_, _) => await RefreshMetrics();
+        Loaded += async (_, _) => await LoadDashboard();
+        Closed += (_, _) =>
+        {
+            _timer.Stop();
+            if (!_signingOut)
+            {
+                _client.Dispose();
+            }
+        };
+    }
+
+    private void Status(string text) =>
+        StatusText.Text = string.IsNullOrEmpty(text) ? "" : $"{DateTime.Now:t} · {text}";
+
+    private async Task Guard(Func<Task> action, string? okKey = null)
+    {
+        try
+        {
+            await action();
+            Status(okKey is null ? "" : Loc.T(okKey));
+        }
+        catch (ApiException e)
+        {
+            Status(Loc.Error(e));
+        }
+    }
+
+    private async Task LoadDashboard() => await Guard(async () =>
+    {
+        var info = await _client.GetServerInfoAsync();
+        if (info is not null)
+        {
+            InfoName.Text = info.ServerName;
+            InfoVersion.Text = $"{info.Product} {info.Version} · API {info.ApiVersion}";
+            InfoFingerprint.Text = Fingerprint.Format(info.SpkiSha256);
+            InfoCert.Text = Loc.T("web.dashboard.certExpiry", ("date", Format.Date(info.CertificateExpiry)));
+        }
+        await RefreshMetrics();
+        _timer.Start();
+    });
+
+    private async Task RefreshMetrics()
+    {
+        if (Tabs.SelectedItem != DashboardTab || !IsVisible)
+        {
+            return;
+        }
+        await Guard(async () =>
+        {
+            var m = await _client.GetMetricsAsync();
+            if (m is null)
+            {
+                return;
+            }
+            var na = Loc.T("common.unavailable");
+            CpuText.Text = m.CpuPercent is double cpu ? cpu.ToString("0.#", CultureInfo.CurrentCulture) + " %" : na;
+            CpuBar.Value = m.CpuPercent ?? 0;
+            if (m.Memory is { } mem)
+            {
+                MemText.Text = Format.Bytes(mem.UsedBytes);
+                MemTotal.Text = Loc.T("web.dashboard.ofTotal", ("total", Format.Bytes(mem.TotalBytes)));
+                MemBar.Value = mem.TotalBytes > 0 ? 100.0 * mem.UsedBytes / mem.TotalBytes : 0;
+            }
+            else
+            {
+                MemText.Text = na;
+                MemTotal.Text = "";
+            }
+            EngineText.Text = Format.Bytes(m.Process.ResidentBytes);
+            DiskText.Text = m.DataDirDisk is { } d ? Format.Bytes(d.FreeBytes) : na;
+            DiskTotal.Text = m.DataDirDisk is { } d2 ? Loc.T("web.dashboard.freeOf", ("total", Format.Bytes(d2.TotalBytes))) : "";
+            UptimeText.Text = Format.Duration(m.ServerUptimeS);
+            HostUptimeText.Text = Loc.T("web.dashboard.hostUptime", ("value", Format.Duration(m.HostUptimeS)));
+        });
+    }
+
+    private async void Tabs_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (e.Source != Tabs || !IsLoaded)
+        {
+            return;
+        }
+        if (Tabs.SelectedItem == DashboardTab)
+        {
+            await RefreshMetrics();
+        }
+        else if (Tabs.SelectedItem == StorageTab)
+        {
+            await LoadAreas();
+        }
+        else if (Tabs.SelectedItem == UsersTab)
+        {
+            await LoadUsers();
+        }
+        else if (Tabs.SelectedItem == SessionsTab)
+        {
+            await LoadSessions();
+        }
+        else if (Tabs.SelectedItem == ActivityTab)
+        {
+            _activity.Clear();
+            await LoadActivity();
+        }
+    }
+
+    private Task LoadAreas() => Guard(async () => AreasGrid.ItemsSource = await _client.GetAreasAsync());
+
+    private async void CheckAreas_Click(object sender, RoutedEventArgs e) =>
+        await Guard(async () =>
+        {
+            await _client.CheckAreasAsync();
+            AreasGrid.ItemsSource = await _client.GetAreasAsync();
+        }, "web.storage.checked");
+
+    private async Task LoadUsers() => await Guard(async () =>
+    {
+        var users = await _client.GetUsersAsync();
+        _usernames = users.ToDictionary(u => u.Id, u => u.Username);
+        UsersGrid.ItemsSource = users;
+    });
+
+    private async void ToggleUser_Click(object sender, RoutedEventArgs e)
+    {
+        if (UsersGrid.SelectedItem is not User u || u.Id == _client.CurrentUser?.Id)
+        {
+            Status(Loc.T("admin.main.selectOtherUser"));
+            return;
+        }
+        await Guard(async () =>
+        {
+            await _client.SetUserStatusAsync(u.Id, !u.IsActive);
+            await LoadUsers();
+        });
+        Status(Loc.T("web.users.updated", ("name", u.Username)));
+    }
+
+    private async Task LoadSessions() => await Guard(async () =>
+    {
+        if (_usernames.Count == 0)
+        {
+            _usernames = (await _client.GetUsersAsync()).ToDictionary(u => u.Id, u => u.Username);
+        }
+        var list = await _client.GetAllSessionsAsync();
+        SessionsGrid.ItemsSource = list.Select(s => new SessionRow(s, _usernames.GetValueOrDefault(s.UserId, s.UserId))).ToList();
+    });
+
+    private async void Revoke_Click(object sender, RoutedEventArgs e)
+    {
+        if (SessionsGrid.SelectedItem is not SessionRow row || row.Session.Current)
+        {
+            Status(Loc.T("admin.main.selectOtherSession"));
+            return;
+        }
+        var ok = MessageBox.Show(this, Loc.T("web.sessions.confirmRevoke", ("device", row.Session.DeviceName)),
+            Loc.T("admin.title"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+        if (ok)
+        {
+            await Guard(async () =>
+            {
+                await _client.RevokeSessionAsync(row.Session.Id);
+                await LoadSessions();
+            });
+        }
+    }
+
+    private async Task LoadActivity() => await Guard(async () =>
+    {
+        if (_usernames.Count == 0)
+        {
+            _usernames = (await _client.GetUsersAsync()).ToDictionary(u => u.Id, u => u.Username);
+        }
+        long? before = _activity.Count > 0 ? _activity[^1].Entry.Id : null;
+        var page = await _client.GetActivityAsync(100, before);
+        _activity.AddRange(page.Select(a => new ActivityRow(a,
+            _usernames.GetValueOrDefault(a.Actor ?? "", a.Actor ?? ""),
+            _usernames.GetValueOrDefault(a.Target ?? "", a.Target ?? ""),
+            Loc.T(a.Outcome == "success" ? "web.activity.success" : "web.activity.failure"))));
+        ActivityGrid.ItemsSource = _activity.ToList();
+        MoreButton.IsEnabled = page.Count == 100;
+    });
+
+    private async void MoreActivity_Click(object sender, RoutedEventArgs e) => await LoadActivity();
+
+    private void OpenWeb_Click(object sender, RoutedEventArgs e) =>
+        // The default browser verifies the certificate itself (the user compares the same fingerprint).
+        Process.Start(new ProcessStartInfo(_profile.BaseUri) { UseShellExecute = true });
+
+    private async void SignOut_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await _client.LogoutAsync();
+        }
+        catch (ApiException)
+        {
+            // Local tokens are cleared anyway.
+        }
+        BackToConnect(null);
+    }
+
+    private void BackToConnect(string? message)
+    {
+        if (_signingOut)
+        {
+            return;
+        }
+        _signingOut = true;
+        _timer.Stop();
+        _client.Dispose();
+        App.ShowConnect();
+        if (message is not null)
+        {
+            MessageBox.Show(message, Loc.T("admin.title"), MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        Close();
+    }
+}

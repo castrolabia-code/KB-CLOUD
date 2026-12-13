@@ -1,0 +1,169 @@
+<Window x:Class="KbCloud.Admin.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:KbCloud.Admin"
+        Title="{Binding [admin.title], Source={x:Static local:Loc.Instance}}"
+        Width="1100" Height="720" MinWidth="760" MinHeight="480" WindowStartupLocation="CenterScreen">
+  <DockPanel>
+    <!-- Header -->
+    <Border DockPanel.Dock="Top" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="18,10">
+      <DockPanel>
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+          <TextBlock x:Name="UserText" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0" />
+          <Button Content="{Binding [admin.main.openWeb], Source={x:Static local:Loc.Instance}}" Click="OpenWeb_Click" />
+          <Button Content="{Binding [auth.signOut], Source={x:Static local:Loc.Instance}}" Click="SignOut_Click" Margin="0" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="{Binding [app.name], Source={x:Static local:Loc.Instance}}" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center" />
+          <TextBlock x:Name="ServerText" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="14,0,0,0" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- Status line -->
+    <Border DockPanel.Dock="Bottom" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="18,6">
+      <TextBlock x:Name="StatusText" Style="{StaticResource Muted}" />
+    </Border>
+
+    <TabControl x:Name="Tabs" Background="{StaticResource Bg}" BorderThickness="0" Padding="18" SelectionChanged="Tabs_SelectionChanged">
+      <!-- Dashboard -->
+      <TabItem x:Name="DashboardTab" Header="{Binding [web.nav.dashboard], Source={x:Static local:Loc.Instance}}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock x:Name="InfoName" Style="{StaticResource H1}" />
+                <TextBlock x:Name="InfoVersion" Style="{StaticResource Muted}" />
+                <TextBlock Text="{Binding [web.dashboard.fingerprint], Source={x:Static local:Loc.Instance}}" Margin="0,10,0,2" />
+                <TextBlock x:Name="InfoFingerprint" FontFamily="Cascadia Mono, Consolas" />
+                <TextBlock x:Name="InfoCert" Style="{StaticResource Muted}" Margin="0,6,0,0" />
+              </StackPanel>
+            </Border>
+            <WrapPanel>
+              <Border Style="{StaticResource Card}" Width="230">
+                <StackPanel>
+                  <TextBlock Text="{Binding [web.dashboard.cpu], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+                  <TextBlock x:Name="CpuText" Style="{StaticResource Stat}" />
+                  <ProgressBar x:Name="CpuBar" Height="8" Maximum="100" Margin="0,8,0,0" Foreground="{StaticResource Primary}" Background="{StaticResource Bg}" />
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Card}" Width="230">
+                <StackPanel>
+                  <TextBlock Text="{Binding [web.dashboard.memory], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+                  <TextBlock x:Name="MemText" Style="{StaticResource Stat}" />
+                  <TextBlock x:Name="MemTotal" Style="{StaticResource Muted}" />
+                  <ProgressBar x:Name="MemBar" Height="8" Maximum="100" Margin="0,8,0,0" Foreground="{StaticResource Primary}" Background="{StaticResource Bg}" />
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Card}" Width="230">
+                <StackPanel>
+                  <TextBlock Text="{Binding [web.dashboard.engine], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+                  <TextBlock x:Name="EngineText" Style="{StaticResource Stat}" />
+                  <TextBlock Text="{Binding [web.dashboard.engineHint], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Card}" Width="230">
+                <StackPanel>
+                  <TextBlock Text="{Binding [web.dashboard.dataDisk], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+                  <TextBlock x:Name="DiskText" Style="{StaticResource Stat}" />
+                  <TextBlock x:Name="DiskTotal" Style="{StaticResource Muted}" />
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Card}" Width="230">
+                <StackPanel>
+                  <TextBlock Text="{Binding [web.dashboard.uptime], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+                  <TextBlock x:Name="UptimeText" Style="{StaticResource Stat}" />
+                  <TextBlock x:Name="HostUptimeText" Style="{StaticResource Muted}" />
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Card}" Width="230">
+                <StackPanel>
+                  <TextBlock Text="{Binding [web.dashboard.sensors], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+                  <TextBlock Text="{Binding [web.dashboard.sensorsUnavailable], Source={x:Static local:Loc.Instance}}" Margin="0,6,0,0" />
+                </StackPanel>
+              </Border>
+            </WrapPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- Storage -->
+      <TabItem x:Name="StorageTab" Header="{Binding [web.nav.storage], Source={x:Static local:Loc.Instance}}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
+            <Button Content="{Binding [web.storage.checkNow], Source={x:Static local:Loc.Instance}}" Click="CheckAreas_Click" />
+            <TextBlock Text="{Binding [admin.main.storageHint], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+          </StackPanel>
+          <DataGrid x:Name="AreasGrid">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{Binding [web.storage.name], Source={x:Static local:Loc.Instance}}" Binding="{Binding Name}" Width="*" />
+              <DataGridTextColumn Header="{Binding [web.storage.status], Source={x:Static local:Loc.Instance}}" Binding="{Binding Status, Converter={StaticResource Key}, ConverterParameter=storage.status.}" Width="Auto" />
+              <DataGridTextColumn Header="{Binding [web.storage.kind], Source={x:Static local:Loc.Instance}}" Binding="{Binding Kind, Converter={StaticResource Key}, ConverterParameter=storage.kind.}" Width="Auto" />
+              <DataGridTextColumn Header="{Binding [web.storage.path], Source={x:Static local:Loc.Instance}}" Binding="{Binding Path}" Width="2*" />
+              <DataGridTextColumn Header="{Binding [web.storage.free], Source={x:Static local:Loc.Instance}}" Binding="{Binding Capacity.FreeBytes, Converter={StaticResource Bytes}, FallbackValue=—}" Width="Auto" />
+              <DataGridTextColumn Header="{Binding [web.storage.lastSeen], Source={x:Static local:Loc.Instance}}" Binding="{Binding LastSeenAt, Converter={StaticResource Date}}" Width="Auto" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+
+      <!-- Users -->
+      <TabItem x:Name="UsersTab" Header="{Binding [web.nav.users], Source={x:Static local:Loc.Instance}}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
+            <Button Content="{Binding [admin.main.toggleUser], Source={x:Static local:Loc.Instance}}" Click="ToggleUser_Click" />
+            <TextBlock Text="{Binding [admin.main.usersHint], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+          </StackPanel>
+          <DataGrid x:Name="UsersGrid">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{Binding [auth.username], Source={x:Static local:Loc.Instance}}" Binding="{Binding Username}" Width="*" />
+              <DataGridTextColumn Header="{Binding [web.users.displayName], Source={x:Static local:Loc.Instance}}" Binding="{Binding DisplayName}" Width="*" />
+              <DataGridTextColumn Header="{Binding [web.users.role], Source={x:Static local:Loc.Instance}}" Binding="{Binding Role, Converter={StaticResource Key}, ConverterParameter=roles.}" Width="Auto" />
+              <DataGridTextColumn Header="{Binding [web.users.status], Source={x:Static local:Loc.Instance}}" Binding="{Binding Status, Converter={StaticResource Key}, ConverterParameter=web.users.status_}" Width="Auto" />
+              <DataGridCheckBoxColumn Header="{Binding [web.users.twoStep], Source={x:Static local:Loc.Instance}}" Binding="{Binding TotpEnabled, Mode=OneWay}" Width="Auto" />
+              <DataGridTextColumn Header="{Binding [web.users.created_at], Source={x:Static local:Loc.Instance}}" Binding="{Binding CreatedAt, Converter={StaticResource Date}}" Width="Auto" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+
+      <!-- Devices / sessions -->
+      <TabItem x:Name="SessionsTab" Header="{Binding [web.nav.sessions], Source={x:Static local:Loc.Instance}}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
+            <Button Content="{Binding [web.sessions.revoke], Source={x:Static local:Loc.Instance}}" Click="Revoke_Click" />
+          </StackPanel>
+          <DataGrid x:Name="SessionsGrid">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{Binding [web.sessions.user], Source={x:Static local:Loc.Instance}}" Binding="{Binding Username}" Width="Auto" />
+              <DataGridTextColumn Header="{Binding [web.sessions.device], Source={x:Static local:Loc.Instance}}" Binding="{Binding Session.DeviceName}" Width="*" />
+              <DataGridTextColumn Binding="{Binding Session.DeviceKind}" Width="Auto" />
+              <DataGridTextColumn Header="{Binding [web.sessions.lastUsed], Source={x:Static local:Loc.Instance}}" Binding="{Binding Session.LastUsedAt, Converter={StaticResource Date}}" Width="Auto" />
+              <DataGridTextColumn Header="{Binding [web.sessions.ip], Source={x:Static local:Loc.Instance}}" Binding="{Binding Session.LastIp}" Width="Auto" />
+              <DataGridCheckBoxColumn Header="{Binding [auth.thisDevice], Source={x:Static local:Loc.Instance}}" Binding="{Binding Session.Current, Mode=OneWay}" Width="Auto" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+
+      <!-- Activity -->
+      <TabItem x:Name="ActivityTab" Header="{Binding [web.nav.activity], Source={x:Static local:Loc.Instance}}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,12,0,0">
+            <Button x:Name="MoreButton" Content="{Binding [web.activity.more], Source={x:Static local:Loc.Instance}}" Click="MoreActivity_Click" />
+          </StackPanel>
+          <DataGrid x:Name="ActivityGrid">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{Binding [web.activity.when], Source={x:Static local:Loc.Instance}}" Binding="{Binding Entry.At, Converter={StaticResource Date}}" Width="Auto" />
+              <DataGridTextColumn Header="{Binding [web.activity.who], Source={x:Static local:Loc.Instance}}" Binding="{Binding Who}" Width="Auto" />
+              <DataGridTextColumn Header="{Binding [web.activity.action], Source={x:Static local:Loc.Instance}}" Binding="{Binding Entry.Action}" Width="*" />
+              <DataGridTextColumn Header="{Binding [web.activity.target], Source={x:Static local:Loc.Instance}}" Binding="{Binding Target}" Width="*" />
+              <DataGridTextColumn Header="{Binding [web.activity.outcome], Source={x:Static local:Loc.Instance}}" Binding="{Binding Outcome}" Width="Auto" />
+              <DataGridTextColumn Header="{Binding [web.activity.ip], Source={x:Static local:Loc.Instance}}" Binding="{Binding Entry.RemoteIp}" Width="Auto" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

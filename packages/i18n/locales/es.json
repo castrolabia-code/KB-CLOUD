@@ -219,5 +219,28 @@
       "totpStepScan": "Escaneá este código con tu aplicación de autenticación (Google Authenticator, Microsoft Authenticator, Aegis…).",
       "totpQrLabel": "Código QR para la aplicación de autenticación"
     }
+  },
+  "admin": {
+    "title": "KB-CLOUD VALHALLA — Administración",
+    "connect": {
+      "address": "Dirección del servidor",
+      "addressHint": "En el propio servidor: https://127.0.0.1:8443. Desde otro equipo: https://IP-DEL-SERVIDOR:8443.",
+      "connect": "Conectar",
+      "invalidAddress": "Escribí una dirección https:// válida.",
+      "compare": "Primera conexión con este servidor. Compará esta huella con la que muestra «kbcloud-server identity show» en el servidor:",
+      "compareHint": "Si no coincide, cancelá: alguien podría estar haciéndose pasar por tu servidor. Una vez confirmada, la app sólo aceptará este servidor con esta clave.",
+      "trust": "Coincide, confiar",
+      "keyChanged": "¡Atención! La clave de este servidor cambió desde la última conexión. Si no reinstalaste el servidor, no continúes. Si lo reinstalaste, compará la nueva huella.",
+      "remember": "Mantener la sesión iniciada en este equipo (protegida con tu cuenta de Windows)",
+      "otherServer": "Otro servidor"
+    },
+    "main": {
+      "openWeb": "Abrir panel web",
+      "storageHint": "Para autorizar, mover o quitar almacenamientos usá el panel web o la consola.",
+      "toggleUser": "Habilitar / deshabilitar",
+      "usersHint": "Crear usuarios, restablecer contraseñas y cambiar roles: en el panel web.",
+      "selectOtherUser": "Seleccioná un usuario que no seas vos.",
+      "selectOtherSession": "Seleccioná un dispositivo distinto del actual."
+    }
   }
 }

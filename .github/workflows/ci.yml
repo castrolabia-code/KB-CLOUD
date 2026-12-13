@@ -102,6 +102,61 @@ jobs:
         run: test -z "$(git status --porcelain)" || (git status --porcelain && exit 1)
       - run: npm audit --audit-level=high
 
+  dotnet-linux:
+    name: .NET client and WPF admin — build, integration tests (Linux host)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/server/go.mod
+          cache-dependency-path: apps/server/go.sum
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build kbcloud-server for integration tests
+        working-directory: apps/server
+        run: go build -o "$RUNNER_TEMP/kbcloud-server" ./cmd/kbcloud-server
+      - run: dotnet build KbCloud.slnx -c Release
+        env: { DOTNET_CLI_TELEMETRY_OPTOUT: "1" }
+      - run: dotnet test --solution KbCloud.slnx -c Release --no-build
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+          KBCLOUD_SERVER_BIN: ${{ runner.temp }}/kbcloud-server
+
+  dotnet-windows:
+    name: .NET client and WPF admin — tests and self-test on real Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/server/go.mod
+          cache-dependency-path: apps/server/go.sum
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build kbcloud-server.exe for integration tests
+        working-directory: apps/server
+        run: go build -o "$env:RUNNER_TEMP\kbcloud-server.exe" ./cmd/kbcloud-server
+      - run: dotnet test --solution KbCloud.slnx -c Release
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+          KBCLOUD_SERVER_BIN: ${{ runner.temp }}\kbcloud-server.exe
+      - name: Publish admin app (self-contained single file)
+        run: dotnet publish apps/server-admin/KbCloud.Admin/KbCloud.Admin.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o dist/admin
+      - name: WPF self-test (builds every window in es/en/pt)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist/admin/KbCloudAdmin.exe -ArgumentList "--self-test" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content (Join-Path $env:TEMP "kbcloud-admin-selftest.log") -ErrorAction SilentlyContinue; exit 1 }
+          Write-Host "WPF self-test passed"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kbcloud-admin-${{ github.sha }}
+          path: dist/admin/KbCloudAdmin.exe
+          if-no-files-found: error
+
   contracts:
     name: API contract and i18n
     runs-on: ubuntu-latest

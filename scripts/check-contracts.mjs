@@ -68,8 +68,28 @@ try {
   if (e.code !== "ENOENT") throw e;
 }
 
+// Same for the WPF admin app: XAML bindings {Binding [key], …} and Loc.T("key") in C#.
+const adminSrc = join(root, "apps/server-admin");
+const walkAdmin = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+  e.isDirectory() ? (["bin", "obj"].includes(e.name) ? [] : walkAdmin(join(d, e.name))) : /\.(xaml|cs)$/.test(e.name) ? [join(d, e.name)] : []);
+let adminKeys = 0;
+try {
+  for (const f of walkAdmin(adminSrc)) {
+    const text = readFileSync(f, "utf8");
+    for (const m of [...text.matchAll(/Binding \[([A-Za-z0-9_.]+)\]/g), ...text.matchAll(/\bLoc\.T\("([A-Za-z0-9_.]+)"/g)]) {
+      adminKeys++;
+      if (!ref.has(m[1])) problems.push(`${f.slice(root.length + 1)}: unknown i18n key ${m[1]}`);
+    }
+    for (const m of text.matchAll(/\bLoc\.Error\("([A-Za-z0-9_.]+)"\)/g)) {
+      if (!apiCodes.has(m[1])) problems.push(`${f.slice(root.length + 1)}: unknown error code ${m[1]}`);
+    }
+  }
+} catch (e) {
+  if (e.code !== "ENOENT") throw e;
+}
+
 if (problems.length) {
   console.error("Contract check FAILED:\n  - " + problems.join("\n  - "));
   process.exit(1);
 }
-console.log(`Contract check OK: ${goCodes.size} error codes, ${Object.keys(catalogs).length} catalogs × ${ref.size} keys, ${webKeys} web key uses.`);
+console.log(`Contract check OK: ${goCodes.size} error codes, ${Object.keys(catalogs).length} catalogs × ${ref.size} keys, ${webKeys} web + ${adminKeys} admin key uses.`);
