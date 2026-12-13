@@ -455,6 +455,33 @@ paths:
               schema: { $ref: "#/components/schemas/SystemMetrics" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/events:
+    get:
+      tags: [admin-system]
+      operationId: streamAdminEvents
+      summary: Live server events (Server-Sent Events)
+      description: |
+        `text/event-stream` (ADR-0013). Authenticate with the bearer token or the
+        browser session cookie (EventSource sends it; no CSRF header needed for GET).
+        Events, each with a JSON `data` line:
+        - `metrics` — a `SystemMetrics` document; sent once on connect, then every sampling interval (5 s).
+        - `storage` — `{ "at": date-time }`: storage areas changed; re-read `/admin/storage/areas`.
+        - `reauth` — `{}`: the access token expired or the session was revoked; refresh and reconnect.
+        Comment lines (`: ping`) are heartbeats (25 s); the token is re-checked on each.
+        Delivery is best effort: a client that cannot keep up may miss events.
+      responses:
+        "200":
+          description: Event stream (long-lived)
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "503":
+          description: Too many concurrent streams (limit 32) or stream disabled; see `Retry-After`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /admin/storage/areas:
     get:
       tags: [admin-storage]

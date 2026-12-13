@@ -3,7 +3,7 @@
 > Fuente de continuidad entre sesiones. Actualizar al cerrar cada bloque de trabajo.
 
 **Última actualización:** 2026-12-13
-**Fase actual:** 03 — **panel web, app WPF y asistente de primer arranque implementados**; faltan WebSocket, E/S de disco y SMART.
+**Fase actual:** 03 — **panel web, app WPF y asistente de primer arranque implementados**; faltan E/S de disco y SMART.
 **Rama de trabajo:** `claude/kind-faraday-u62zmd`
 
 ## Completado
@@ -56,5 +56,5 @@ Ver `docs/architecture/adr/`. Resumen: Go 1.26 + SQLite Go puro; archivos en dis
 1. ~~.NET~~ ✅ .NET 10 LTS; app WPF base hecha. Ampliar: crear usuarios / autorizar carpetas desde la app.
 2. ~~Panel web~~ ✅ (incluye QR del secreto TOTP, verificado decodificándolo con jsQR).
 3. ~~Asistente de primer arranque~~ ✅ `KbCloudAdmin.exe --setup` (elevado) que usa la CLI probada; sin endpoint nuevo en la API.
-4. WebSocket de eventos (estado de áreas, métricas).
+4. ~~Eventos en vivo~~ ✅ SSE `GET /admin/events` (ADR-0013) en el panel web; la app WPF sigue con consulta cada 5 s.
 5. Métricas: ~~red~~ ✅ (adaptadores físicos activos, Linux `/proc/net/dev` + Windows `GetIfTable2Ex`, sin filtros WFP ni virtuales; probado contra el endpoint real). Pendientes: E/S de disco, SMART si accesible.

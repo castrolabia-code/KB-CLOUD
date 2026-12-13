@@ -5,6 +5,7 @@ package httpapi
 import (
 	"encoding/json"
 	"errors"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/events"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -31,6 +32,9 @@ type API struct {
 	Log     *slog.Logger
 	Started time.Time
 	Metrics *MetricsCache
+	Events  *events.Hub // live events (ADR-0013); nil disables the stream
+	// StreamHeartbeat overrides the event-stream heartbeat (tests); zero = default.
+	StreamHeartbeat time.Duration
 }
 
 // MetricsCache holds the latest CPU and network samples, refreshed by a
@@ -106,6 +110,7 @@ func (a *API) Handler() http.Handler {
 	admin.HandleFunc("DELETE /api/v1/admin/storage/areas/{id}", a.deleteArea)
 	admin.HandleFunc("POST /api/v1/admin/storage/areas/{id}/relocate", a.relocateArea)
 	admin.HandleFunc("POST /api/v1/admin/storage/check", a.checkAreas)
+	admin.HandleFunc("GET /api/v1/admin/events", a.eventStream)
 	mux.Handle("/api/v1/admin/", a.requireAuth(requireAdmin(admin)))
 
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
@@ -164,6 +169,12 @@ func (a *API) serverInfo(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) metrics(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, a.metricsSnapshot())
+}
+
+// metricsSnapshot is the SystemMetrics document, shared by the REST endpoint
+// and the event stream.
+func (a *API) metricsSnapshot() map[string]any {
 	out := map[string]any{
 		"collectedAt":   time.Now().UTC().Format(time.RFC3339),
 		"cpuPercent":    a.Metrics.CPU(),
@@ -190,7 +201,7 @@ func (a *API) metrics(w http.ResponseWriter, r *http.Request) {
 	} else {
 		out["hostUptimeS"] = nil
 	}
-	writeJSON(w, http.StatusOK, out)
+	return out
 }
 
 func storageError(w http.ResponseWriter, r *http.Request, err error) {
@@ -250,6 +261,7 @@ func (a *API) createArea(w http.ResponseWriter, r *http.Request) {
 		storageError(w, r, err)
 		return
 	}
+	a.publishStorage()
 	writeJSON(w, http.StatusCreated, area)
 }
 
@@ -265,6 +277,7 @@ func (a *API) relocateArea(w http.ResponseWriter, r *http.Request) {
 		storageError(w, r, err)
 		return
 	}
+	a.publishStorage()
 	writeJSON(w, http.StatusOK, area)
 }
 
@@ -273,6 +286,7 @@ func (a *API) deleteArea(w http.ResponseWriter, r *http.Request) {
 		storageError(w, r, err)
 		return
 	}
+	a.publishStorage()
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -284,6 +298,9 @@ func (a *API) checkAreas(w http.ResponseWriter, r *http.Request) {
 	}
 	if changed == nil {
 		changed = []storage.Area{}
+	}
+	if len(changed) > 0 {
+		a.publishStorage()
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"changed": changed})
 }

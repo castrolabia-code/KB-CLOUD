@@ -26,6 +26,6 @@ bash scripts/build-server.sh
 ```
 
 ## Mapa del motor (`apps/server/internal`)
-`config` (config.json) · `db` (SQLite WAL, migraciones en `db/migrations/NNNN_*.sql`) · `identity` (clave/cert/huella) ·
+`config` (config.json) · `events` (eventos en vivo, SSE) · `db` (SQLite WAL, migraciones en `db/migrations/NNNN_*.sql`) · `identity` (clave/cert/huella) ·
 `auth` (usuarios, Argon2id, sesiones, TOTP, throttle) · `storage` (áreas + rutas seguras) · `httpapi` (rutas y middleware) · `server` (ciclo de vida) · `winsvc` (SCM, ACL, firewall) ·
 `webui` (panel embebido, build de `apps/web`) · `diag` · `system` (métricas) · `audit` · `logging` · `lock` · `apierr` · `buildinfo`.

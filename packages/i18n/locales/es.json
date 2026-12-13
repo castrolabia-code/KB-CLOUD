@@ -126,7 +126,9 @@
       "networkAdapters": "Adaptadores activos: {count}",
       "sensors": "Temperatura y salud de discos",
       "sensorsUnavailable": "No disponible en esta versión. No se muestran valores estimados.",
-      "manage": "Administrar"
+      "manage": "Administrar",
+      "live": "En vivo",
+      "polling": "Actualizando cada 5 s"
     },
     "storage": {
       "empty": "Todavía no hay almacenamientos autorizados.",

@@ -7,7 +7,7 @@
  │ KB CLOUD     │  │ KB CLOUD     │  │ Navegador    │  │ Admin WPF /   │
  │ WINDOWS (WPF)│  │ ANDROID      │  │ (cliente web)│  │ Integraciones │
  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘  └──────┬────────┘
-        │ HTTPS + huella SPKI fijada   (REST /api/v1 + WebSocket — Fase 03+)
+        │ HTTPS + huella SPKI fijada   (REST /api/v1 + eventos SSE, ADR-0013)
         └─────────────────┴────────┬────────┴─────────────────┘
                                    ▼
  ┌─────────────────────────── kbcloud-server (Go) ───────────────────────────┐
@@ -54,6 +54,6 @@ señal de parada → `Shutdown` (20 s) → checkpoint WAL → cierre.
 
 ## Evolución prevista
 - Fase 02 agrega `auth` y reemplaza el gate loopback de `/admin`.
-- Fase 03 sirve el panel web (archivos estáticos embebidos) y WebSocket de eventos.
+- Fase 03 sirve el panel web (archivos estáticos embebidos) y eventos en vivo por SSE (ADR-0013).
 - Interfaces internas (`storage.Manager`, futuro `transport`/`remote`) permiten
   sumar Linux y otros proveedores de conectividad sin reescritura.

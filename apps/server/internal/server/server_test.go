@@ -34,6 +34,12 @@ type running struct {
 // start runs a real server over real TLS on a loopback port.
 func start(t *testing.T, dataDir string) *running {
 	t.Helper()
+	return startWith(t, Options{DataDir: dataDir})
+}
+
+// startWith is start with explicit options (DataDir, Listener and Ready are set here).
+func startWith(t *testing.T, opts Options) *running {
+	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -42,7 +48,9 @@ func start(t *testing.T, dataDir string) *running {
 	ready := make(chan *identity.Identity, 1)
 	done := make(chan error, 1)
 	go func() {
-		done <- Run(ctx, Options{DataDir: dataDir, Listener: ln, Ready: func(_ string, id *identity.Identity) { ready <- id }})
+		opts.Listener = ln
+		opts.Ready = func(_ string, id *identity.Identity) { ready <- id }
+		done <- Run(ctx, opts)
 	}()
 	var id *identity.Identity
 	select {

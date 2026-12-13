@@ -3,6 +3,7 @@
   import { get, type ServerInfo, type StorageArea, type SystemMetrics } from "../lib/api";
   import { t, tError } from "../lib/i18n.svelte";
   import { bytes, dateTime, duration, fingerprint, percent } from "../lib/format";
+  import { subscribeEvents } from "../lib/events";
 
   let info = $state<ServerInfo | null>(null);
   let m = $state<SystemMetrics | null>(null);
@@ -23,17 +24,34 @@
     }
   }
 
+  async function loadAreas() {
+    try { areas = (await get<{ items: StorageArea[] }>("/admin/storage/areas")).items; } catch (e) { error = tError(e); }
+  }
+
+  // Live updates over SSE; polling every 5 s only while the stream is down.
+  let live = $state(false);
   onMount(() => {
     get<ServerInfo>("/server/info").then((i) => (info = i)).catch((e) => (error = tError(e)));
     refresh();
-    const id = setInterval(() => { if (!document.hidden) refresh(); }, 5000);
-    return () => clearInterval(id);
+    const stop = subscribeEvents(
+      {
+        metrics: (d) => { m = d as SystemMetrics; error = ""; },
+        storage: () => void loadAreas(),
+      },
+      (v) => (live = v),
+    );
+    const id = setInterval(() => { if (!live && !document.hidden) refresh(); }, 5000);
+    return () => { stop(); clearInterval(id); };
   });
 
   let counts = $derived(areas.reduce((acc, a) => ((acc[a.status] = (acc[a.status] ?? 0) + 1), acc), {} as Record<string, number>));
 </script>
 
-<h1>{t("web.nav.dashboard")}</h1>
+<div class="row title">
+  <h1>{t("web.nav.dashboard")}</h1>
+  <span class="spacer"></span>
+  <span class="live" class:on={live} role="status">{live ? t("web.dashboard.live") : t("web.dashboard.polling")}</span>
+</div>
 {#if error}<p class="alert bad" role="alert">{error}</p>{/if}
 
 <div class="stack">
@@ -122,6 +140,11 @@
   .fp { border-left: 2px solid var(--kb-primary); padding-left: var(--kb-space-4); display: flex; flex-direction: column; gap: var(--kb-space-2); }
   .fp code { font-size: 0.85rem; color: var(--kb-text); letter-spacing: 0.02em; }
   .small { font-size: 0.8rem; }
+  .title h1 { margin: 0; }
+  .title { margin-bottom: var(--kb-space-4); }
+  .live { font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--kb-text-muted); display: inline-flex; align-items: center; gap: var(--kb-space-2); }
+  .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--kb-border-strong); }
+  .live.on::before { background: var(--kb-success); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .dir { color: var(--kb-steel); margin-right: 0.25em; font-weight: 400; }
   @media (max-width: 760px) { .server { grid-template-columns: 1fr; } }

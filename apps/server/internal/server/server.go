@@ -6,6 +6,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/events"
 	"log/slog"
 	"net"
 	"net/http"
@@ -35,6 +36,9 @@ type Options struct {
 	Listener net.Listener
 	// Ready, if set, is called once the server accepts connections.
 	Ready func(addr string, id *identity.Identity)
+	// EventHeartbeat overrides the event-stream heartbeat / token re-check
+	// interval (tests); zero uses the default.
+	EventHeartbeat time.Duration
 }
 
 // ShutdownTimeout bounds graceful shutdown.
@@ -132,7 +136,8 @@ func Run(ctx context.Context, opts Options) (err error) {
 
 	metrics := &httpapi.MetricsCache{}
 	metrics.Refresh()
-	api := &httpapi.API{Cfg: cfg, DB: database, ID: id, Storage: sm, Auth: authSvc, Log: log, Started: time.Now(), Metrics: metrics}
+	hub := events.NewHub(maxEventStreams)
+	api := &httpapi.API{Cfg: cfg, DB: database, ID: id, Storage: sm, Auth: authSvc, Log: log, Started: time.Now(), Metrics: metrics, Events: hub, StreamHeartbeat: opts.EventHeartbeat}
 
 	ln := opts.Listener
 	if ln == nil {
@@ -161,7 +166,7 @@ func Run(ctx context.Context, opts Options) (err error) {
 
 	bgCtx, stopBG := context.WithCancel(context.Background())
 	var wg sync.WaitGroup
-	startBackground(bgCtx, &wg, log, database, sm, authSvc, metrics, cfg, id, &certPtr)
+	startBackground(bgCtx, &wg, log, database, sm, authSvc, api, cfg, id, &certPtr)
 
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- srv.ServeTLS(ln, "", "") }()
@@ -180,6 +185,7 @@ func Run(ctx context.Context, opts Options) (err error) {
 	}
 	sctx, cancel := context.WithTimeout(context.Background(), ShutdownTimeout)
 	defer cancel()
+	hub.Close() // end live event streams so Shutdown does not wait for them
 	if serr := srv.Shutdown(sctx); serr != nil {
 		log.Warn("graceful shutdown incomplete", "err", serr)
 	}
@@ -189,8 +195,11 @@ func Run(ctx context.Context, opts Options) (err error) {
 	return err
 }
 
+// maxEventStreams caps concurrent live event streams (ADR-0013).
+const maxEventStreams = 32
+
 func startBackground(ctx context.Context, wg *sync.WaitGroup, log *slog.Logger, database *db.DB, sm *storage.Manager, authSvc *auth.Service,
-	metrics *httpapi.MetricsCache, cfg *config.Config, id *identity.Identity, certPtr *atomic.Pointer[tls.Certificate]) {
+	api *httpapi.API, cfg *config.Config, id *identity.Identity, certPtr *atomic.Pointer[tls.Certificate]) {
 	every := func(name string, d time.Duration, f func()) {
 		wg.Add(1)
 		go func() {
@@ -214,10 +223,17 @@ func startBackground(ctx context.Context, wg *sync.WaitGroup, log *slog.Logger, 
 			}
 		}()
 	}
-	every("metrics", 5*time.Second, metrics.Refresh)
+	every("metrics", 5*time.Second, func() {
+		api.Metrics.Refresh()
+		api.PublishMetrics()
+	})
 	every("storage-check", 30*time.Second, func() {
-		if _, err := sm.CheckAll(ctx); err != nil && ctx.Err() == nil {
+		changed, err := sm.CheckAll(ctx)
+		if err != nil && ctx.Err() == nil {
 			log.Warn("storage check failed", "err", err)
+		}
+		if len(changed) > 0 {
+			api.PublishStorageChanged()
 		}
 	})
 	every("auth-cleanup", 15*time.Minute, func() {
