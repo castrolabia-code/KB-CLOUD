@@ -20,6 +20,36 @@ public sealed class ServerFixture : IAsyncLifetime
 
     public bool Available { get; private set; }
 
+    private readonly Queue<string> _log = new();
+
+    /// <summary>Last lines the server printed, for diagnosing a failed test.</summary>
+    public string RecentLog
+    {
+        get
+        {
+            lock (_log)
+            {
+                return string.Join('\n', _log);
+            }
+        }
+    }
+
+    private void Keep(string? line)
+    {
+        if (line is null)
+        {
+            return;
+        }
+        lock (_log)
+        {
+            _log.Enqueue(line);
+            while (_log.Count > 200)
+            {
+                _log.Dequeue();
+            }
+        }
+    }
+
     public Uri BaseUri { get; private set; } = new("https://127.0.0.1/");
 
     /// <summary>Fingerprint as printed by `kbcloud-server identity show` (grouped).</summary>
@@ -44,6 +74,12 @@ public sealed class ServerFixture : IAsyncLifetime
             RedirectStandardError = true,
             UseShellExecute = false,
         })!;
+        // Drain the server's output: an unread pipe fills up (4 KiB on Windows)
+        // and the server then blocks on its next log line.
+        _proc.OutputDataReceived += (_, e) => Keep(e.Data);
+        _proc.ErrorDataReceived += (_, e) => Keep(e.Data);
+        _proc.BeginOutputReadLine();
+        _proc.BeginErrorReadLine();
         BaseUri = new Uri($"https://127.0.0.1:{port}/");
         var deadline = DateTime.UtcNow.AddSeconds(15);
         while (DateTime.UtcNow < deadline)
