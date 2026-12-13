@@ -355,12 +355,17 @@
       "replace": "Replace",
       "retry": "Retry",
       "confirmReplace": "The current file “{name}” will be moved to the trash and the upload will take its place. Continue?",
-      "foldersSkipped": "Folders cannot be uploaded yet; {n} skipped. Upload the files inside or create the folder first.",
       "leaveHint": "Do not close this tab while uploading: if it stops, choose the same file again and it continues where it left off.",
       "progress": "{sent} of {total}",
       "to": "to {place}",
       "readOnly": "You do not have permission to upload files here.",
-      "nameTaken": "Name in use"
+      "nameTaken": "Name in use",
+      "uploadFolder": "Upload folder",
+      "folderUnreadable": "Part of the dropped folder could not be read; what could be read will be uploaded.",
+      "conflictsN": "{n} files with a name in use.",
+      "keepBothAll": "Keep both for all",
+      "replaceAll": "Replace all",
+      "confirmReplaceAll": "The {n} current files will be moved to the trash and the uploads will take their place. Continue?"
     }
   },
   "admin": {

@@ -10,6 +10,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 
 ### Added — Fase 05 (en curso)
 - Subida de archivos reanudable (ADR-0016) desde el panel web: botón "Subir archivos" y arrastrar y soltar, progreso por archivo, reintento automático si se corta la conexión, y si se cierra la pestaña basta con volver a elegir el mismo archivo para continuar desde donde quedó. Se pregunta antes de enviar si el nombre ya existe ("Conservar ambos" o "Reemplazar"; el archivo reemplazado va a la papelera). El espacio se reserva al empezar: si no entra, no se envía nada. Se conserva la fecha de modificación original.
+- Subida de carpetas completas ("Subir carpeta" o arrastrando la carpeta): se recrea la estructura y, si la carpeta ya existe, se combina con ella; ante varios nombres repetidos se responde una sola vez ("Conservar ambos en todos" / "Reemplazar todos").
 - API: `/files/uploads`, `/files/uploads/{id}` (PUT de partes con `Upload-Offset`), `/files/uploads/{id}/complete`; 6 códigos de error `upload.*`. Verificación SHA-256 opcional al completar.
 
 ### Added — Fase 04

@@ -17,6 +17,8 @@ export interface UploadItem {
   file: File;
   area: string;
   dir: string;
+  /** Folder that existed when queued; only levels below it are created. */
+  base: string;
   name: string;
   state: UploadState;
   sent: number;
@@ -68,14 +70,47 @@ class UploadQueue {
     return this.items.some((i) => i.state === "queued" || i.state === "uploading" || i.state === "retrying");
   }
 
-  add(files: Iterable<File>, area: string, dir: string) {
-    for (const file of files) {
+  /** Queues files. rel, when given, is each file's folder relative to dir
+   * (folder uploads); missing folders are created on the way. */
+  add(files: Iterable<File | { file: File; rel: string }>, area: string, dir: string) {
+    for (const f of files) {
+      const file = f instanceof File ? f : f.file;
+      const rel = f instanceof File ? "" : f.rel;
+      const d = [dir, rel].filter(Boolean).join("/");
       this.items.push({
-        key: nextKey++, file, area, dir, name: file.name, state: "queued", sent: 0, error: null,
+        key: nextKey++, file, area, dir: d, base: dir, name: file.name, state: "queued", sent: 0, error: null,
         id: null, policy: "fail", result: null,
       });
     }
     void this.pump();
+  }
+
+  /** Applies one answer to every pending name clash. */
+  resolveAll(policy: UploadPolicy) {
+    for (const x of this.items) if (x.state === "conflict") { x.policy = policy; x.state = "queued"; x.error = null; }
+    void this.pump();
+  }
+
+  get conflicts() { return this.items.filter((i) => i.state === "conflict").length; }
+
+  private made = new Set<string>();
+
+  /** Creates the destination folders of a folder upload, one level at a time.
+   * An existing folder is reused (merged into), never replaced. */
+  private async ensureDir(area: string, base: string, dir: string) {
+    const parts = dir ? dir.split("/") : [];
+    const from = base ? base.split("/").length + 1 : 1;
+    for (let i = from; i <= parts.length; i++) {
+      const p = parts.slice(0, i).join("/");
+      const key = area + "\u0000" + p;
+      if (this.made.has(key)) continue;
+      try {
+        await post("/files/mkdir", { area, path: parts.slice(0, i - 1).join("/"), name: parts[i - 1], onConflict: "fail" });
+      } catch (e) {
+        if (!(e instanceof ApiError && e.code === "file.exists")) throw e;
+      }
+      this.made.add(key);
+    }
   }
 
   /** The user chose how to resolve a name clash. */
@@ -137,6 +172,7 @@ class UploadQueue {
       let s: ServerUpload | null = it.id ? await get<ServerUpload>(`/files/uploads/${it.id}`).catch(() => null) : null;
       s ??= await this.existing(it);
       if (!s) {
+        await this.ensureDir(it.area, it.base, it.dir);
         // Ask before sending gigabytes if the name is already taken.
         if (it.policy === "fail") {
           const taken = await get(`/files/stat?${fileQuery(it.area, it.dir ? `${it.dir}/${it.name}` : it.name)}`)

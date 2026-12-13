@@ -158,9 +158,10 @@
 
   // Uploads (ADR-0016)
   let picker = $state<HTMLInputElement>();
+  let folderPicker = $state<HTMLInputElement>();
   let dragging = $state(0);
 
-  function addFiles(list: Iterable<File>) {
+  function addFiles(list: Iterable<File | { file: File; rel: string }>) {
     if (!root || !canWrite) { error = t("web.upload.readOnly"); return; }
     uploads.add(list, root.areaId, path);
   }
@@ -171,21 +172,50 @@
     input.value = "";
   }
 
-  function dropped(e: DragEvent) {
+  /** Folder picker: webkitRelativePath is "Folder/sub/file.ext". */
+  function pickedFolder(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const list = Array.from(input.files ?? []).map((file) => {
+      const rel = (file as File & { webkitRelativePath: string }).webkitRelativePath;
+      return { file, rel: rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : "" };
+    });
+    input.value = "";
+    if (list.length) addFiles(list);
+  }
+
+  /** Reads a dropped folder recursively. readEntries returns batches. */
+  async function walk(entry: FileSystemEntry, rel: string, out: { file: File; rel: string }[]) {
+    if (entry.isFile) {
+      const file = await new Promise<File>((res, rej) => (entry as FileSystemFileEntry).file(res, rej));
+      out.push({ file, rel });
+      return;
+    }
+    if (!entry.isDirectory) return;
+    const reader = (entry as FileSystemDirectoryEntry).createReader();
+    const sub = rel ? `${rel}/${entry.name}` : entry.name;
+    for (;;) {
+      const batch = await new Promise<FileSystemEntry[]>((res, rej) => reader.readEntries(res, rej));
+      if (!batch.length) break;
+      for (const ch of batch) await walk(ch, sub, out);
+    }
+  }
+
+  async function dropped(e: DragEvent) {
     e.preventDefault();
     dragging = 0;
     const dt = e.dataTransfer;
     if (!dt) return;
-    const files: File[] = [];
-    let folders = 0;
-    for (const item of Array.from(dt.items)) {
-      if (item.kind !== "file") continue;
-      if (item.webkitGetAsEntry?.()?.isDirectory) { folders++; continue; }
-      const f = item.getAsFile();
-      if (f) files.push(f);
-    }
-    if (folders) notice = t("web.upload.foldersSkipped", { n: folders });
-    if (files.length) addFiles(files);
+    // Entries must be taken synchronously, before the first await.
+    const entries = Array.from(dt.items).filter((i) => i.kind === "file")
+      .map((i) => ({ entry: i.webkitGetAsEntry?.() ?? null, file: i.getAsFile() }));
+    const list: { file: File; rel: string }[] = [];
+    try {
+      for (const x of entries) {
+        if (x.entry?.isDirectory) await walk(x.entry, "", list);
+        else if (x.file) list.push({ file: x.file, rel: "" });
+      }
+    } catch { error = t("web.upload.folderUnreadable"); }
+    if (list.length) addFiles(list);
   }
 
   const dragHasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files");
@@ -197,9 +227,12 @@
   const uploadPlace = (it: UploadItem) => areaName(it.area) + (it.dir ? "/" + it.dir : "");
 
   onMount(() => {
+    // A folder upload publishes many files: refresh at most every 700 ms.
+    let pending: ReturnType<typeof setTimeout> | null = null;
     uploads.onPublished = (it) => {
-      loadMine();
-      if (root && it.area === root.areaId && it.dir === path && mode === "browse") void reload();
+      if (!root || it.area !== root.areaId || mode !== "browse") return;
+      if (it.dir !== path && !it.dir.startsWith(path ? path + "/" : "")) return;
+      pending ??= setTimeout(() => { pending = null; loadMine(); void reload(); }, 700);
     };
     loadRoots(); loadMine();
     return () => { uploads.onPublished = () => {}; };
@@ -282,7 +315,9 @@
         {/if}
         <button class="small" disabled={busy || !canWrite} onclick={() => (newFolder = "")}>{t("web.files.newFolder")}</button>
         <button class="small primary" disabled={!canWrite} onclick={() => picker?.click()}>{t("web.upload.upload")}</button>
+        <button class="small" disabled={!canWrite} onclick={() => folderPicker?.click()}>{t("web.upload.uploadFolder")}</button>
         <input class="sr" type="file" multiple tabindex="-1" aria-hidden="true" bind:this={picker} onchange={picked} />
+        <input class="sr" type="file" webkitdirectory tabindex="-1" aria-hidden="true" bind:this={folderPicker} onchange={pickedFolder} />
         <button class="small" disabled={busy} onclick={() => root && open(root, path)}>{t("web.files.refresh")}</button>
       </div>
 
@@ -293,6 +328,13 @@
             <button class="small" onclick={() => uploads.clearFinished()}>{t("web.upload.clear")}</button>
           </div>
           {#if uploads.active}<p class="muted hint">{t("web.upload.leaveHint")}</p>{/if}
+          {#if uploads.conflicts > 1}
+            <div class="row allc">
+              <span class="warn">{t("web.upload.conflictsN", { n: uploads.conflicts })}</span>
+              <button class="small" onclick={() => uploads.resolveAll("rename")}>{t("web.upload.keepBothAll")}</button>
+              <button class="small" onclick={() => confirm(t("web.upload.confirmReplaceAll", { n: uploads.conflicts })) && uploads.resolveAll("replace")}>{t("web.upload.replaceAll")}</button>
+            </div>
+          {/if}
           <ul>
             {#each uploads.items as it (it.key)}
               {@const pct = it.file.size ? Math.min(100, (it.sent / it.file.size) * 100) : it.state === "done" ? 100 : 0}
@@ -394,6 +436,7 @@
   }
   .uploads { border: 1px solid var(--kb-border); border-radius: var(--kb-radius-md); padding: var(--kb-space-3); margin-bottom: var(--kb-space-3); }
   .uploads h3 { margin: 0; }
+  .allc { gap: var(--kb-space-2); margin-top: var(--kb-space-2); font-size: 0.85rem; flex-wrap: wrap; }
   .uploads ul { list-style: none; margin: var(--kb-space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--kb-space-3); max-height: 320px; overflow-y: auto; }
   .uploads .hint { font-size: 0.85rem; margin: var(--kb-space-1) 0 0; }
   .uline { display: flex; align-items: center; gap: var(--kb-space-2); flex-wrap: wrap; }

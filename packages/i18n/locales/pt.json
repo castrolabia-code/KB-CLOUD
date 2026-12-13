@@ -355,12 +355,17 @@
       "replace": "Substituir",
       "retry": "Tentar novamente",
       "confirmReplace": "O arquivo atual “{name}” será movido para a lixeira e o envio ocupará seu lugar. Continuar?",
-      "foldersSkipped": "Ainda não é possível enviar pastas; {n} ignoradas. Envie os arquivos de dentro ou crie a pasta antes.",
       "leaveHint": "Não feche esta aba durante o envio: se parar, escolha o mesmo arquivo de novo e ele continua de onde parou.",
       "progress": "{sent} de {total}",
       "to": "em {place}",
       "readOnly": "Você não tem permissão para enviar arquivos aqui.",
-      "nameTaken": "Nome em uso"
+      "nameTaken": "Nome em uso",
+      "uploadFolder": "Enviar pasta",
+      "folderUnreadable": "Parte da pasta arrastada não pôde ser lida; o que foi lido será enviado.",
+      "conflictsN": "{n} arquivos com nome em uso.",
+      "keepBothAll": "Manter ambos em todos",
+      "replaceAll": "Substituir todos",
+      "confirmReplaceAll": "Os {n} arquivos atuais serão movidos para a lixeira e os envios ocuparão seu lugar. Continuar?"
     }
   },
   "admin": {

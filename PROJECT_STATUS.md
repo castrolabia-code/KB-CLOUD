@@ -59,7 +59,7 @@ Ver `docs/architecture/adr/`. Resumen: Go 1.26 + SQLite Go puro; archivos en dis
 ## Próximos pasos (Fase 04 → 05)
 1. ~~Cuotas con reservas concurrentes~~ ✅ ADR-0015: piso de disco libre, cuota de área (medición + delta), cuota de usuario (registro `file_usage`), reservas atómicas; UI en Almacenamiento, Usuarios y Archivos.
 2. ~~Fase 05: subida reanudable~~ ✅ ADR-0016: sesiones en SQLite, parcial en `<área>/.kbcloud-uploads`, chunks ≤16 MiB con fsync antes de confirmar, SHA-256 incremental persistido, `Upload-Offset`, conflicto fail/rename/replace (replace → papelera), recuperación al iniciar y vencimiento a 7 días; sólo el PUT de chunk acepta `application/octet-stream`. Probado: 40 MB con corte de red, 60 MB reanudado tras recargar, conflicto, reemplazo, arrastrar y soltar, cuota en móvil.
-3. Pendiente Fase 05: subida de carpetas completas, límites de ancho de banda y colas en clientes WPF/Android, prueba >4 GB en KB-SERVER (pendiente de validación real).
+3. Pendiente Fase 05: ~~subida de carpetas~~ ✅, límites de ancho de banda y colas en clientes WPF/Android, prueba >4 GB en KB-SERVER (pendiente de validación real).
 4. Explorador y gestión de permisos en la app WPF; eventos SSE `files.changed`.
 
 ## Próximos pasos (Fase 03, histórico)
