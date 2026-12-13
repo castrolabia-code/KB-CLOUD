@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -33,7 +34,9 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fi.Mode().Perm()&0o077 != 0 && os.Getenv("GOOS") != "windows" {
+	// On Windows permission bits are not meaningful (protection comes from the
+	// data directory ACL applied by winsvc.SecureDataDir).
+	if runtime.GOOS != "windows" && fi.Mode().Perm()&0o077 != 0 {
 		t.Fatalf("config file too permissive: %v", fi.Mode())
 	}
 }

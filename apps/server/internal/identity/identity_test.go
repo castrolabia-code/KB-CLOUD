@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -25,7 +26,7 @@ func TestLoadOrCreateIsStable(t *testing.T) {
 		t.Fatal("identity changed across reloads")
 	}
 	fi, _ := os.Stat(filepath.Join(Dir(dir), keyFile))
-	if fi.Mode().Perm() != 0o600 {
+	if runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 { // Windows: protected by data-dir ACL
 		t.Fatalf("key permissions %v", fi.Mode())
 	}
 	// Renewal keeps the pinned fingerprint.
