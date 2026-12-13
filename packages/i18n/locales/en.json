@@ -533,5 +533,29 @@
       "downloaded": "Downloaded: {name}",
       "failed": "Could not finish: {name}"
     }
+  },
+  "android": {
+    "connect": {
+      "title": "Connect your server",
+      "addressHint": "The address is shown on the server's Dashboard, under “Access from other PCs at home” (for example https://192.168.1.110:8443). The phone must be on the same Wi-Fi.",
+      "remember": "Keep me signed in on this phone (protected by the Android keystore)"
+    },
+    "trust": {
+      "title": "Is this your server?"
+    },
+    "files": {
+      "savedTo": "Saved to Downloads/KB-CLOUD.",
+      "servers": "Servers",
+      "addServer": "Add server",
+      "forget": "Forget this server"
+    },
+    "notify": {
+      "channel": "Transfers",
+      "uploading": "Uploading {name}",
+      "downloading": "Downloading {name}",
+      "waiting": "Waiting for connection…",
+      "done": "Finished: {name}",
+      "failed": "Could not finish: {name}"
+    }
   }
 }

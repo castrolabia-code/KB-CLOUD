@@ -533,5 +533,29 @@
       "downloaded": "Baixado: {name}",
       "failed": "Não foi possível concluir: {name}"
     }
+  },
+  "android": {
+    "connect": {
+      "title": "Conecte seu servidor",
+      "addressHint": "O endereço aparece no Painel do servidor, em “Acesso de outros PCs da casa” (por exemplo https://192.168.1.110:8443). O celular precisa estar no mesmo Wi-Fi.",
+      "remember": "Manter a sessão iniciada neste celular (protegida pelo armazenamento de chaves do Android)"
+    },
+    "trust": {
+      "title": "É o seu servidor?"
+    },
+    "files": {
+      "savedTo": "Salvo em Downloads/KB-CLOUD.",
+      "servers": "Servidores",
+      "addServer": "Adicionar servidor",
+      "forget": "Esquecer este servidor"
+    },
+    "notify": {
+      "channel": "Transferências",
+      "uploading": "Enviando {name}",
+      "downloading": "Baixando {name}",
+      "waiting": "Aguardando conexão…",
+      "done": "Concluído: {name}",
+      "failed": "Não foi possível concluir: {name}"
+    }
   }
 }
