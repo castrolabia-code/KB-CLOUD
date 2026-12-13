@@ -6,6 +6,8 @@ import (
 	"net"
 	"sort"
 	"strings"
+	"sync"
+	"time"
 )
 
 // NetworkProfile is the category Windows assigned to the network an adapter
@@ -50,13 +52,19 @@ func virtualAdapter(name string) bool {
 // ReadAccess lists the private IPv4 addresses of physical adapters that are
 // up. listen is config.ListenAddress ("" = all interfaces). profiles and
 // firewall information come from the OS where available.
-func ReadAccess(ctx context.Context, listen string, port int, ruleName string) Access {
+// fresh discards cached OS information (e.g. right after adding the rule).
+func ReadAccess(ctx context.Context, listen string, port int, ruleName string, fresh bool) Access {
 	acc := Access{Port: port, AllAddresses: listen == "" || listen == "0.0.0.0" || listen == "::", Addresses: []LANAddress{}}
 	ifaces, err := net.Interfaces()
 	if err != nil {
 		return acc
 	}
-	profiles := networkProfiles(ctx)
+	if fresh {
+		osMu.Lock()
+		osAt = time.Time{}
+		osMu.Unlock()
+	}
+	profiles, rule := osAccessInfo(ctx, ruleName)
 	for _, ifc := range ifaces {
 		if ifc.Flags&net.FlagUp == 0 || ifc.Flags&net.FlagLoopback != 0 || virtualAdapter(ifc.Name) {
 			continue
@@ -85,6 +93,59 @@ func ReadAccess(ctx context.Context, listen string, port int, ruleName string) A
 		}
 	}
 	sort.SliceStable(acc.Addresses, func(i, j int) bool { return acc.Addresses[i].Interface < acc.Addresses[j].Interface })
-	acc.FirewallRule = firewallRuleExists(ctx, ruleName)
+	acc.FirewallRule = rule
 	return acc
+}
+
+// The OS queries spawn PowerShell and netsh, which can take seconds on a cold
+// or slow machine. They run in the background with their own timeout and the
+// result is cached; a request waits at most accessWait and otherwise gets the
+// last known values (nil the first time), never blocking the panel.
+var (
+	accessWait   = 3 * time.Second
+	accessMaxAge = 30 * time.Second
+
+	osMu       sync.Mutex
+	osProfiles map[string]NetworkProfile
+	osRule     *bool
+	osAt       time.Time
+	osRunning  chan struct{}
+)
+
+func osAccessInfo(ctx context.Context, ruleName string) (map[string]NetworkProfile, *bool) {
+	osMu.Lock()
+	if time.Since(osAt) < accessMaxAge {
+		p, r := osProfiles, osRule
+		osMu.Unlock()
+		return p, r
+	}
+	done := osRunning
+	if done == nil {
+		done = make(chan struct{})
+		osRunning = done
+		go func() {
+			bg, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			var p map[string]NetworkProfile
+			var r *bool
+			var wg sync.WaitGroup
+			wg.Add(2)
+			go func() { defer wg.Done(); p = networkProfiles(bg) }()
+			go func() { defer wg.Done(); r = firewallRuleExists(bg, ruleName) }()
+			wg.Wait()
+			osMu.Lock()
+			osProfiles, osRule, osAt, osRunning = p, r, time.Now(), nil
+			osMu.Unlock()
+			close(done)
+		}()
+	}
+	osMu.Unlock()
+	select {
+	case <-done:
+	case <-time.After(accessWait):
+	case <-ctx.Done():
+	}
+	osMu.Lock()
+	defer osMu.Unlock()
+	return osProfiles, osRule
 }

@@ -112,11 +112,11 @@ public partial class MainWindow : Window
     private static string ServerExe =>
         System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "KB-CLOUD", "kbcloud-server.exe");
 
-    private async Task LoadAccess()
+    private async Task LoadAccess(bool refresh = false)
     {
         try
         {
-            _access = await _client.GetLanAccessAsync();
+            _access = await _client.GetLanAccessAsync(refresh);
         }
         catch (ApiException)
         {
@@ -167,7 +167,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void RefreshAccess_Click(object sender, RoutedEventArgs e) => await LoadAccess();
+    private async void RefreshAccess_Click(object sender, RoutedEventArgs e) => await LoadAccess(true);
 
     private void NetworkSettings_Click(object sender, RoutedEventArgs e)
     {
@@ -227,7 +227,7 @@ public partial class MainWindow : Window
         {
             AllowAccessButton.IsEnabled = true;
         }
-        await LoadAccess();
+        await LoadAccess(true);
     }
 
     private async Task RefreshMetrics()

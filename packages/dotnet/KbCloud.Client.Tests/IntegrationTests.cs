@@ -52,7 +52,7 @@ public class IntegrationTests(ServerFixture server) : IClassFixture<ServerFixtur
             var m = await c.GetMetricsAsync(ct);
             Assert.NotNull(m);
             Assert.True(m.ServerUptimeS >= 0);
-            var access = await c.GetLanAccessAsync(ct);
+            var access = await c.GetLanAccessAsync(true, ct);
             Assert.NotNull(access);
             Assert.True(access.Port > 0);
             Assert.All(access.Addresses, a => Assert.StartsWith("https://" + a.Address + ":", a.Url, StringComparison.Ordinal));

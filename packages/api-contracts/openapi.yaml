@@ -474,7 +474,14 @@ paths:
         of hypervisors and containers are omitted), with the Windows network
         category of each. The firewall rule from `firewall add` only applies to
         `private` networks. Values the OS cannot report are `null`. Read-only:
-        nothing on the host is changed.
+        nothing on the host is changed. The OS part is cached for 30 s and a
+        request waits for it at most 3 s.
+      parameters:
+        - name: refresh
+          in: query
+          required: false
+          description: "`1` discards the cached OS information (e.g. right after adding the firewall rule)."
+          schema: { type: string, enum: ["1"] }
       responses:
         "200":
           description: Local network access

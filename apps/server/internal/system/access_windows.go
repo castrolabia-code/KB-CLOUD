@@ -9,17 +9,12 @@ import (
 	"os/exec"
 	"strings"
 	"syscall"
-	"time"
 )
-
-const osQueryTimeout = 8 * time.Second
 
 // networkProfiles asks Windows for the category of each connected network,
 // keyed by adapter alias (the same friendly name net.Interfaces reports).
 // Any failure yields nil: the category is then shown as unknown.
 func networkProfiles(ctx context.Context) map[string]NetworkProfile {
-	ctx, cancel := context.WithTimeout(ctx, osQueryTimeout)
-	defer cancel()
 	cmd := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
 		"Get-NetConnectionProfile | Select-Object Name,InterfaceAlias,@{n='Category';e={[string]$_.NetworkCategory}} | ConvertTo-Json -Compress")
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
@@ -60,8 +55,6 @@ func parseProfiles(out []byte) map[string]NetworkProfile {
 // firewallRuleExists reports whether the inbound rule created by
 // "firewall add" is present. netsh exits with 1 when no rule matches.
 func firewallRuleExists(ctx context.Context, name string) *bool {
-	ctx, cancel := context.WithTimeout(ctx, osQueryTimeout)
-	defer cancel()
 	cmd := exec.CommandContext(ctx, "netsh", "advfirewall", "firewall", "show", "rule", "name="+name, "dir=in")
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	err := cmd.Run()

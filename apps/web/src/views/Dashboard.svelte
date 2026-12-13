@@ -91,7 +91,7 @@
             <li>
               <code class="url">{a.url}</code>
               <button type="button" class="small" onclick={() => copy(a.url)}>{copied === a.url ? t("access.copied") : t("access.copy")}</button>
-              <span class="muted small">{a.interface}{#if a.network} · {t("access.network", { name: a.network.name, category: t("access.category." + a.network.category) })}{/if}</span>
+              <span class="muted small">{a.interface}{#if a.network}{" · "}{t("access.network", { name: a.network.name, category: t("access.category." + a.network.category) })}{/if}</span>
             </li>
           {/each}
         </ul>
