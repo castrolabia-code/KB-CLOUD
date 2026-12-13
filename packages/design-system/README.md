@@ -9,8 +9,8 @@
   official logo, for favicons, tray icons and small sizes where the raster is too heavy.
 
 Palette follows spec §3 (`#101923`, `#1B2938`, `#344858`, `#48B9F2`, `#8CD5FF`, `#E7F4FF`)
-plus a gold accent (`#C9A878`) taken from the "VALHALLA" wordmark. In the light theme,
-the primary blue is darkened to reach WCAG AA contrast on white.
+— replaced on 2026-12-13 by the palette sampled from the official logo (graphite, steel, silver, bronze gold; see tokens.json $notes). In the light theme,
+the gold is darkened to reach WCAG AA contrast on white.
 
 Pending (Phase 03): WPF ResourceDictionary and Compose theme generated from `tokens.json`,
 multi-resolution `.ico` and Android adaptive icon built from the SVG mark.

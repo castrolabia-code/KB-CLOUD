@@ -2,11 +2,17 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:KbCloud.Admin"
+        Style="{StaticResource AppWindow}"
         Title="{Binding [admin.title], Source={x:Static local:Loc.Instance}}"
         Width="520" SizeToContent="Height" WindowStartupLocation="CenterScreen" ResizeMode="CanMinimize">
   <StackPanel Margin="28">
-    <Image Source="Assets/logo.jpg" Height="150" Margin="0,0,0,8" />
-    <TextBlock Text="{Binding [admin.title], Source={x:Static local:Loc.Instance}}" Style="{StaticResource H1}" HorizontalAlignment="Center" />
+    <!-- Brand band: the logo on its own graphite, edges faded, bleeding to the window edges. -->
+    <Border Background="{StaticResource BrandRadial}" BorderBrush="{StaticResource Primary}" BorderThickness="0,0,0,1" Margin="-28,-28,-28,20" Padding="0,18,0,10">
+      <StackPanel>
+        <Image Source="{StaticResource LogoImage}" Height="210" OpacityMask="{StaticResource LogoFade}" RenderOptions.BitmapScalingMode="HighQuality" />
+        <TextBlock Text="{Binding [admin.title], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" HorizontalAlignment="Center" FontSize="12" Margin="0,0,0,4" />
+      </StackPanel>
+    </Border>
 
     <!-- Step 1: server address -->
     <StackPanel x:Name="StepAddress">

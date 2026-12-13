@@ -15,7 +15,9 @@ public partial class App : Application
         base.OnStartup(e);
         if (e.Args.Contains("--self-test"))
         {
-            SelfTest();
+            // --self-test [snapshot-dir]: optional folder for PNG renders of every window.
+            var i = Array.IndexOf(e.Args, "--self-test");
+            SelfTest(i + 1 < e.Args.Length && !e.Args[i + 1].StartsWith("--", StringComparison.Ordinal) ? e.Args[i + 1] : null);
             return;
         }
         Settings = Settings.Load();
@@ -59,7 +61,36 @@ public partial class App : Application
     /// <summary>CI check on real Windows: builds every window (XAML parsing,
     /// resources, converters) in each language without showing them or using
     /// the network, then exits 0, or 1 with the error in %TEMP%.</summary>
-    private void SelfTest()
+    /// <summary>
+    /// Renders a window's client area (window background + content) to PNG without showing it,
+    /// so no Loaded handler runs and nothing touches the network. Used by the CI to look at the UI.
+    /// </summary>
+    private static void Snapshot(Window w, string dir, string name)
+    {
+        var content = (FrameworkElement)w.Content;
+        var width = double.IsNaN(w.Width) ? 800 : w.Width - 16;
+        var height = double.IsNaN(w.Height) ? double.PositiveInfinity : w.Height - 39;
+        content.Measure(new Size(width, height));
+        var h = Math.Ceiling(double.IsInfinity(height) ? content.DesiredSize.Height : height);
+        content.Arrange(new Rect(0, 0, width, h));
+        content.UpdateLayout();
+        var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)width, (int)h, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        var bg = new System.Windows.Media.DrawingVisual();
+        using (var dc = bg.RenderOpen())
+        {
+            // What Windows paints behind the content: the window's own background.
+            dc.DrawRectangle(w.Background ?? System.Windows.SystemColors.WindowBrush, null, new Rect(0, 0, width, h));
+        }
+        bmp.Render(bg);
+        bmp.Render(content);
+        var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+        System.IO.Directory.CreateDirectory(dir);
+        using var f = System.IO.File.Create(System.IO.Path.Combine(dir, name + ".png"));
+        png.Save(f);
+    }
+
+    private void SelfTest(string? snapshotDir)
     {
         try
         {
@@ -74,6 +105,17 @@ public partial class App : Application
                 if (string.IsNullOrEmpty(connect.Title) || string.IsNullOrEmpty(main.Title) || connect.Title == "admin.title")
                 {
                     throw new InvalidOperationException("window title not translated in " + lang);
+                }
+                if (snapshotDir is not null)
+                {
+                    Snapshot(connect, snapshotDir, $"{lang}-connect");
+                    Snapshot(main, snapshotDir, $"{lang}-main");
+                    for (var page = 0; page < 5; page++)
+                    {
+                        var setup = new SetupWindow();
+                        setup.ShowPageForSnapshot(page);
+                        Snapshot(setup, snapshotDir, $"{lang}-setup-{page}");
+                    }
                 }
             }
             Shutdown(0);

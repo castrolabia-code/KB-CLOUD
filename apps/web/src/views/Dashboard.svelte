@@ -38,11 +38,16 @@
 
 <div class="stack">
   {#if info}
-    <section class="card">
-      <h2>{info.serverName}</h2>
-      <p class="muted">{info.product} {info.version} · API {info.apiVersion}</p>
-      <p>{t("web.dashboard.fingerprint")}<br /><code>{fingerprint(info.spkiSha256)}</code></p>
-      <p class="muted">{t("web.dashboard.certExpiry", { date: dateTime(info.certificateExpiry) ?? na() })}</p>
+    <section class="card server">
+      <div class="identity">
+        <h2>{info.serverName}</h2>
+        <p class="muted">{info.product} {info.version} · API {info.apiVersion}</p>
+      </div>
+      <div class="fp">
+        <p class="eyebrow">{t("web.dashboard.fingerprint")}</p>
+        <code>{fingerprint(info.spkiSha256)}</code>
+        <p class="muted small">{t("web.dashboard.certExpiry", { date: dateTime(info.certificateExpiry) ?? na() })}</p>
+      </div>
     </section>
   {/if}
 
@@ -81,8 +86,11 @@
       <div class="card">
         <h3>{t("web.dashboard.network")}</h3>
         {#if m.network}
-          <div class="stat">{t("web.dashboard.networkRx", { value: bytes(m.network.rxBytesPerSec) ?? "" })}</div>
-          <p class="muted">{t("web.dashboard.networkTx", { value: bytes(m.network.txBytesPerSec) ?? "" })}</p>
+          <!-- Arrows for the eye, full words for screen readers and on hover. -->
+          {@const rx = t("web.dashboard.networkRx", { value: bytes(m.network.rxBytesPerSec) ?? "" })}
+          {@const tx = t("web.dashboard.networkTx", { value: bytes(m.network.txBytesPerSec) ?? "" })}
+          <div class="stat" title={rx}><span class="dir" aria-hidden="true">↓</span><span class="sr">{rx}</span><span aria-hidden="true">{bytes(m.network.rxBytesPerSec)}/s</span></div>
+          <p class="muted" title={tx}><span aria-hidden="true">↑ {bytes(m.network.txBytesPerSec)}/s</span><span class="sr">{tx}</span></p>
           <p class="muted">{t("web.dashboard.networkAdapters", { count: m.network.adapters })}</p>
         {:else}<div class="stat">{na()}</div>{/if}
       </div>
@@ -106,3 +114,15 @@
     {/if}
   </section>
 </div>
+
+<style>
+  .server { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); gap: var(--kb-space-5); align-items: start; }
+  .server h2 { font-size: 1.25rem; font-weight: 500; letter-spacing: 0.02em; margin-bottom: var(--kb-space-1); }
+  .server p { margin: 0; }
+  .fp { border-left: 2px solid var(--kb-primary); padding-left: var(--kb-space-4); display: flex; flex-direction: column; gap: var(--kb-space-2); }
+  .fp code { font-size: 0.85rem; color: var(--kb-text); letter-spacing: 0.02em; }
+  .small { font-size: 0.8rem; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .dir { color: var(--kb-steel); margin-right: 0.25em; font-weight: 400; }
+  @media (max-width: 760px) { .server { grid-template-columns: 1fr; } }
+</style>

@@ -1,39 +1,45 @@
 /* KB-CLOUD VALHALLA — design tokens (generated from tokens.json; keep in sync).
- * Theme selection: <html data-theme="dark|light">; without the attribute the
- * OS preference is followed (automatic mode). */
+ * Palette sampled from the official logo. Theme selection: <html data-theme="dark|light">;
+ * without the attribute the OS preference is followed (automatic mode). */
 :root {
-  --kb-radius-sm: 6px; --kb-radius-md: 10px; --kb-radius-lg: 16px; --kb-radius-pill: 999px;
+  --kb-radius-sm: 4px; --kb-radius-md: 6px; --kb-radius-lg: 8px; --kb-radius-pill: 999px;
   --kb-space-1: 4px; --kb-space-2: 8px; --kb-space-3: 12px; --kb-space-4: 16px;
   --kb-space-5: 24px; --kb-space-6: 32px; --kb-space-7: 48px;
   --kb-font: "Segoe UI Variable", "Segoe UI", Roboto, "Noto Sans", system-ui, sans-serif;
   --kb-font-mono: "Cascadia Mono", Consolas, "Roboto Mono", monospace;
   --kb-duration-fast: 120ms; --kb-duration-base: 200ms; --kb-duration-slow: 320ms;
   --kb-easing: cubic-bezier(0.2, 0, 0, 1);
+  /* Brand colours: identical in both themes (the logo is always shown on its own graphite). */
+  --kb-brand-top: #333841; --kb-brand-bottom: #131318;
+  --kb-brand-silver: #E6E9EE; --kb-brand-gold: #B49A78; --kb-brand-gold-light: #CEBAA0;
 }
 
 :root, [data-theme="dark"] {
   color-scheme: dark;
-  --kb-bg: #101923; --kb-surface: #1B2938; --kb-surface-raised: #22344A; --kb-border: #344858;
-  --kb-primary: #48B9F2; --kb-primary-hover: #8CD5FF; --kb-on-primary: #06121C; --kb-accent-gold: #C9A878;
-  --kb-text: #E7F4FF; --kb-text-muted: #9FB3C4;
-  --kb-success: #3DD68C; --kb-warning: #F5B93D; --kb-danger: #FF6B6B; --kb-info: #8CD5FF;
+  --kb-bg: #131418; --kb-surface: #1A1D23; --kb-surface-raised: #22262E; --kb-border: #2E343E; --kb-border-strong: #3D4552;
+  --kb-primary: #B49A78; --kb-primary-hover: #CEBAA0; --kb-on-primary: #131418; --kb-accent-gold: #B49A78;
+  --kb-steel: #8C9CAC; --kb-steel-deep: #2C3745;
+  --kb-text: #E6E9EE; --kb-text-muted: #9AA3AF;
+  --kb-success: #7FB894; --kb-warning: #D4B26A; --kb-danger: #D9776B; --kb-info: #8C9CAC;
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --kb-bg: #F3F7FA; --kb-surface: #FFFFFF; --kb-surface-raised: #FFFFFF; --kb-border: #C9D6E0;
-  --kb-primary: #0F7CB8; --kb-primary-hover: #0B6494; --kb-on-primary: #FFFFFF; --kb-accent-gold: #8A6A3D;
-  --kb-text: #101923; --kb-text-muted: #4A5E6E;
-  --kb-success: #1B7F4E; --kb-warning: #8A5A00; --kb-danger: #C0322F; --kb-info: #0F7CB8;
+  --kb-bg: #F2F1EE; --kb-surface: #FFFFFF; --kb-surface-raised: #FAF9F7; --kb-border: #DAD7D0; --kb-border-strong: #BDB8AE;
+  --kb-primary: #7A5F3E; --kb-primary-hover: #634C30; --kb-on-primary: #FFFFFF; --kb-accent-gold: #7A5F3E;
+  --kb-steel: #4E5D70; --kb-steel-deep: #E4E7EC;
+  --kb-text: #1A1D23; --kb-text-muted: #575D68;
+  --kb-success: #2F6B47; --kb-warning: #7A5A12; --kb-danger: #A33A2F; --kb-info: #4E5D70;
 }
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
     color-scheme: light;
-    --kb-bg: #F3F7FA; --kb-surface: #FFFFFF; --kb-surface-raised: #FFFFFF; --kb-border: #C9D6E0;
-    --kb-primary: #0F7CB8; --kb-primary-hover: #0B6494; --kb-on-primary: #FFFFFF; --kb-accent-gold: #8A6A3D;
-    --kb-text: #101923; --kb-text-muted: #4A5E6E;
-    --kb-success: #1B7F4E; --kb-warning: #8A5A00; --kb-danger: #C0322F; --kb-info: #0F7CB8;
+    --kb-bg: #F2F1EE; --kb-surface: #FFFFFF; --kb-surface-raised: #FAF9F7; --kb-border: #DAD7D0; --kb-border-strong: #BDB8AE;
+    --kb-primary: #7A5F3E; --kb-primary-hover: #634C30; --kb-on-primary: #FFFFFF; --kb-accent-gold: #7A5F3E;
+    --kb-steel: #4E5D70; --kb-steel-deep: #E4E7EC;
+    --kb-text: #1A1D23; --kb-text-muted: #575D68;
+    --kb-success: #2F6B47; --kb-warning: #7A5A12; --kb-danger: #A33A2F; --kb-info: #4E5D70;
   }
 }
 

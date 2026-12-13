@@ -5,6 +5,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 ## [Unreleased]
 
 ### Changed
+- Identidad visual: paleta tomada del logo oficial (grafito, acero, plata, oro bronce), logo integrado en el inicio de sesión y en la cabecera del panel web y de la app WPF; etiquetas en versalitas espaciadas, cifras tabulares, oro sólo para la acción principal y la sección activa. Contraste AA verificado en tema oscuro y claro.
 - Licencia: el código pasa a Apache-2.0 (decisión de Castro Labs). Nombre y logo reservados como marcas (`NOTICE`, `TRADEMARKS.md`).
 
 ### Added — Fase 03 (en curso)
@@ -19,6 +20,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - CI: job del panel (svelte-check, build, árbol limpio, npm audit); binarios de release con el panel embebido.
 
 ### Fixed
+- App WPF y asistente: contraste ilegible (texto claro sobre fondo blanco, pestañas invisibles).
 - `service start`/`service stop` ya no fallan si el servicio ya está en ese estado (el asistente puede reejecutarse).
 - Asistente: instala el servicio desde `%ProgramFiles%\KB-CLOUD` (la cuenta LocalService no puede leer `Descargas`).
 - Windows: `storage add` antes de `service install` fallaba al dar permisos a `NT SERVICE\KBCloudServer` (la cuenta aún no existe). Guía, mensajes y script de prueba usan el orden correcto.

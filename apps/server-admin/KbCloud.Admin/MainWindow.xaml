@@ -2,11 +2,12 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:KbCloud.Admin"
+        Style="{StaticResource AppWindow}"
         Title="{Binding [admin.title], Source={x:Static local:Loc.Instance}}"
         Width="1100" Height="720" MinWidth="760" MinHeight="480" WindowStartupLocation="CenterScreen">
   <DockPanel>
     <!-- Header -->
-    <Border DockPanel.Dock="Top" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="18,10">
+    <Border DockPanel.Dock="Top" Background="{StaticResource BrandGradient}" BorderBrush="{StaticResource Primary}" BorderThickness="0,0,0,1" Padding="18,8">
       <DockPanel>
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
           <TextBlock x:Name="UserText" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0" />
@@ -14,8 +15,13 @@
           <Button Content="{Binding [auth.signOut], Source={x:Static local:Loc.Instance}}" Click="SignOut_Click" Margin="0" />
         </StackPanel>
         <StackPanel Orientation="Horizontal">
-          <TextBlock Text="{Binding [app.name], Source={x:Static local:Loc.Instance}}" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center" />
-          <TextBlock x:Name="ServerText" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="14,0,0,0" />
+          <Image Source="{StaticResource LogoCloud}" Height="34" VerticalAlignment="Center" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality" />
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{Binding [app.wordmark], Source={x:Static local:Loc.Instance}}" FontWeight="SemiBold" FontSize="15" Foreground="{StaticResource Text}" />
+            <TextBlock Text="{Binding [app.wordmarkSub], Source={x:Static local:Loc.Instance}}" FontWeight="SemiBold" FontSize="10" Foreground="{StaticResource Primary}" Margin="1,-2,0,0" />
+          </StackPanel>
+          <Border Width="1" Background="{StaticResource BorderStrong}" Margin="16,4" />
+          <TextBlock x:Name="ServerText" Style="{StaticResource Muted}" VerticalAlignment="Center" />
         </StackPanel>
       </DockPanel>
     </Border>
@@ -42,43 +48,43 @@
             <WrapPanel>
               <Border Style="{StaticResource Card}" Width="230">
                 <StackPanel>
-                  <TextBlock Text="{Binding [web.dashboard.cpu], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+                  <TextBlock Text="{Binding [web.dashboard.cpu], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Label}" />
                   <TextBlock x:Name="CpuText" Style="{StaticResource Stat}" />
-                  <ProgressBar x:Name="CpuBar" Height="8" Maximum="100" Margin="0,8,0,0" Foreground="{StaticResource Primary}" Background="{StaticResource Bg}" />
+                  <ProgressBar x:Name="CpuBar" Height="4" Maximum="100" Margin="0,8,0,0" Foreground="{StaticResource Steel}" Background="{StaticResource Border}" BorderThickness="0" />
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource Card}" Width="230">
                 <StackPanel>
-                  <TextBlock Text="{Binding [web.dashboard.memory], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+                  <TextBlock Text="{Binding [web.dashboard.memory], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Label}" />
                   <TextBlock x:Name="MemText" Style="{StaticResource Stat}" />
                   <TextBlock x:Name="MemTotal" Style="{StaticResource Muted}" />
-                  <ProgressBar x:Name="MemBar" Height="8" Maximum="100" Margin="0,8,0,0" Foreground="{StaticResource Primary}" Background="{StaticResource Bg}" />
+                  <ProgressBar x:Name="MemBar" Height="4" Maximum="100" Margin="0,8,0,0" Foreground="{StaticResource Steel}" Background="{StaticResource Border}" BorderThickness="0" />
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource Card}" Width="230">
                 <StackPanel>
-                  <TextBlock Text="{Binding [web.dashboard.engine], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+                  <TextBlock Text="{Binding [web.dashboard.engine], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Label}" />
                   <TextBlock x:Name="EngineText" Style="{StaticResource Stat}" />
                   <TextBlock Text="{Binding [web.dashboard.engineHint], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource Card}" Width="230">
                 <StackPanel>
-                  <TextBlock Text="{Binding [web.dashboard.dataDisk], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+                  <TextBlock Text="{Binding [web.dashboard.dataDisk], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Label}" />
                   <TextBlock x:Name="DiskText" Style="{StaticResource Stat}" />
                   <TextBlock x:Name="DiskTotal" Style="{StaticResource Muted}" />
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource Card}" Width="230">
                 <StackPanel>
-                  <TextBlock Text="{Binding [web.dashboard.uptime], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+                  <TextBlock Text="{Binding [web.dashboard.uptime], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Label}" />
                   <TextBlock x:Name="UptimeText" Style="{StaticResource Stat}" />
                   <TextBlock x:Name="HostUptimeText" Style="{StaticResource Muted}" />
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource Card}" Width="230">
                 <StackPanel>
-                  <TextBlock Text="{Binding [web.dashboard.network], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+                  <TextBlock Text="{Binding [web.dashboard.network], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Label}" />
                   <TextBlock x:Name="NetRxText" Style="{StaticResource Stat}" />
                   <TextBlock x:Name="NetTxText" Style="{StaticResource Muted}" />
                   <TextBlock x:Name="NetAdaptersText" Style="{StaticResource Muted}" />
@@ -86,7 +92,7 @@
               </Border>
               <Border Style="{StaticResource Card}" Width="230">
                 <StackPanel>
-                  <TextBlock Text="{Binding [web.dashboard.sensors], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+                  <TextBlock Text="{Binding [web.dashboard.sensors], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Label}" />
                   <TextBlock Text="{Binding [web.dashboard.sensorsUnavailable], Source={x:Static local:Loc.Instance}}" Margin="0,6,0,0" />
                 </StackPanel>
               </Border>

@@ -39,12 +39,14 @@
 
 ## Decisiones del usuario
 - **Licencia:** abierta → Apache-2.0 (marcas reservadas, `TRADEMARKS.md`). 2026-12-13.
+- **Estética:** "menos IA", integrar mejor el logo y usar sus colores → paleta muestreada del logo (grafito, acero, plata, oro bronce) en lugar del cian de la especificación §3. 2026-12-13.
 - **.NET SDK:** autorizado para la app WPF de administración. 2026-12-13.
 
 ## Decisiones técnicas clave
 Ver `docs/architecture/adr/`. Resumen: Go 1.26 + SQLite Go puro; archivos en disco / metadatos en SQLite; TLS con huella SPKI fijada; áreas por marcador UUID; códigos de error estables + i18n; tokens opacos (no JWT) con revocación inmediata; Argon2id m=19 MiB con semáforo de 2.
 
 ## Problemas detectados y corregidos
+- App WPF (informe del usuario): textos casi invisibles en el asistente y pestañas ilegibles. Causa: el estilo implícito de `Window` no se aplica a ventanas derivadas (fondo blanco del sistema) y el estilo global de `TextBlock` forzaba texto claro también dentro de controles del sistema. Corregido; el self-test del CI ahora guarda capturas PNG de cada ventana (artefacto `wpf-snapshots-*`).
 - Solapamiento área/datos con `--data-dir` relativo → rutas absolutas + test.
 - `build-server.sh` en repos sin commits → corregido.
 - Tests de permisos Unix en Windows (CI) → condicionados por SO.

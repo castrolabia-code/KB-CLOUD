@@ -59,8 +59,10 @@
 {:else if me}
   <div class="shell">
     <header>
-      <img src={logo} alt="" width="32" height="32" />
-      <strong>{t("app.name")}</strong>
+      <a class="brand" href="#/" aria-label={t("app.name")}>
+        <img src={logo} alt="" width="30" height="30" />
+        <span class="wordmark"><strong>{t("app.wordmark")}</strong><span>{t("app.wordmarkSub")}</span></span>
+      </a>
       <span class="spacer"></span>
       <label class="compact">
         <span class="sr">{t("web.language")}</span>
@@ -98,16 +100,36 @@
 <style>
   .center { text-align: center; margin-top: 30vh; }
   .shell { display: grid; grid-template-columns: 220px 1fr; grid-template-rows: auto 1fr; min-height: 100vh; }
-  header { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--kb-space-3); padding: var(--kb-space-3) var(--kb-space-5); border-bottom: 1px solid var(--kb-border); background: var(--kb-surface); flex-wrap: wrap; }
-  nav { display: flex; flex-direction: column; padding: var(--kb-space-4); gap: var(--kb-space-1); border-right: 1px solid var(--kb-border); }
-  nav a { white-space: nowrap; color: var(--kb-text); text-decoration: none; padding: var(--kb-space-2) var(--kb-space-3); border-radius: var(--kb-radius-sm); }
-  nav a:hover { background: var(--kb-surface); }
-  nav a[aria-current="page"] { background: var(--kb-surface-raised); color: var(--kb-primary); font-weight: 600; }
-  main { padding: var(--kb-space-5); max-width: 1200px; width: 100%; }
+  /* The header always sits on the logo's own graphite, in both themes, so the mark keeps its colours. */
+  header {
+    grid-column: 1 / -1; display: flex; align-items: center; gap: var(--kb-space-3);
+    padding: var(--kb-space-2) var(--kb-space-5); min-height: 56px; flex-wrap: wrap;
+    background: linear-gradient(180deg, var(--kb-brand-top), var(--kb-brand-bottom));
+    border-bottom: 1px solid var(--kb-brand-gold); color: var(--kb-brand-silver); color-scheme: dark;
+  }
+  header .muted { color: #9AA3AF; }
+  header button { color: var(--kb-brand-silver); border-color: #3D4552; }
+  header button:hover:not(:disabled) { background: #22262E; border-color: #8C9CAC; }
+  header select { background: #131418; color: var(--kb-brand-silver); border-color: #3D4552; }
+  .brand { display: flex; align-items: center; gap: var(--kb-space-3); text-decoration: none; color: inherit; }
+  .wordmark { display: flex; flex-direction: column; line-height: 1.05; }
+  .wordmark strong { font-size: 0.98rem; font-weight: 600; letter-spacing: 0.12em; color: var(--kb-brand-silver); }
+  .wordmark span { font-size: 0.62rem; font-weight: 600; letter-spacing: 0.42em; color: var(--kb-brand-gold); }
+  nav { display: flex; flex-direction: column; padding: var(--kb-space-4) 0; gap: 2px; border-right: 1px solid var(--kb-border); background: var(--kb-surface); }
+  nav a {
+    white-space: nowrap; color: var(--kb-text-muted); text-decoration: none;
+    padding: var(--kb-space-2) var(--kb-space-5); border-left: 2px solid transparent;
+  }
+  nav a:hover { color: var(--kb-text); background: var(--kb-surface-raised); }
+  nav a[aria-current="page"] { color: var(--kb-text); background: var(--kb-steel-deep); border-left-color: var(--kb-primary); font-weight: 600; }
+  main { padding: var(--kb-space-6) var(--kb-space-6); max-width: 1240px; width: 100%; }
   .compact select { min-height: 32px; padding: 2px var(--kb-space-2); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @media (max-width: 760px) {
     .shell { grid-template-columns: 1fr; }
-    nav { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--kb-border); }
+    nav { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--kb-border); padding: 0; }
+    nav a { border-left: none; border-bottom: 2px solid transparent; padding: var(--kb-space-3) var(--kb-space-4); }
+    nav a[aria-current="page"] { border-bottom-color: var(--kb-primary); }
+    main { padding: var(--kb-space-4); }
   }
 </style>

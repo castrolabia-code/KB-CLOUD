@@ -2,7 +2,9 @@
   "app": {
     "name": "KB-CLOUD VALHALLA",
     "signature": "by Castro Labs",
-    "tagline": "Tu nube privada. Tus datos."
+    "tagline": "Tu nube privada. Tus datos.",
+    "wordmark": "KB CLOUD",
+    "wordmarkSub": "VALHALLA"
   },
   "common": {
     "ok": "Aceptar",

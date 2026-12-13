@@ -44,9 +44,13 @@
 </script>
 
 <div class="wrap">
-  <form class="card stack" onsubmit={submit}>
+  <!-- Brand panel: the official logo on its own graphite gradient, edges faded into it. -->
+  <aside class="brand-panel">
     <img src={logo} alt={t("app.name")} class="logo" />
-    <p class="muted tagline">{t("app.tagline")}</p>
+    <p class="tagline">{t("app.tagline")}</p>
+  </aside>
+  <form class="stack" onsubmit={submit}>
+    <h1>{t("auth.signIn")}</h1>
     <label>{t("auth.username")}
       <input bind:value={username} autocomplete="username" required maxlength="32" disabled={needCode} />
     </label>
@@ -70,9 +74,26 @@
 </div>
 
 <style>
-  .wrap { min-height: 100vh; display: grid; place-items: center; padding: var(--kb-space-4); }
-  form { width: min(400px, 100%); }
-  .logo { width: 100%; max-height: 220px; object-fit: contain; border-radius: var(--kb-radius-md); }
-  .tagline { text-align: center; margin: 0; }
-  .small-print { text-align: center; font-size: 0.8rem; margin: 0; }
+  .wrap { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 1fr); }
+  .brand-panel {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--kb-space-4);
+    padding: var(--kb-space-6);
+    background: radial-gradient(ellipse 80% 70% at 50% 35%, var(--kb-brand-top), var(--kb-brand-bottom) 75%);
+    border-right: 1px solid var(--kb-brand-gold);
+  }
+  .logo {
+    width: min(440px, 100%); aspect-ratio: 1; object-fit: cover;
+    -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
+    mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
+  }
+  .tagline { margin: 0; color: #9AA3AF; font-size: 0.78rem; letter-spacing: 0.22em; text-transform: uppercase; text-align: center; }
+  form { width: min(360px, 100%); align-self: center; justify-self: center; padding: var(--kb-space-6) var(--kb-space-4); }
+  h1 { margin-bottom: var(--kb-space-2); }
+  form button.primary { margin-top: var(--kb-space-2); }
+  .small-print { font-size: 0.75rem; margin: 0; letter-spacing: 0.08em; }
+  @media (max-width: 820px) {
+    .wrap { grid-template-columns: 1fr; }
+    .brand-panel { border-right: none; border-bottom: 1px solid var(--kb-brand-gold); padding: var(--kb-space-4); }
+    .logo { width: min(240px, 70vw); }
+  }
 </style>

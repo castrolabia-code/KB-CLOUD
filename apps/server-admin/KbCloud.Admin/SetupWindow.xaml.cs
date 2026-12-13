@@ -79,6 +79,9 @@ public partial class SetupWindow : Window
         Error(null);
     }
 
+    /// <summary>Self-test only: shows a page without running its logic.</summary>
+    internal void ShowPageForSnapshot(int page) => Show(page);
+
     private void Error(string? text)
     {
         ErrorText.Text = text ?? "";
