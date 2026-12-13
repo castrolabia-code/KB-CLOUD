@@ -1,0 +1,18 @@
+<Project>
+  <!-- Shared settings for all .NET projects (packages/dotnet, apps/server-admin, apps/windows). -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <Deterministic>true</Deterministic>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <Company>Castro Labs</Company>
+    <Product>KB-CLOUD VALHALLA</Product>
+    <Copyright>© 2026 Castro Labs — Apache-2.0</Copyright>
+    <Version>0.3.0-dev</Version>
+    <!-- WPF targeting packs can be restored and compiled on Linux CI; the apps run only on Windows. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+</Project>

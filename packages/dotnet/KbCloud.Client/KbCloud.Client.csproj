@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Cross-platform client for the KB-CLOUD API: SPKI pinning (ADR-0004),
+       token handling (ADR-0010) and the shared i18n catalogs. Used by the
+       admin app (apps/server-admin) and, later, the Windows client. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>KbCloud.Client</RootNamespace>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\i18n\locales\*.json" LogicalName="i18n.%(Filename).json" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="KbCloud.Client.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/packages/">
+    <Project Path="packages/dotnet/KbCloud.Client/KbCloud.Client.csproj" />
+    <Project Path="packages/dotnet/KbCloud.Client.Tests/KbCloud.Client.Tests.csproj" />
+  </Folder>
+</Solution>

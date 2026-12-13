@@ -30,6 +30,14 @@ El bundle contiene JS/CSS propio + el runtime de Svelte + `uqr` (codificador QR)
 | @tsconfig/svelte | 5.0.9 | MIT | configuración base de TypeScript |
 | uqr | 0.1.3 | MIT | codificador QR sin dependencias (unjs); sólo `encode()`, el SVG lo dibuja el panel. Se incluye en el bundle (QR del secreto TOTP) |
 
+## .NET (packages/dotnet, apps/server-admin)
+SDK .NET 10 LTS (10.0.116, paquete `dotnet-sdk-10.0` de Ubuntu; MIT). Versiones centralizadas en `Directory.Packages.props`.
+La biblioteca `KbCloud.Client` y la app WPF usan **sólo el framework** (System.Net.Http, System.Text.Json con generación de código, DPAPI de WindowsDesktop): ninguna dependencia de NuGet en ejecución.
+
+| Paquete | Versión | Licencia | Uso |
+|---|---|---|---|
+| xunit.v3 | 4.0.4 | Apache-2.0 | sólo pruebas (Microsoft.Testing.Platform, `global.json`) |
+
 ## Herramientas (no se distribuyen)
 Redocly CLI (MIT) para lint OpenAPI · govulncheck (BSD-3) · gitleaks (MIT) · Syft/anchore sbom-action (Apache-2.0).
 
