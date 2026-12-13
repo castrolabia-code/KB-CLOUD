@@ -3,7 +3,7 @@
 > Fuente de continuidad entre sesiones. Actualizar al cerrar cada bloque de trabajo.
 
 **Última actualización:** 2026-12-13
-**Fase actual:** 05 — **subida reanudable implementada** (ADR-0016: motor, API y panel web con arrastrar y soltar, progreso, reintento automático y reanudación tras recargar). Fase 04 completa en el servidor y el panel (explorador, permisos, papelera, cuotas ADR-0015). Falta: explorador en la app WPF, límites de ancho de banda en clientes, prueba real >4 GB en el hardware del usuario (pendiente de validación real). De la Fase 03 queda SMART.
+**Fase actual:** 05 — **subida reanudable implementada** (ADR-0016: motor, API y panel web con arrastrar y soltar, progreso, reintento automático y reanudación tras recargar). Fase 04 completa en el servidor y el panel (explorador, permisos, papelera, cuotas ADR-0015). App WPF con explorador y cola de transferencias reanudables con límite de velocidad (pendiente de validación real en KB-SERVER). Falta: cliente Android, prueba real >4 GB en el hardware del usuario (pendiente de validación real). De la Fase 03 queda SMART.
 **Rama de trabajo:** `claude/kind-faraday-u62zmd`
 
 ## Completado
@@ -59,8 +59,8 @@ Ver `docs/architecture/adr/`. Resumen: Go 1.26 + SQLite Go puro; archivos en dis
 ## Próximos pasos (Fase 04 → 05)
 1. ~~Cuotas con reservas concurrentes~~ ✅ ADR-0015: piso de disco libre, cuota de área (medición + delta), cuota de usuario (registro `file_usage`), reservas atómicas; UI en Almacenamiento, Usuarios y Archivos.
 2. ~~Fase 05: subida reanudable~~ ✅ ADR-0016: sesiones en SQLite, parcial en `<área>/.kbcloud-uploads`, chunks ≤16 MiB con fsync antes de confirmar, SHA-256 incremental persistido, `Upload-Offset`, conflicto fail/rename/replace (replace → papelera), recuperación al iniciar y vencimiento a 7 días; sólo el PUT de chunk acepta `application/octet-stream`. Probado: 40 MB con corte de red, 60 MB reanudado tras recargar, conflicto, reemplazo, arrastrar y soltar, cuota en móvil.
-3. Pendiente Fase 05: ~~subida de carpetas~~ ✅, límites de ancho de banda y colas en clientes WPF/Android, prueba >4 GB en KB-SERVER (pendiente de validación real).
-4. Explorador y gestión de permisos en la app WPF; eventos SSE `files.changed`.
+3. Pendiente Fase 05: ~~subida de carpetas~~ ✅, ~~colas y límites de velocidad en la app WPF~~ ✅ (cliente .NET probado contra el servidor real; la interfaz WPF sólo se valida en CI con capturas), colas en Android, prueba >4 GB en KB-SERVER (pendiente de validación real).
+4. ~~Explorador en la app WPF~~ ✅; falta gestión de permisos desde la app y eventos SSE `files.changed`.
 
 ## Próximos pasos (Fase 03, histórico)
 1. ~~.NET~~ ✅ .NET 10 LTS; app WPF base hecha. Ampliar: crear usuarios / autorizar carpetas desde la app.

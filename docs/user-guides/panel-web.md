@@ -15,6 +15,7 @@ con la del **Panel**. Si no coincide, no ingreses tu contraseña.
 | Sección | Funciones |
 |---|---|
 | Panel | Procesador, memoria, memoria del motor, disco de datos, tiempo activo, estado de almacenamientos. Se actualiza cada 5 s. |
+| Archivos | Navegar las carpetas autorizadas, crear carpetas, renombrar, copiar y mover (también entre discos), papelera con restaurar, descargar. **Subir archivos o carpetas completas** (botón o arrastrando): progreso por archivo, reintento automático si se corta la red y, si se cierra la pestaña, se retoma eligiendo de nuevo el mismo archivo. Ante un nombre repetido pregunta antes de enviar: conservar ambos o reemplazar (el anterior va a la papelera). |
 | Almacenamiento | Ver estado (disponible / desconectado / disco distinto), autorizar carpetas existentes, cambiar ubicación si el disco cambió de letra, quitar (no borra archivos), comprobar ahora. |
 | Usuarios | Crear, cambiar rol, habilitar/deshabilitar, restablecer contraseña, quitar verificación en dos pasos, eliminar (no borra archivos). |
 | Dispositivos | Todas las sesiones abiertas y desconexión remota. |
@@ -26,3 +27,15 @@ Temperatura y salud SMART: **no disponibles** en esta versión; no se muestran v
 ## Seguridad
 La sesión del navegador usa cookies `HttpOnly` que JavaScript no puede leer y protección contra solicitudes de otros
 sitios (ADR-0011). Cerrar sesión revoca la sesión en el servidor.
+
+## Subidas: lo que conviene saber
+- El espacio se reserva al empezar; si no entra en la cuota o en el disco, no se envía nada.
+- Los datos a medio subir quedan en la carpeta oculta `.kbcloud-uploads` del almacenamiento y se borran solos a los 7 días sin actividad. Nunca se publica un archivo incompleto.
+- Nada se sobrescribe sin preguntar. "Reemplazar" mueve el archivo anterior a la papelera.
+
+## App de Windows (KbCloudAdmin)
+La pestaña **Archivos** de la app ofrece lo mismo que el panel y además:
+- Descarga de varios archivos a una carpeta de tu PC. Si ya existe un archivo con ese nombre en tu PC, el nuevo se guarda como "nombre (2)": nunca se reemplaza nada local.
+- Las descargas se escriben primero en `nombre.kbpart` y se renombran sólo al terminar; si se cortan, se retoman.
+- Antes de subir se calcula el SHA-256 del archivo y el servidor lo verifica: un archivo dañado en el camino no se guarda.
+- **Límite de velocidad** de subida y de descarga (abajo, en Transferencias), para no saturar la red de la casa.
