@@ -1,0 +1,259 @@
+// Package config loads, validates and persists the server configuration.
+//
+// The configuration file lives in the data directory as config.json. It never
+// contains secrets: private keys and credentials are stored in separate files
+// with restricted permissions (see internal/identity) or in SQLite as hashes.
+package config
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// FileName is the name of the configuration file inside the data directory.
+const FileName = "config.json"
+
+// CurrentSchema is the version of the configuration file format.
+const CurrentSchema = 1
+
+// Profile is a performance profile (spec §6.6).
+type Profile string
+
+const (
+	ProfileEco         Profile = "eco"
+	ProfileBalanced    Profile = "balanced"
+	ProfilePerformance Profile = "performance"
+	ProfileCustom      Profile = "custom"
+)
+
+// Limits are resource limits derived from the performance profile.
+type Limits struct {
+	MaxConcurrentTransfers int `json:"maxConcurrentTransfers"`
+	MaxBackgroundWorkers   int `json:"maxBackgroundWorkers"`
+	CacheSizeMB            int `json:"cacheSizeMB"`
+	MaxRequestBodyMB       int `json:"maxRequestBodyMB"`
+}
+
+// Config is the persistent server configuration.
+type Config struct {
+	Schema     int    `json:"schema"`
+	ServerName string `json:"serverName"`
+	Language   string `json:"language"`
+
+	// ListenAddress is the IP the HTTPS listener binds to. Empty means all
+	// interfaces. Exposure to the Internet is never configured automatically.
+	ListenAddress string `json:"listenAddress"`
+	Port          int    `json:"port"`
+
+	Profile Profile `json:"profile"`
+	Limits  Limits  `json:"limits"`
+
+	Log LogConfig `json:"log"`
+
+	// dataDir is not serialised: it is where the file was loaded from.
+	dataDir string
+}
+
+// LogConfig controls the activity/diagnostic log.
+type LogConfig struct {
+	Level      string `json:"level"`
+	MaxSizeMB  int    `json:"maxSizeMB"`
+	MaxFiles   int    `json:"maxFiles"`
+	RetainDays int    `json:"retainDays"`
+}
+
+// Supported UI/server languages (spec §3).
+var SupportedLanguages = []string{"es", "en", "pt"}
+
+// Default returns a configuration with safe defaults.
+func Default() Config {
+	c := Config{
+		Schema:        CurrentSchema,
+		ServerName:    defaultServerName(),
+		Language:      "es",
+		ListenAddress: "",
+		Port:          8443,
+		Profile:       ProfileBalanced,
+		Log: LogConfig{
+			Level:      "info",
+			MaxSizeMB:  10,
+			MaxFiles:   5,
+			RetainDays: 90,
+		},
+	}
+	c.Limits = LimitsFor(c.Profile)
+	return c
+}
+
+func defaultServerName() string {
+	h, err := os.Hostname()
+	if err != nil || h == "" {
+		return "KB-CLOUD"
+	}
+	return h
+}
+
+// LimitsFor returns the resource limits associated with a profile. Values were
+// chosen for the reference hardware (Celeron N4020, 4 GB RAM) and must be
+// validated with real measurements (see docs/development/performance.md).
+func LimitsFor(p Profile) Limits {
+	switch p {
+	case ProfileEco:
+		return Limits{MaxConcurrentTransfers: 2, MaxBackgroundWorkers: 1, CacheSizeMB: 32, MaxRequestBodyMB: 16}
+	case ProfilePerformance:
+		return Limits{MaxConcurrentTransfers: 8, MaxBackgroundWorkers: 4, CacheSizeMB: 256, MaxRequestBodyMB: 64}
+	default:
+		return Limits{MaxConcurrentTransfers: 4, MaxBackgroundWorkers: 2, CacheSizeMB: 64, MaxRequestBodyMB: 32}
+	}
+}
+
+// DataDir returns the directory the configuration belongs to.
+func (c *Config) DataDir() string { return c.dataDir }
+
+// Validate checks the configuration for invalid or unsafe values.
+func (c *Config) Validate() error {
+	var errs []error
+	if c.Schema != CurrentSchema {
+		errs = append(errs, fmt.Errorf("unsupported config schema %d (expected %d)", c.Schema, CurrentSchema))
+	}
+	name := strings.TrimSpace(c.ServerName)
+	if name == "" || len([]rune(name)) > 64 {
+		errs = append(errs, errors.New("serverName must be 1-64 characters"))
+	}
+	if !isSupportedLanguage(c.Language) {
+		errs = append(errs, fmt.Errorf("language %q not supported", c.Language))
+	}
+	if c.ListenAddress != "" && net.ParseIP(c.ListenAddress) == nil {
+		errs = append(errs, fmt.Errorf("listenAddress %q is not an IP address", c.ListenAddress))
+	}
+	if c.Port < 1 || c.Port > 65535 {
+		errs = append(errs, fmt.Errorf("port %d out of range", c.Port))
+	}
+	switch c.Profile {
+	case ProfileEco, ProfileBalanced, ProfilePerformance, ProfileCustom:
+	default:
+		errs = append(errs, fmt.Errorf("unknown profile %q", c.Profile))
+	}
+	l := c.Limits
+	if l.MaxConcurrentTransfers < 1 || l.MaxConcurrentTransfers > 256 {
+		errs = append(errs, errors.New("limits.maxConcurrentTransfers must be 1-256"))
+	}
+	if l.MaxBackgroundWorkers < 1 || l.MaxBackgroundWorkers > 64 {
+		errs = append(errs, errors.New("limits.maxBackgroundWorkers must be 1-64"))
+	}
+	if l.CacheSizeMB < 0 || l.CacheSizeMB > 65536 {
+		errs = append(errs, errors.New("limits.cacheSizeMB must be 0-65536"))
+	}
+	if l.MaxRequestBodyMB < 1 || l.MaxRequestBodyMB > 1024 {
+		errs = append(errs, errors.New("limits.maxRequestBodyMB must be 1-1024"))
+	}
+	switch c.Log.Level {
+	case "debug", "info", "warn", "error":
+	default:
+		errs = append(errs, fmt.Errorf("log.level %q invalid", c.Log.Level))
+	}
+	if c.Log.MaxSizeMB < 1 || c.Log.MaxFiles < 1 || c.Log.RetainDays < 1 {
+		errs = append(errs, errors.New("log.maxSizeMB, log.maxFiles and log.retainDays must be positive"))
+	}
+	return errors.Join(errs...)
+}
+
+func isSupportedLanguage(l string) bool {
+	for _, s := range SupportedLanguages {
+		if s == l {
+			return true
+		}
+	}
+	return false
+}
+
+// Path returns the configuration file path for a data directory.
+func Path(dataDir string) string { return filepath.Join(dataDir, FileName) }
+
+// ErrNotInitialized is returned by Load when no configuration exists yet.
+var ErrNotInitialized = errors.New("server not initialized: configuration file not found")
+
+// Load reads and validates the configuration in dataDir.
+func Load(dataDir string) (*Config, error) {
+	b, err := os.ReadFile(Path(dataDir))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, ErrNotInitialized
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read config: %w", err)
+	}
+	c := Default()
+	dec := json.NewDecoder(strings.NewReader(string(b)))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&c); err != nil {
+		return nil, fmt.Errorf("parse config: %w", err)
+	}
+	if c.Profile != ProfileCustom {
+		c.Limits = LimitsFor(c.Profile)
+	}
+	if err := c.Validate(); err != nil {
+		return nil, fmt.Errorf("invalid config: %w", err)
+	}
+	c.dataDir = dataDir
+	return &c, nil
+}
+
+// Save validates and atomically writes the configuration into dataDir.
+func Save(dataDir string, c *Config) error {
+	if err := c.Validate(); err != nil {
+		return fmt.Errorf("invalid config: %w", err)
+	}
+	b, err := json.MarshalIndent(c, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := WriteFileAtomic(Path(dataDir), append(b, '\n'), 0o600); err != nil {
+		return err
+	}
+	c.dataDir = dataDir
+	return nil
+}
+
+// WriteFileAtomic writes data to a temporary file in the same directory,
+// flushes it to disk and renames it over path, so readers never observe a
+// partially written file.
+func WriteFileAtomic(path string, data []byte, perm os.FileMode) error {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(dir, "."+filepath.Base(path)+".tmp-*")
+	if err != nil {
+		return err
+	}
+	tmp := f.Name()
+	cleanup := func() { _ = os.Remove(tmp) }
+	if _, err := f.Write(data); err != nil {
+		f.Close()
+		cleanup()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		cleanup()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		cleanup()
+		return err
+	}
+	if err := os.Chmod(tmp, perm); err != nil {
+		cleanup()
+		return err
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		cleanup()
+		return err
+	}
+	return nil
+}

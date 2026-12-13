@@ -1,0 +1,55 @@
+// Package apierr defines the stable, machine-readable error codes returned by
+// the API. Clients translate codes with the shared i18n catalogs
+// (packages/i18n); the English message is only a developer fallback.
+package apierr
+
+import (
+	"encoding/json"
+	"net/http"
+)
+
+// Code is a stable error identifier. Never rename an existing code.
+type Code string
+
+const (
+	BadRequest       Code = "bad_request"
+	InvalidPath      Code = "invalid_path"
+	PathTraversal    Code = "path_traversal"
+	LinkNotAllowed   Code = "link_not_allowed"
+	NotFound         Code = "not_found"
+	Conflict         Code = "conflict"
+	Forbidden        Code = "forbidden"
+	LocalOnly        Code = "local_only"
+	CSRFRejected     Code = "csrf_rejected"
+	PayloadTooLarge  Code = "payload_too_large"
+	UnsupportedMedia Code = "unsupported_media_type"
+	MethodNotAllowed Code = "method_not_allowed"
+	Internal         Code = "internal_error"
+	Unavailable      Code = "service_unavailable"
+
+	StorageAreaExists     Code = "storage.area_exists"
+	StorageOverlap        Code = "storage.overlap"
+	StorageForbiddenPath  Code = "storage.forbidden_path"
+	StorageForeignMarker  Code = "storage.foreign_marker"
+	StorageMarkerMismatch Code = "storage.marker_mismatch"
+	StorageNotDirectory   Code = "storage.not_directory"
+)
+
+// Body is the JSON error envelope: {"error":{"code":..,"message":..,"requestId":..}}.
+type Body struct {
+	Error Detail `json:"error"`
+}
+
+// Detail describes one error.
+type Detail struct {
+	Code      Code   `json:"code"`
+	Message   string `json:"message"`
+	RequestID string `json:"requestId,omitempty"`
+}
+
+// Write sends an error response.
+func Write(w http.ResponseWriter, r *http.Request, status int, code Code, msg string) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(Body{Error: Detail{Code: code, Message: msg, RequestID: w.Header().Get("X-Request-Id")}})
+}

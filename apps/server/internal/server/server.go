@@ -1,0 +1,226 @@
+// Package server wires the engine together and manages its lifecycle.
+package server
+
+import (
+	"context"
+	"crypto/tls"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"path/filepath"
+	"strconv"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/audit"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/config"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/db"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/httpapi"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/identity"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/lock"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/logging"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/storage"
+)
+
+// Options tune a server run.
+type Options struct {
+	DataDir      string
+	MirrorStderr bool
+	// Listener, if set, is used instead of binding cfg address/port (tests).
+	Listener net.Listener
+	// Ready, if set, is called once the server accepts connections.
+	Ready func(addr string, id *identity.Identity)
+}
+
+// ShutdownTimeout bounds graceful shutdown.
+const ShutdownTimeout = 20 * time.Second
+
+// OpenLog opens the rotating server log for a configuration.
+func OpenLog(cfg *config.Config, dataDir string, mirror bool) (*slog.Logger, func(), error) {
+	rf, err := logging.OpenRotating(filepath.Join(dataDir, config.DirLogs, "server.log"),
+		int64(cfg.Log.MaxSizeMB)<<20, cfg.Log.MaxFiles, time.Duration(cfg.Log.RetainDays)*24*time.Hour)
+	if err != nil {
+		return nil, nil, err
+	}
+	return logging.New(rf, logging.ParseLevel(cfg.Log.Level), mirror), func() { rf.Close() }, nil
+}
+
+// Run starts the server and blocks until ctx is cancelled or a fatal error
+// occurs. All resources are released before it returns.
+func Run(ctx context.Context, opts Options) (err error) {
+	lk, err := lock.Acquire(opts.DataDir)
+	if err != nil {
+		return err
+	}
+	defer lk.Release()
+
+	cfg, err := config.Load(opts.DataDir)
+	if err != nil {
+		return err
+	}
+	log, closeLog, err := OpenLog(cfg, opts.DataDir, opts.MirrorStderr)
+	if err != nil {
+		return fmt.Errorf("open log: %w", err)
+	}
+	defer closeLog()
+	bi := buildinfo.Get()
+	log.Info("starting", "product", bi.Product, "version", bi.Version, "commit", bi.Commit, "os", bi.OS, "arch", bi.Arch, "dataDir", opts.DataDir)
+	defer func() {
+		if err != nil {
+			log.Error("server stopped with error", "err", err)
+		} else {
+			log.Info("server stopped cleanly")
+		}
+	}()
+
+	database, err := db.Open(ctx, filepath.Join(opts.DataDir, config.DirDB, db.FileName))
+	if err != nil {
+		return err
+	}
+	defer func() {
+		cctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if cerr := database.Checkpoint(cctx); cerr != nil {
+			log.Warn("wal checkpoint failed", "err", cerr)
+		}
+		database.Close()
+	}()
+	if err := database.QuickCheck(ctx); err != nil {
+		return fmt.Errorf("database integrity check failed; restore from backup (see docs/user-guides/backups.md): %w", err)
+	}
+	applied, err := database.Migrate(ctx)
+	if err != nil {
+		return err
+	}
+	if len(applied) > 0 {
+		log.Info("database migrated", "applied", applied)
+	}
+
+	id, created, err := identity.LoadOrCreate(opts.DataDir, cfg.ServerName)
+	if err != nil {
+		return fmt.Errorf("server identity: %w", err)
+	}
+	if created {
+		log.Info("server identity created", "serverId", id.ServerID)
+	}
+	log.Info("server identity", "serverId", id.ServerID, "spkiSha256", id.Fingerprint, "certExpiry", id.Cert.NotAfter)
+
+	var certPtr atomic.Pointer[tls.Certificate]
+	certPtr.Store(&id.TLS)
+
+	sm := &storage.Manager{DB: database.DB, DataDir: opts.DataDir, ServerID: id.ServerID, Log: log}
+	if _, err := sm.CheckAll(ctx); err != nil {
+		log.Warn("initial storage check failed", "err", err)
+	}
+
+	metrics := &httpapi.MetricsCache{}
+	metrics.Refresh()
+	api := &httpapi.API{Cfg: cfg, DB: database, ID: id, Storage: sm, Log: log, Started: time.Now(), Metrics: metrics}
+
+	ln := opts.Listener
+	if ln == nil {
+		addr := net.JoinHostPort(cfg.ListenAddress, strconv.Itoa(cfg.Port))
+		ln, err = net.Listen("tcp", addr)
+		if err != nil {
+			return fmt.Errorf("listen on %s (is the port in use? run 'kbcloud-server diagnose'): %w", addr, err)
+		}
+	}
+	srv := &http.Server{
+		Handler: api.Handler(),
+		TLSConfig: &tls.Config{
+			MinVersion: tls.VersionTLS12,
+			GetCertificate: func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
+				return certPtr.Load(), nil
+			},
+		},
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       0, // uploads stream; per-handler deadlines apply (Phase 05)
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    64 << 10,
+		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelWarn),
+	}
+
+	_ = audit.Record(ctx, database, audit.Entry{Actor: "system", Action: "server.started", Success: true, Details: map[string]any{"version": bi.Version}})
+
+	bgCtx, stopBG := context.WithCancel(context.Background())
+	var wg sync.WaitGroup
+	startBackground(bgCtx, &wg, log, database, sm, metrics, cfg, id, &certPtr)
+
+	serveErr := make(chan error, 1)
+	go func() { serveErr <- srv.ServeTLS(ln, "", "") }()
+	log.Info("listening", "addr", ln.Addr().String())
+	if opts.Ready != nil {
+		opts.Ready(ln.Addr().String(), id)
+	}
+
+	select {
+	case <-ctx.Done():
+		log.Info("shutdown requested")
+	case err = <-serveErr:
+		if errors.Is(err, http.ErrServerClosed) {
+			err = nil
+		}
+	}
+	sctx, cancel := context.WithTimeout(context.Background(), ShutdownTimeout)
+	defer cancel()
+	if serr := srv.Shutdown(sctx); serr != nil {
+		log.Warn("graceful shutdown incomplete", "err", serr)
+	}
+	stopBG()
+	wg.Wait()
+	_ = audit.Record(context.Background(), database, audit.Entry{Actor: "system", Action: "server.stopped", Success: err == nil})
+	return err
+}
+
+func startBackground(ctx context.Context, wg *sync.WaitGroup, log *slog.Logger, database *db.DB, sm *storage.Manager,
+	metrics *httpapi.MetricsCache, cfg *config.Config, id *identity.Identity, certPtr *atomic.Pointer[tls.Certificate]) {
+	every := func(name string, d time.Duration, f func()) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			t := time.NewTicker(d)
+			defer t.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
+					func() {
+						defer func() {
+							if v := recover(); v != nil {
+								log.Error("background task panicked", "task", name, "panic", v)
+							}
+						}()
+						f()
+					}()
+				}
+			}
+		}()
+	}
+	every("metrics", 5*time.Second, metrics.Refresh)
+	every("storage-check", 30*time.Second, func() {
+		if _, err := sm.CheckAll(ctx); err != nil && ctx.Err() == nil {
+			log.Warn("storage check failed", "err", err)
+		}
+	})
+	every("maintenance", 6*time.Hour, func() {
+		n, err := audit.Prune(ctx, database, time.Duration(cfg.Log.RetainDays)*24*time.Hour)
+		if err != nil {
+			log.Warn("activity log prune failed", "err", err)
+		} else if n > 0 {
+			log.Info("activity log pruned", "rows", n)
+		}
+		if time.Until(id.Cert.NotAfter) < identity.RenewBefore {
+			if err := id.Renew(cfg.ServerName); err != nil {
+				log.Error("certificate renewal failed", "err", err)
+			} else {
+				certPtr.Store(&id.TLS)
+				log.Info("certificate renewed (same key, pairing preserved)", "expiry", id.Cert.NotAfter)
+			}
+		}
+	})
+}

@@ -1,0 +1,249 @@
+// Package httpapi implements the REST API described in
+// packages/api-contracts/openapi.yaml.
+package httpapi
+
+import (
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/apierr"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/config"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/db"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/identity"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/storage"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/system"
+)
+
+// API holds handler dependencies.
+type API struct {
+	Cfg     *config.Config
+	DB      *db.DB
+	ID      *identity.Identity
+	Storage *storage.Manager
+	Log     *slog.Logger
+	Started time.Time
+	Metrics *MetricsCache
+}
+
+// MetricsCache holds the latest CPU sample, refreshed by a background loop so
+// that requests never block on sampling.
+type MetricsCache struct {
+	mu  sync.RWMutex
+	cpu *float64
+	s   system.CPUSampler
+}
+
+// Refresh takes a new CPU sample.
+func (m *MetricsCache) Refresh() {
+	v := m.s.Sample()
+	m.mu.Lock()
+	m.cpu = v
+	m.mu.Unlock()
+}
+
+// CPU returns the latest sample (nil when unavailable).
+func (m *MetricsCache) CPU() *float64 {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.cpu
+}
+
+// Handler builds the HTTP handler tree.
+func (a *API) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/v1/health", a.health)
+	mux.HandleFunc("GET /api/v1/server/info", a.serverInfo)
+
+	admin := http.NewServeMux()
+	admin.HandleFunc("GET /api/v1/admin/system/metrics", a.metrics)
+	admin.HandleFunc("GET /api/v1/admin/storage/areas", a.listAreas)
+	admin.HandleFunc("POST /api/v1/admin/storage/areas", a.createArea)
+	admin.HandleFunc("GET /api/v1/admin/storage/areas/{id}", a.getArea)
+	admin.HandleFunc("DELETE /api/v1/admin/storage/areas/{id}", a.deleteArea)
+	admin.HandleFunc("POST /api/v1/admin/storage/areas/{id}/relocate", a.relocateArea)
+	admin.HandleFunc("POST /api/v1/admin/storage/check", a.checkAreas)
+	mux.Handle("/api/v1/admin/", localOnly(admin))
+
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		apierr.Write(w, r, http.StatusNotFound, apierr.NotFound, "not found")
+	})
+
+	maxBody := int64(a.Cfg.Limits.MaxRequestBodyMB) << 20
+	return chain(mux, requestLog(a.Log), recoverer(a.Log), securityHeaders, limitBody(maxBody), csrfGuard)
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func decodeJSON(w http.ResponseWriter, r *http.Request, v any) bool {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		var mbe *http.MaxBytesError
+		if errors.As(err, &mbe) {
+			apierr.Write(w, r, http.StatusRequestEntityTooLarge, apierr.PayloadTooLarge, "request body too large")
+		} else {
+			apierr.Write(w, r, http.StatusBadRequest, apierr.BadRequest, "malformed JSON body")
+		}
+		return false
+	}
+	return true
+}
+
+func (a *API) health(w http.ResponseWriter, r *http.Request) {
+	status, code := "ok", http.StatusOK
+	if err := a.DB.PingContext(r.Context()); err != nil {
+		status, code = "degraded", http.StatusServiceUnavailable
+	}
+	writeJSON(w, code, map[string]any{
+		"status":     status,
+		"apiVersion": buildinfo.APIVersion,
+		"version":    buildinfo.Version,
+		"time":       time.Now().UTC().Format(time.RFC3339),
+	})
+}
+
+func (a *API) serverInfo(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"serverId":          a.ID.ServerID,
+		"serverName":        a.Cfg.ServerName,
+		"product":           buildinfo.ProductName,
+		"version":           buildinfo.Version,
+		"apiVersion":        buildinfo.APIVersion,
+		"spkiSha256":        a.ID.Fingerprint,
+		"certificateExpiry": a.ID.Cert.NotAfter.UTC().Format(time.RFC3339),
+	})
+}
+
+func (a *API) metrics(w http.ResponseWriter, r *http.Request) {
+	out := map[string]any{
+		"collectedAt":   time.Now().UTC().Format(time.RFC3339),
+		"cpuPercent":    a.Metrics.CPU(),
+		"process":       system.ReadProcess(),
+		"serverUptimeS": int64(time.Since(a.Started).Seconds()),
+		// Not available in Phase 01; reported explicitly as unavailable
+		// rather than invented (spec §6.4).
+		"temperatureC": nil,
+		"diskSmart":    nil,
+		"network":      nil,
+	}
+	if m, err := system.ReadMemory(); err == nil {
+		out["memory"] = m
+	} else {
+		out["memory"] = nil
+	}
+	if d, err := system.ReadDisk(a.Cfg.DataDir()); err == nil {
+		out["dataDirDisk"] = d
+	} else {
+		out["dataDirDisk"] = nil
+	}
+	if u := system.HostUptime(); u != nil {
+		out["hostUptimeS"] = int64(u.Seconds())
+	} else {
+		out["hostUptimeS"] = nil
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func storageError(w http.ResponseWriter, r *http.Request, err error) {
+	type m struct {
+		err    error
+		status int
+		code   apierr.Code
+	}
+	for _, x := range []m{
+		{storage.ErrAreaNotFound, http.StatusNotFound, apierr.NotFound},
+		{storage.ErrAreaExists, http.StatusConflict, apierr.StorageAreaExists},
+		{storage.ErrAreaOverlap, http.StatusConflict, apierr.StorageOverlap},
+		{storage.ErrForbiddenPath, http.StatusForbidden, apierr.StorageForbiddenPath},
+		{storage.ErrForeignMarker, http.StatusConflict, apierr.StorageForeignMarker},
+		{storage.ErrMarkerMismatch, http.StatusConflict, apierr.StorageMarkerMismatch},
+		{storage.ErrNotDirectory, http.StatusUnprocessableEntity, apierr.StorageNotDirectory},
+		{storage.ErrLinkNotAllowed, http.StatusUnprocessableEntity, apierr.LinkNotAllowed},
+		{storage.ErrInvalidAreaInput, http.StatusBadRequest, apierr.BadRequest},
+	} {
+		if errors.Is(err, x.err) {
+			apierr.Write(w, r, x.status, x.code, x.err.Error())
+			return
+		}
+	}
+	apierr.Write(w, r, http.StatusInternalServerError, apierr.Internal, "internal error")
+}
+
+func (a *API) listAreas(w http.ResponseWriter, r *http.Request) {
+	areas, err := a.Storage.List(r.Context())
+	if err != nil {
+		storageError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": areas})
+}
+
+func (a *API) getArea(w http.ResponseWriter, r *http.Request) {
+	area, err := a.Storage.Get(r.Context(), r.PathValue("id"))
+	if err != nil {
+		storageError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, area)
+}
+
+func (a *API) createArea(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Name string `json:"name"`
+		Path string `json:"path"`
+		Kind string `json:"kind"`
+	}
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	area, err := a.Storage.Register(r.Context(), "local-admin", req.Name, req.Path, req.Kind)
+	if err != nil {
+		storageError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, area)
+}
+
+func (a *API) relocateArea(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Path string `json:"path"`
+	}
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	area, err := a.Storage.Relocate(r.Context(), "local-admin", r.PathValue("id"), req.Path)
+	if err != nil {
+		storageError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, area)
+}
+
+func (a *API) deleteArea(w http.ResponseWriter, r *http.Request) {
+	if err := a.Storage.Unregister(r.Context(), "local-admin", r.PathValue("id")); err != nil {
+		storageError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *API) checkAreas(w http.ResponseWriter, r *http.Request) {
+	changed, err := a.Storage.CheckAll(r.Context())
+	if err != nil {
+		storageError(w, r, err)
+		return
+	}
+	if changed == nil {
+		changed = []storage.Area{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"changed": changed})
+}
