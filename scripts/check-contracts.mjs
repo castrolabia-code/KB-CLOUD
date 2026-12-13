@@ -76,7 +76,7 @@ let adminKeys = 0;
 try {
   for (const f of walkAdmin(adminSrc)) {
     const text = readFileSync(f, "utf8");
-    for (const m of [...text.matchAll(/Binding \[([A-Za-z0-9_.]+)\]/g), ...text.matchAll(/\bLoc\.T\("([A-Za-z0-9_.]+)"/g)]) {
+    for (const m of [...text.matchAll(/Binding \[([A-Za-z0-9_.]+)\]/g), ...text.matchAll(/\bLoc\.T\("([A-Za-z0-9_.]+)"\s*[,)]/g)]) {
       adminKeys++;
       if (!ref.has(m[1])) problems.push(`${f.slice(root.length + 1)}: unknown i18n key ${m[1]}`);
     }

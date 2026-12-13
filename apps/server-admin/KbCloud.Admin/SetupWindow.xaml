@@ -1,0 +1,113 @@
+<Window x:Class="KbCloud.Admin.SetupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:KbCloud.Admin"
+        Title="{Binding [setup.title], Source={x:Static local:Loc.Instance}}"
+        Width="760" Height="680" MinWidth="640" MinHeight="560" WindowStartupLocation="CenterScreen">
+  <DockPanel Margin="24">
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+      <ComboBox x:Name="LanguageBox" DockPanel.Dock="Right" Width="140" VerticalAlignment="Top" SelectionChanged="Language_Changed"
+                AutomationProperties.Name="{Binding [web.language], Source={x:Static local:Loc.Instance}}" />
+      <StackPanel>
+        <TextBlock Text="{Binding [setup.title], Source={x:Static local:Loc.Instance}}" Style="{StaticResource H1}" Margin="0" />
+        <TextBlock x:Name="StepTitle" Style="{StaticResource Muted}" />
+      </StackPanel>
+    </DockPanel>
+
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button x:Name="BackButton" Content="{Binding [setup.back], Source={x:Static local:Loc.Instance}}" Click="Back_Click" />
+      <Button x:Name="NextButton" Content="{Binding [setup.next], Source={x:Static local:Loc.Instance}}" Style="{StaticResource PrimaryButton}" Click="Next_Click" Margin="0" />
+    </StackPanel>
+    <TextBlock x:Name="ErrorText" DockPanel.Dock="Bottom" Foreground="{StaticResource Danger}" Visibility="Collapsed" Margin="0,8,0,0" />
+
+    <Grid>
+      <!-- 1. Welcome -->
+      <StackPanel x:Name="PageWelcome">
+        <Image Source="Assets/logo.jpg" Height="160" HorizontalAlignment="Left" Margin="0,0,0,12" />
+        <TextBlock Text="{Binding [setup.welcome], Source={x:Static local:Loc.Instance}}" Margin="0,0,0,12" />
+        <TextBlock Text="{Binding [setup.serverExe], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="{Binding [setup.browse], Source={x:Static local:Loc.Instance}}" Click="BrowseExe_Click" Margin="8,4,0,12" />
+          <TextBox x:Name="ExePath" />
+        </DockPanel>
+        <TextBlock Text="{Binding [setup.dataDir], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+        <TextBox x:Name="DataDir" />
+        <TextBlock Text="{Binding [setup.dataDirHint], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+      </StackPanel>
+
+      <!-- 2. Diagnostics -->
+      <DockPanel x:Name="PageDiag" Visibility="Collapsed">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+          <TextBlock Text="{Binding [setup.port], Source={x:Static local:Loc.Instance}}" VerticalAlignment="Center" Margin="0,0,8,0" />
+          <TextBox x:Name="Port" Width="90" Text="8443" Margin="0,0,8,0" />
+          <Button Content="{Binding [setup.recheck], Source={x:Static local:Loc.Instance}}" Click="Recheck_Click" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" x:Name="DiagSummary" Margin="0,8,0,0" />
+        <DataGrid x:Name="DiagGrid">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="{Binding [setup.check], Source={x:Static local:Loc.Instance}}" Binding="{Binding Title}" Width="*" />
+            <DataGridTextColumn Header="{Binding [web.storage.status], Source={x:Static local:Loc.Instance}}" Binding="{Binding Status}" Width="Auto" />
+            <DataGridTextColumn Header="{Binding [setup.detail], Source={x:Static local:Loc.Instance}}" Binding="{Binding Detail}" Width="2*">
+              <DataGridTextColumn.ElementStyle>
+                <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /></Style>
+              </DataGridTextColumn.ElementStyle>
+            </DataGridTextColumn>
+          </DataGrid.Columns>
+        </DataGrid>
+      </DockPanel>
+
+      <!-- 3. Server and administrator -->
+      <StackPanel x:Name="PageServer" Visibility="Collapsed">
+        <TextBlock x:Name="ExistingNote" Text="{Binding [setup.existing], Source={x:Static local:Loc.Instance}}" Foreground="{StaticResource Primary}" Visibility="Collapsed" Margin="0,0,0,12" />
+        <StackPanel x:Name="NewServerFields">
+          <TextBlock Text="{Binding [setup.serverName], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+          <TextBox x:Name="ServerName" MaxLength="64" />
+          <TextBlock Text="{Binding [setup.profile], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+          <ComboBox x:Name="ProfileBox" Margin="0,4,0,12" />
+          <TextBlock Text="{Binding [setup.adminUser], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+          <TextBox x:Name="AdminUser" MaxLength="32" />
+          <TextBlock Text="{Binding [auth.password], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+          <PasswordBox x:Name="AdminPassword" MaxLength="256" />
+          <TextBlock Text="{Binding [web.account.repeatPassword], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+          <PasswordBox x:Name="AdminPassword2" MaxLength="256" />
+          <TextBlock Text="{Binding [web.users.passwordPolicy], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+        </StackPanel>
+      </StackPanel>
+
+      <!-- 4. Storage and network -->
+      <StackPanel x:Name="PageStorage" Visibility="Collapsed">
+        <TextBlock Text="{Binding [setup.storageIntro], Source={x:Static local:Loc.Instance}}" Margin="0,0,0,12" />
+        <TextBlock Text="{Binding [web.storage.path], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="{Binding [setup.browse], Source={x:Static local:Loc.Instance}}" Click="BrowseFolder_Click" Margin="8,4,0,12" />
+          <TextBox x:Name="StoragePath" />
+        </DockPanel>
+        <TextBlock Text="{Binding [web.storage.name], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+        <TextBox x:Name="StorageName" MaxLength="64" />
+        <TextBlock Text="{Binding [web.storage.kind], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+        <ComboBox x:Name="KindBox" Margin="0,4,0,16" />
+        <Border Style="{StaticResource Card}" Margin="0">
+          <StackPanel>
+            <CheckBox x:Name="Firewall" Content="{Binding [setup.firewall], Source={x:Static local:Loc.Instance}}" Margin="0,0,0,6" />
+            <TextBlock Text="{Binding [setup.firewallHint], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <!-- 5. Progress and result -->
+      <DockPanel x:Name="PageRun" Visibility="Collapsed">
+        <StackPanel x:Name="DonePanel" DockPanel.Dock="Bottom" Visibility="Collapsed" Margin="0,12,0,0">
+          <TextBlock Text="{Binding [setup.done], Source={x:Static local:Loc.Instance}}" Foreground="{StaticResource Success}" FontWeight="SemiBold" Margin="0,0,0,6" />
+          <TextBlock x:Name="DoneUrl" Margin="0,0,0,4" />
+          <TextBlock Text="{Binding [web.dashboard.fingerprint], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+          <TextBlock x:Name="DoneFingerprint" FontFamily="Cascadia Mono, Consolas" Margin="0,0,0,10" />
+          <StackPanel Orientation="Horizontal">
+            <Button Content="{Binding [admin.main.openWeb], Source={x:Static local:Loc.Instance}}" Click="OpenPanel_Click" />
+            <Button Content="{Binding [setup.openAdmin], Source={x:Static local:Loc.Instance}}" Click="OpenAdmin_Click" />
+          </StackPanel>
+        </StackPanel>
+        <ListBox x:Name="RunLog" Background="{StaticResource Surface}" Foreground="{StaticResource Text}" BorderBrush="{StaticResource Border}" />
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

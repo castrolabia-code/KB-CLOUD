@@ -12,6 +12,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - Sesiones de navegador con cookies `__Host-kb_at` / `__Secure-kb_rt` HttpOnly + `X-KB-CSRF` (ADR-0011); OpenAPI 0.2.0 con `cookieAuth` y `BrowserSession`.
 - App de administración de escritorio WPF (.NET 10, `apps/server-admin`): conexión con verificación de huella, login con 2FA, sesión recordada con DPAPI, panel de métricas, almacenamiento, usuarios, dispositivos, actividad; `--self-test` para el CI de Windows.
 - Biblioteca `packages/dotnet/KbCloud.Client` (pinning SPKI, refresh rotativo, i18n compartido) con pruebas de integración contra el servidor Go real (ADR-0012).
+- Asistente de primer arranque `KbCloudAdmin.exe --setup` (pide elevación UAC): diagnóstico, administrador, servicio, carpeta opcional, firewall sólo con consentimiento, arranque y huella. Usa la CLI de `kbcloud-server` (`ServerCli`); la contraseña viaja sólo por stdin; conserva instalaciones existentes.
 - QR para activar la verificación en dos pasos (SVG propio con `uqr`, compatible con la CSP; verificado con un decodificador independiente).
 - `check-contracts.mjs` verifica que cada clave i18n usada por el panel exista; 110 claves nuevas es/en/pt.
 - CI: job del panel (svelte-check, build, árbol limpio, npm audit); binarios de release con el panel embebido.

@@ -242,5 +242,74 @@
       "selectOtherUser": "Select a user other than yourself.",
       "selectOtherSession": "Select a device other than this one."
     }
+  },
+  "setup": {
+    "title": "KB-CLOUD VALHALLA Server setup",
+    "steps": {
+      "0": "Welcome",
+      "1": "Computer check",
+      "2": "Server and administrator",
+      "3": "Storage and network",
+      "4": "Installation"
+    },
+    "welcome": "This wizard installs the server as a Windows service. It does not erase or format drives, does not modify FileBrowser or other programs, and opens nothing to the Internet.",
+    "serverExe": "Server program (kbcloud-server.exe)",
+    "browse": "Browse…",
+    "dataDir": "Server data folder",
+    "dataDirHint": "Holds configuration, database, certificates and logs (not your files). An existing installation there is preserved.",
+    "exeMissing": "kbcloud-server.exe was not found at that location.",
+    "port": "HTTPS port",
+    "recheck": "Check again",
+    "invalidPort": "The port must be a number between 1 and 65535.",
+    "check": "Check",
+    "detail": "Detail",
+    "diagOk": "Nothing prevents the installation.",
+    "diagFail": "Some checks failed: fix them (for example, choose another port) and check again.",
+    "checks": {
+      "platform.arch": "Platform",
+      "host.memory": "Computer memory",
+      "host.clock": "System clock",
+      "datadir.writable": "Data folder is writable",
+      "datadir.space": "Free space for server data",
+      "datadir.initialized": "Existing installation",
+      "network.port": "Port available",
+      "network.lan": "Local network",
+      "os.version": "Windows version",
+      "os.support": "Windows support",
+      "os.services": "Windows services",
+      "os.firewall": "Windows Firewall",
+      "os.bfe": "Base Filtering Engine",
+      "os.dns": "DNS client",
+      "os.updates": "Windows Update"
+    },
+    "existing": "A server is already configured in the data folder: it is kept as is (users, certificates and storage). Only the service will be installed or started.",
+    "serverName": "Server name",
+    "profile": "Performance profile",
+    "profiles": {
+      "eco": "Eco (modest computers, recommended for 4 GB RAM)",
+      "balanced": "Balanced",
+      "performance": "Performance"
+    },
+    "adminUser": "Administrator user",
+    "required": "Fill in the required fields.",
+    "storageIntro": "Optional: authorize an existing folder where files will be stored. For testing, a new empty folder is best. You can add more later.",
+    "firewall": "Allow access from other computers on my local network",
+    "firewallHint": "Creates an inbound rule for the Private profile and local subnet only. It opens nothing to the Internet and does not modify the router.",
+    "next": "Next",
+    "back": "Back",
+    "install": "Install",
+    "run": {
+      "init": "Initial configuration and administrator account",
+      "keep": "Existing installation kept",
+      "service": "Windows service installed",
+      "serviceExists": "The service was already installed",
+      "storage": "Storage authorized",
+      "firewall": "Firewall rule for the local network",
+      "start": "Service started"
+    },
+    "failed": "The installation did not finish. Check the details above; you can go back, fix and retry.",
+    "done": "Done! The server is running.",
+    "openAdmin": "Open the admin app",
+    "openAdminHint": "Close this wizard and open “KbCloudAdmin.exe” normally (without “Run as administrator”)."
   }
 }

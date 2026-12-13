@@ -21,6 +21,28 @@ public partial class App : Application
         Settings = Settings.Load();
         Loc.Instance.Language = Settings.Language ?? Catalog.LanguageFor(CultureInfo.CurrentUICulture);
 
+        if (e.Args.Contains("--setup"))
+        {
+            if (!IsElevated())
+            {
+                // The wizard installs a service and ACLs: ask Windows (UAC) for elevation.
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, "--setup") { UseShellExecute = true, Verb = "runas" });
+                }
+                catch (System.ComponentModel.Win32Exception)
+                {
+                    // The user declined the UAC prompt.
+                }
+                Shutdown(0);
+                return;
+            }
+            var setup = new SetupWindow();
+            setup.Closed += (_, _) => Shutdown(0);
+            setup.Show();
+            return;
+        }
+
         // Resume the last trusted server if a remembered session is still valid.
         if (Settings.Servers.FirstOrDefault() is { } last)
         {
@@ -53,6 +75,7 @@ public partial class App : Application
             {
                 Loc.Instance.Language = lang;
                 var connect = new ConnectWindow();
+                _ = new SetupWindow();
                 var endpoint = new ServerEndpoint(new Uri("https://127.0.0.1:1/"), new string('0', 64), Guid.Empty.ToString());
                 using var client = new KbCloudClient(endpoint, new InMemoryTokenStore());
                 var main = new MainWindow(client, new ServerProfile(Guid.Empty.ToString(), "self-test", endpoint.BaseUri.ToString(), endpoint.SpkiSha256, "test"));
@@ -68,6 +91,12 @@ public partial class App : Application
             System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "kbcloud-admin-selftest.log"), ex.ToString());
             Shutdown(1);
         }
+    }
+
+    private static bool IsElevated()
+    {
+        using var id = System.Security.Principal.WindowsIdentity.GetCurrent();
+        return new System.Security.Principal.WindowsPrincipal(id).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
     }
 
     public static void ShowConnect()

@@ -15,6 +15,16 @@ Se ejecuta como usuario normal (sin elevación): todo pasa por la API autenticad
 - Botón **Abrir panel web** para crear usuarios, restablecer contraseñas, autorizar carpetas, etc.
 - Idiomas es/en/pt desde `packages/i18n` (los mismos catálogos que el panel web).
 
+## Asistente de primer arranque (`--setup`)
+`KbCloudAdmin.exe --setup` (o el botón en la ventana de conexión) pide elevación UAC y guía la instalación
+llamando a `kbcloud-server.exe` de la misma carpeta, en este orden:
+1. `diagnose --json` (puerto, carpeta de datos, permisos) con cada chequeo traducido.
+2. `init --admin-user … --password-stdin` — la contraseña sólo viaja por stdin, nunca por argumentos ni logs.
+   Si ya existe una instalación, se conserva (no se reinicializa).
+3. `service install` (si no está instalado) → `storage add` (opcional; la carpeta debe existir, nunca se crea)
+   → `firewall add --yes` **sólo si marcás la casilla** (perfil privado, subred local) → `service start`.
+4. Muestra la URL y la huella para comparar desde otros equipos.
+
 ## Compilar
 ```bash
 dotnet build KbCloud.slnx                     # también en Linux (EnableWindowsTargeting)

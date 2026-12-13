@@ -3,7 +3,7 @@
 > Fuente de continuidad entre sesiones. Actualizar al cerrar cada bloque de trabajo.
 
 **Última actualización:** 2026-12-13
-**Fase actual:** 03 — **panel web y app WPF implementados**; faltan asistente de primer arranque, WebSocket y métricas extra.
+**Fase actual:** 03 — **panel web, app WPF y asistente de primer arranque implementados**; faltan WebSocket y métricas extra.
 **Rama de trabajo:** `claude/kind-faraday-u62zmd`
 
 ## Completado
@@ -13,6 +13,7 @@
 - **Fase 02**: cuentas, roles, Argon2id, sesiones por dispositivo, refresh rotativo, TOTP + recuperación, limitación de intentos, API `/auth` y `/admin/users|sessions|activity`, CLI `user`.
 
 ## CI (GitHub Actions) — resultados observados
+- Commit `35fcc5b` (app WPF): todos los jobs en verde, incluido el self-test WPF en `windows-latest`.
 - Commit `624d88c` (Fase 02): todos los jobs en verde.
 - Commit `e8b02b1` (Fases 00–01 + fix): **todos los jobs en verde**, incluido `windows-latest` (tests reales en Windows), govulncheck sin hallazgos, gitleaks sin secretos, SBOM generado.
 - Primer commit (`102b84a`): falló en Windows por 2 aserciones de permisos de tests → corregido.
@@ -25,13 +26,13 @@
 | Permisos por carpeta / por dispositivo y restricciones de invitado sobre archivos | Dependen del explorador (Fase 04). |
 | Vinculación QR/PIN | Fase 08. |
 | Panel web en Windows real (Edge/Chrome, advertencia de certificado autofirmado) | Requiere prueba manual del usuario. |
-| App WPF en uso interactivo | Compila y pasa `--self-test` en CI; requiere prueba manual en Windows. |
+| App WPF y asistente `--setup` en uso interactivo | Compilan y pasan `--self-test` en CI (Windows real); requieren prueba manual: elevación UAC, alta del servicio, ACLs y firewall. |
 | Android SDK | No instalado (Fase 07). .NET 10 SDK instalado (paquete Ubuntu `dotnet-sdk-10.0`). |
 
 ## Resultados locales (2026-12-13, Linux x64)
 - `go vet` (linux + windows) OK · `go test -race ./...` 11 paquetes OK (nuevo: `webui`, `TestBrowserCookieSession`).
-- Redocly: OpenAPI 0.2.0 válido, sin advertencias · `check-contracts.mjs`: 32 códigos × 3 idiomas, 200 claves, 161 usos en el panel web + 80 en la app WPF.
-- .NET: `dotnet build KbCloud.slnx` sin advertencias; `dotnet test` 16/16 (13 unitarias + 3 de integración contra el binario Go real: huella igual a la CLI, pin incorrecto rechazado, login/refresh/logout). Publicación autocontenida `KbCloudAdmin.exe` 65 MB.
+- Redocly: OpenAPI 0.2.0 válido, sin advertencias · `check-contracts.mjs`: 32 códigos × 3 idiomas, 259 claves, 161 usos en el panel web + 124 en la app WPF.
+- .NET: `dotnet build KbCloud.slnx` sin advertencias; `dotnet test` 17/17 (13 unitarias + 3 de integración contra el binario Go real: huella igual a la CLI, pin incorrecto rechazado, login/refresh/logout + 1 de la CLI que usa el asistente: diagnose/init/identity reales, cada chequeo con título traducido). Publicación autocontenida `KbCloudAdmin.exe` 65 MB.
 - Panel: `svelte-check` 0 errores / 0 advertencias; bundle 107 KB JS (37 KB gzip) + 7 KB CSS; `npm audit` 0 vulnerabilidades.
 - Navegador real (Chromium/Playwright) contra el binario: login erróneo traducido; cookies HttpOnly+Secure+SameSite=Strict, `document.cookie` vacío; crear usuario; recarga conserva sesión; cambio de idioma y tema; activar 2FA (10 códigos), login con código de recuperación; logout borra cookies; 0 errores de CSP en consola.
 - Humo Fase 02: init con admin → servidor → CLI crea usuario con el servidor en marcha → login HTTPS 75 ms → 8 logins concurrentes OK, pico RSS ≈ 95 MB → apagado limpio; 0 errores en el log; la contraseña no aparece en logs ni BD.
@@ -52,6 +53,6 @@ Ver `docs/architecture/adr/`. Resumen: Go 1.26 + SQLite Go puro; archivos en dis
 ## Próximos pasos (Fase 03)
 1. ~~.NET~~ ✅ .NET 10 LTS; app WPF base hecha. Ampliar: crear usuarios / autorizar carpetas desde la app.
 2. ~~Panel web~~ ✅ (incluye QR del secreto TOTP, verificado decodificándolo con jsQR).
-3. Endpoint de primer arranque para el asistente gráfico (sólo si no hay usuarios y sólo desde loopback) o asistente WPF que invoque la CLI.
+3. ~~Asistente de primer arranque~~ ✅ `KbCloudAdmin.exe --setup` (elevado) que usa la CLI probada; sin endpoint nuevo en la API.
 4. WebSocket de eventos (estado de áreas, métricas).
 5. Métricas pendientes: red, E/S de disco (Windows PDH), SMART si accesible.

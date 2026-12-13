@@ -242,5 +242,74 @@
       "selectOtherUser": "Seleccioná un usuario que no seas vos.",
       "selectOtherSession": "Seleccioná un dispositivo distinto del actual."
     }
+  },
+  "setup": {
+    "title": "Instalación de KB-CLOUD VALHALLA Server",
+    "steps": {
+      "0": "Bienvenida",
+      "1": "Diagnóstico del equipo",
+      "2": "Servidor y administrador",
+      "3": "Almacenamiento y red",
+      "4": "Instalación"
+    },
+    "welcome": "Este asistente instala el servidor como servicio de Windows. No borra ni formatea discos, no modifica FileBrowser ni otros programas, y no abre nada a Internet.",
+    "serverExe": "Programa del servidor (kbcloud-server.exe)",
+    "browse": "Examinar…",
+    "dataDir": "Carpeta de datos del servidor",
+    "dataDirHint": "Guarda configuración, base de datos, certificados y registros (no tus archivos). Si ya existe una instalación ahí, se conserva.",
+    "exeMissing": "No se encontró kbcloud-server.exe en esa ubicación.",
+    "port": "Puerto HTTPS",
+    "recheck": "Volver a comprobar",
+    "invalidPort": "El puerto debe ser un número entre 1 y 65535.",
+    "check": "Comprobación",
+    "detail": "Detalle",
+    "diagOk": "Nada impide la instalación.",
+    "diagFail": "Hay comprobaciones con error: corregilas (por ejemplo, elegí otro puerto) y volvé a comprobar.",
+    "checks": {
+      "platform.arch": "Plataforma",
+      "host.memory": "Memoria del equipo",
+      "host.clock": "Reloj del sistema",
+      "datadir.writable": "Carpeta de datos con permiso de escritura",
+      "datadir.space": "Espacio libre para los datos del servidor",
+      "datadir.initialized": "Instalación existente",
+      "network.port": "Puerto disponible",
+      "network.lan": "Red local",
+      "os.version": "Versión de Windows",
+      "os.support": "Soporte de Windows",
+      "os.services": "Servicios de Windows",
+      "os.firewall": "Firewall de Windows",
+      "os.bfe": "Motor de filtrado base",
+      "os.dns": "Cliente DNS",
+      "os.updates": "Windows Update"
+    },
+    "existing": "Ya hay un servidor configurado en la carpeta de datos: se conserva tal cual (usuarios, certificados y almacenamientos). Sólo se instalará o iniciará el servicio.",
+    "serverName": "Nombre del servidor",
+    "profile": "Perfil de rendimiento",
+    "profiles": {
+      "eco": "Económico (equipos modestos, recomendado para 4 GB de RAM)",
+      "balanced": "Equilibrado",
+      "performance": "Rendimiento"
+    },
+    "adminUser": "Usuario administrador",
+    "required": "Completá los campos obligatorios.",
+    "storageIntro": "Opcional: autorizá una carpeta existente donde se guardarán archivos. Para probar, conviene una carpeta nueva y vacía. Podés agregar más después.",
+    "firewall": "Permitir el acceso desde otros equipos de mi red local",
+    "firewallHint": "Crea una regla de entrada sólo para el perfil Privado y la subred local. No abre puertos a Internet ni modifica el router.",
+    "next": "Siguiente",
+    "back": "Atrás",
+    "install": "Instalar",
+    "run": {
+      "init": "Configuración inicial y cuenta de administrador",
+      "keep": "Instalación existente conservada",
+      "service": "Servicio de Windows instalado",
+      "serviceExists": "El servicio ya estaba instalado",
+      "storage": "Almacenamiento autorizado",
+      "firewall": "Regla de firewall para la red local",
+      "start": "Servicio iniciado"
+    },
+    "failed": "La instalación no terminó. Revisá el detalle de arriba; podés volver atrás, corregir y reintentar.",
+    "done": "¡Listo! El servidor está funcionando.",
+    "openAdmin": "Abrir la app de administración",
+    "openAdminHint": "Cerrá este asistente y abrí «KbCloudAdmin.exe» normalmente (sin «Ejecutar como administrador»)."
   }
 }
