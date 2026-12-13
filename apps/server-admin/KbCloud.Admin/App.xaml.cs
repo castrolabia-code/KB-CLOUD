@@ -25,15 +25,7 @@ public partial class App : Application
         {
             if (!IsElevated())
             {
-                // The wizard installs a service and ACLs: ask Windows (UAC) for elevation.
-                try
-                {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, "--setup") { UseShellExecute = true, Verb = "runas" });
-                }
-                catch (System.ComponentModel.Win32Exception)
-                {
-                    // The user declined the UAC prompt.
-                }
+                LaunchSetupElevated();
                 Shutdown(0);
                 return;
             }
@@ -90,6 +82,19 @@ public partial class App : Application
         {
             System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "kbcloud-admin-selftest.log"), ex.ToString());
             Shutdown(1);
+        }
+    }
+
+    /// <summary>The wizard installs a service and ACLs: relaunch with --setup through UAC.</summary>
+    public static void LaunchSetupElevated()
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, "--setup") { UseShellExecute = true, Verb = "runas" });
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // The user declined the UAC prompt.
         }
     }
 

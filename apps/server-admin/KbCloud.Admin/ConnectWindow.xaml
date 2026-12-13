@@ -14,6 +14,7 @@
       <TextBox x:Name="Address" Text="https://127.0.0.1:8443" />
       <TextBlock Text="{Binding [admin.connect.addressHint], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" Margin="0,0,0,12" />
       <Button x:Name="ProbeButton" Content="{Binding [admin.connect.connect], Source={x:Static local:Loc.Instance}}" Style="{StaticResource PrimaryButton}" Click="Probe_Click" IsDefault="True" HorizontalAlignment="Left" />
+      <Button Content="{Binding [admin.connect.installServer], Source={x:Static local:Loc.Instance}}" Click="Setup_Click" HorizontalAlignment="Left" Margin="0,12,0,0" />
     </StackPanel>
 
     <!-- Step 2: verify the fingerprint (trust on first use, ADR-0004) -->

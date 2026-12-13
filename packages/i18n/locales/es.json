@@ -232,7 +232,8 @@
       "trust": "Coincide, confiar",
       "keyChanged": "¡Atención! La clave de este servidor cambió desde la última conexión. Si no reinstalaste el servidor, no continúes. Si lo reinstalaste, compará la nueva huella.",
       "remember": "Mantener la sesión iniciada en este equipo (protegida con tu cuenta de Windows)",
-      "otherServer": "Otro servidor"
+      "otherServer": "Otro servidor",
+      "installServer": "Instalar el servidor en esta PC…"
     },
     "main": {
       "openWeb": "Abrir panel web",

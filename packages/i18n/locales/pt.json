@@ -232,7 +232,8 @@
       "trust": "Coincide, confiar",
       "keyChanged": "Atenção! A chave deste servidor mudou desde a última conexão. Se você não reinstalou o servidor, não continue. Se reinstalou, compare a nova impressão digital.",
       "remember": "Manter a sessão iniciada neste computador (protegida pela sua conta do Windows)",
-      "otherServer": "Outro servidor"
+      "otherServer": "Outro servidor",
+      "installServer": "Instalar o servidor neste PC…"
     },
     "main": {
       "openWeb": "Abrir painel web",

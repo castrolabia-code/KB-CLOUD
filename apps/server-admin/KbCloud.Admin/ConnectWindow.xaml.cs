@@ -83,6 +83,8 @@ public partial class ConnectWindow : Window
         }
     }
 
+    private void Setup_Click(object sender, RoutedEventArgs e) => App.LaunchSetupElevated();
+
     private void Trust_Click(object sender, RoutedEventArgs e) => GoToLogin();
 
     private void GoToLogin()

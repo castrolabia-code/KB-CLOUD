@@ -232,7 +232,8 @@
       "trust": "It matches, trust it",
       "keyChanged": "Warning! This server's key changed since the last connection. If you did not reinstall the server, do not continue. If you did, compare the new fingerprint.",
       "remember": "Keep me signed in on this computer (protected by your Windows account)",
-      "otherServer": "Other server"
+      "otherServer": "Other server",
+      "installServer": "Install the server on this PC…"
     },
     "main": {
       "openWeb": "Open web panel",
