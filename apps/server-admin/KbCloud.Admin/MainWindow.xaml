@@ -78,6 +78,14 @@
               </Border>
               <Border Style="{StaticResource Card}" Width="230">
                 <StackPanel>
+                  <TextBlock Text="{Binding [web.dashboard.network], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
+                  <TextBlock x:Name="NetRxText" Style="{StaticResource Stat}" />
+                  <TextBlock x:Name="NetTxText" Style="{StaticResource Muted}" />
+                  <TextBlock x:Name="NetAdaptersText" Style="{StaticResource Muted}" />
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Card}" Width="230">
+                <StackPanel>
                   <TextBlock Text="{Binding [web.dashboard.sensors], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Muted}" />
                   <TextBlock Text="{Binding [web.dashboard.sensorsUnavailable], Source={x:Static local:Loc.Instance}}" Margin="0,6,0,0" />
                 </StackPanel>

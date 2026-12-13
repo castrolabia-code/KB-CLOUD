@@ -17,3 +17,5 @@ func readDisk(string) (*Disk, error)     { return nil, errUnsupported }
 func volumeID(string) string             { return "" }
 func residentBytes() (uint64, error)     { return 0, errUnsupported }
 func hostUptime() (time.Duration, error) { return 0, errUnsupported }
+
+func netCounters() (uint64, uint64, int, error) { return 0, 0, 0, errUnsupported }

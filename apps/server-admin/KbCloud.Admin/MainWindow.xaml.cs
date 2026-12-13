@@ -101,6 +101,18 @@ public partial class MainWindow : Window
             DiskTotal.Text = m.DataDirDisk is { } d2 ? Loc.T("web.dashboard.freeOf", ("total", Format.Bytes(d2.TotalBytes))) : "";
             UptimeText.Text = Format.Duration(m.ServerUptimeS);
             HostUptimeText.Text = Loc.T("web.dashboard.hostUptime", ("value", Format.Duration(m.HostUptimeS)));
+            if (m.Network is { } net)
+            {
+                NetRxText.Text = Loc.T("web.dashboard.networkRx", ("value", Format.Bytes((long)net.RxBytesPerSec)));
+                NetTxText.Text = Loc.T("web.dashboard.networkTx", ("value", Format.Bytes((long)net.TxBytesPerSec)));
+                NetAdaptersText.Text = Loc.T("web.dashboard.networkAdapters", ("count", net.Adapters.ToString(CultureInfo.CurrentCulture)));
+            }
+            else
+            {
+                NetRxText.Text = na;
+                NetTxText.Text = "";
+                NetAdaptersText.Text = "";
+            }
         });
     }
 

@@ -50,8 +50,19 @@ public class ServerCliTests
 
             var storage = Directory.CreateTempSubdirectory("kbcloud-area-").FullName;
             var add = await cli.StorageAddAsync(dir, "Nube", storage, "folder", ct);
-            Assert.True(add.Ok, add.Error);
-            Assert.True(File.Exists(Path.Combine(storage, ".kbcloud-area.json")));
+            if (OperatingSystem.IsWindows())
+            {
+                // Without the service installed, NT SERVICE\KBCloudServer does not exist yet: the grant must
+                // fail with guidance (the wizard installs the service before adding storage).
+                Assert.False(add.Ok);
+                Assert.Contains("service install", add.Error, StringComparison.Ordinal);
+                Assert.False(File.Exists(Path.Combine(storage, ".kbcloud-area.json")), "nothing is written when the grant fails");
+            }
+            else
+            {
+                Assert.True(add.Ok, add.Error);
+                Assert.True(File.Exists(Path.Combine(storage, ".kbcloud-area.json")));
+            }
             Directory.Delete(storage, recursive: true);
         }
         finally

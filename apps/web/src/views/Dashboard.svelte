@@ -79,6 +79,14 @@
         <p class="muted">{t("web.dashboard.hostUptime", { value: duration(m.hostUptimeS) ?? na() })}</p>
       </div>
       <div class="card">
+        <h3>{t("web.dashboard.network")}</h3>
+        {#if m.network}
+          <div class="stat">{t("web.dashboard.networkRx", { value: bytes(m.network.rxBytesPerSec) ?? "" })}</div>
+          <p class="muted">{t("web.dashboard.networkTx", { value: bytes(m.network.txBytesPerSec) ?? "" })}</p>
+          <p class="muted">{t("web.dashboard.networkAdapters", { count: m.network.adapters })}</p>
+        {:else}<div class="stat">{na()}</div>{/if}
+      </div>
+      <div class="card">
         <h3>{t("web.dashboard.sensors")}</h3>
         <p class="muted">{t("web.dashboard.sensorsUnavailable")}</p>
       </div>

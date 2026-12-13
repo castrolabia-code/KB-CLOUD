@@ -22,6 +22,7 @@ export interface SystemMetrics {
   memory: { totalBytes: number; availableBytes: number; usedBytes: number } | null;
   process: { pid: number; residentBytes: number | null; goHeapBytes: number; goSysBytes: number; goroutines: number };
   dataDirDisk: Disk | null; serverUptimeS: number; hostUptimeS: number | null;
+  network: { rxBytesPerSec: number; txBytesPerSec: number; adapters: number } | null;
 }
 export interface ServerInfo {
   serverId: string; serverName: string; product: string; version: string; apiVersion: string;

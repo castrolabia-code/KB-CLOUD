@@ -720,6 +720,13 @@ components:
         goHeapBytes: { type: integer, format: int64 }
         goSysBytes: { type: integer, format: int64 }
         goroutines: { type: integer }
+    NetworkMetrics:
+      type: object
+      required: [rxBytesPerSec, txBytesPerSec, adapters]
+      properties:
+        rxBytesPerSec: { type: number, minimum: 0 }
+        txBytesPerSec: { type: number, minimum: 0 }
+        adapters: { type: integer, minimum: 1, description: "Physical adapters that are up (loopback, virtual and filter interfaces excluded)" }
     SystemMetrics:
       type: object
       required: [collectedAt, cpuPercent, memory, process, dataDirDisk, serverUptimeS, hostUptimeS, temperatureC, diskSmart, network]
@@ -735,7 +742,9 @@ components:
         hostUptimeS: { type: [integer, "null"] }
         temperatureC: { type: "null", description: Not implemented; reported as unavailable }
         diskSmart: { type: "null", description: Not implemented; reported as unavailable }
-        network: { type: "null", description: Not implemented; reported as unavailable }
+        network:
+          description: Throughput of physical adapters that are up, averaged over the last sampling interval (5 s). Null on the first sample, when no physical adapter is up, or right after the set of adapters changed.
+          oneOf: [{ $ref: "#/components/schemas/NetworkMetrics" }, { type: "null" }]
     StorageKind:
       type: string
       enum: [internal_ssd, internal_hdd, external_ssd, external_hdd, usb, folder, unknown]

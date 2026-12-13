@@ -118,6 +118,10 @@
       "freeOf": "libres de {total}",
       "uptime": "Servicio activo hace",
       "hostUptime": "Equipo encendido hace {value}",
+      "network": "Red (adaptadores físicos)",
+      "networkRx": "Recibe {value}/s",
+      "networkTx": "Envía {value}/s",
+      "networkAdapters": "Adaptadores activos: {count}",
       "sensors": "Temperatura y salud de discos",
       "sensorsUnavailable": "No disponible en esta versión. No se muestran valores estimados.",
       "manage": "Administrar"

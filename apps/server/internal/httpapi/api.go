@@ -33,20 +33,30 @@ type API struct {
 	Metrics *MetricsCache
 }
 
-// MetricsCache holds the latest CPU sample, refreshed by a background loop so
-// that requests never block on sampling.
+// MetricsCache holds the latest CPU and network samples, refreshed by a
+// background loop so that requests never block on sampling.
 type MetricsCache struct {
 	mu  sync.RWMutex
 	cpu *float64
+	net *system.Network
 	s   system.CPUSampler
+	ns  system.NetSampler
 }
 
-// Refresh takes a new CPU sample.
+// Refresh takes new CPU and network samples. Only the background loop calls
+// it, so the samplers themselves need no lock.
 func (m *MetricsCache) Refresh() {
-	v := m.s.Sample()
+	v, n := m.s.Sample(), m.ns.Sample()
 	m.mu.Lock()
-	m.cpu = v
+	m.cpu, m.net = v, n
 	m.mu.Unlock()
+}
+
+// Network returns the latest throughput sample (nil when unavailable).
+func (m *MetricsCache) Network() *system.Network {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.net
 }
 
 // CPU returns the latest sample (nil when unavailable).
@@ -159,11 +169,11 @@ func (a *API) metrics(w http.ResponseWriter, r *http.Request) {
 		"cpuPercent":    a.Metrics.CPU(),
 		"process":       system.ReadProcess(),
 		"serverUptimeS": int64(time.Since(a.Started).Seconds()),
-		// Not available in Phase 01; reported explicitly as unavailable
-		// rather than invented (spec §6.4).
+		"network":       a.Metrics.Network(),
+		// Not implemented; reported explicitly as unavailable rather than
+		// invented (spec §6.4).
 		"temperatureC": nil,
 		"diskSmart":    nil,
-		"network":      nil,
 	}
 	if m, err := system.ReadMemory(); err == nil {
 		out["memory"] = m

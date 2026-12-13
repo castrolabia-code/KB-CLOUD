@@ -13,11 +13,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - App de administración de escritorio WPF (.NET 10, `apps/server-admin`): conexión con verificación de huella, login con 2FA, sesión recordada con DPAPI, panel de métricas, almacenamiento, usuarios, dispositivos, actividad; `--self-test` para el CI de Windows.
 - Biblioteca `packages/dotnet/KbCloud.Client` (pinning SPKI, refresh rotativo, i18n compartido) con pruebas de integración contra el servidor Go real (ADR-0012).
 - Asistente de primer arranque `KbCloudAdmin.exe --setup` (pide elevación UAC): diagnóstico, administrador, servicio, carpeta opcional, firewall sólo con consentimiento, arranque y huella. Usa la CLI de `kbcloud-server` (`ServerCli`); la contraseña viaja sólo por stdin; conserva instalaciones existentes.
+- Métrica de red (`network`: B/s recibidos/enviados de adaptadores físicos activos) en la API, el panel web y la app WPF. `null` en la primera muestra o si cambian los adaptadores (sin picos falsos).
 - QR para activar la verificación en dos pasos (SVG propio con `uqr`, compatible con la CSP; verificado con un decodificador independiente).
 - `check-contracts.mjs` verifica que cada clave i18n usada por el panel exista; 110 claves nuevas es/en/pt.
 - CI: job del panel (svelte-check, build, árbol limpio, npm audit); binarios de release con el panel embebido.
 
 ### Fixed
+- `service start`/`service stop` ya no fallan si el servicio ya está en ese estado (el asistente puede reejecutarse).
+- Asistente: instala el servicio desde `%ProgramFiles%\KB-CLOUD` (la cuenta LocalService no puede leer `Descargas`).
 - Windows: `storage add` antes de `service install` fallaba al dar permisos a `NT SERVICE\KBCloudServer` (la cuenta aún no existe). Guía, mensajes y script de prueba usan el orden correcto.
 
 ### Added — Fase 00 (repositorio y arquitectura)

@@ -118,6 +118,10 @@
       "freeOf": "livres de {total}",
       "uptime": "Serviço ativo há",
       "hostUptime": "Computador ligado há {value}",
+      "network": "Rede (adaptadores físicos)",
+      "networkRx": "Recebendo {value}/s",
+      "networkTx": "Enviando {value}/s",
+      "networkAdapters": "Adaptadores ativos: {count}",
       "sensors": "Temperatura e saúde dos discos",
       "sensorsUnavailable": "Não disponível nesta versão. Nenhum valor estimado é exibido.",
       "manage": "Gerenciar"

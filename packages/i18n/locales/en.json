@@ -118,6 +118,10 @@
       "freeOf": "free of {total}",
       "uptime": "Service running for",
       "hostUptime": "Computer on for {value}",
+      "network": "Network (physical adapters)",
+      "networkRx": "Receiving {value}/s",
+      "networkTx": "Sending {value}/s",
+      "networkAdapters": "Active adapters: {count}",
       "sensors": "Temperature and disk health",
       "sensorsUnavailable": "Not available in this version. No estimated values are shown.",
       "manage": "Manage"
