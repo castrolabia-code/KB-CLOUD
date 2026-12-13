@@ -4,7 +4,7 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using KbCloud.Client;
 
-namespace KbCloud.Admin;
+namespace KbCloud.Wpf;
 
 /// <summary>One upload or download in the queue.</summary>
 public sealed class TransferItem : INotifyPropertyChanged

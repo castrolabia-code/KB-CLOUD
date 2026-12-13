@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using KbCloud.Client;
+using KbCloud.Wpf;
 using Microsoft.Win32;
 
 namespace KbCloud.Admin;

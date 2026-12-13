@@ -1,0 +1,204 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:KbCloud.Wpf">
+  <!-- Shared by the admin app and the Windows client: merge it into Application.Resources. -->
+    <!-- Colours from packages/design-system/tokens.json (dark theme), sampled from the official logo. -->
+    <SolidColorBrush x:Key="Bg" Color="#131418" />
+    <SolidColorBrush x:Key="Surface" Color="#1A1D23" />
+    <SolidColorBrush x:Key="SurfaceRaised" Color="#22262E" />
+    <SolidColorBrush x:Key="Border" Color="#2E343E" />
+    <SolidColorBrush x:Key="BorderStrong" Color="#3D4552" />
+    <SolidColorBrush x:Key="Primary" Color="#B49A78" />
+    <SolidColorBrush x:Key="PrimaryHover" Color="#CEBAA0" />
+    <SolidColorBrush x:Key="OnPrimary" Color="#131418" />
+    <SolidColorBrush x:Key="Steel" Color="#8C9CAC" />
+    <SolidColorBrush x:Key="SteelDeep" Color="#2C3745" />
+    <SolidColorBrush x:Key="Text" Color="#E6E9EE" />
+    <SolidColorBrush x:Key="TextMuted" Color="#9AA3AF" />
+    <SolidColorBrush x:Key="Success" Color="#7FB894" />
+    <SolidColorBrush x:Key="Danger" Color="#D9776B" />
+
+    <!-- The logo's own graphite, so the raster logo blends into the window. -->
+    <LinearGradientBrush x:Key="BrandGradient" StartPoint="0,0" EndPoint="0,1">
+      <GradientStop Color="#333841" Offset="0" />
+      <GradientStop Color="#131318" Offset="1" />
+    </LinearGradientBrush>
+    <RadialGradientBrush x:Key="BrandRadial" Center="0.5,0.35" GradientOrigin="0.5,0.35" RadiusX="0.8" RadiusY="0.75">
+      <GradientStop Color="#333841" Offset="0" />
+      <GradientStop Color="#131318" Offset="1" />
+    </RadialGradientBrush>
+    <!-- Fades the square logo's edges into the background. -->
+    <RadialGradientBrush x:Key="LogoFade">
+      <GradientStop Color="#FF000000" Offset="0.72" />
+      <GradientStop Color="#00000000" Offset="1" />
+    </RadialGradientBrush>
+    <!-- Decoded once at 1000 px (not 2000) to keep memory low; crops below use these coordinates. -->
+    <BitmapImage x:Key="LogoImage" UriSource="pack://application:,,,/KbCloud.Wpf;component/Assets/logo.jpg" DecodePixelWidth="1000" />
+    <CroppedBitmap x:Key="LogoCloud" Source="{StaticResource LogoImage}" SourceRect="215,200,550,365" />
+
+    <local:KeyConverter x:Key="Key" />
+    <local:BytesConverter x:Key="Bytes" />
+    <local:DateConverter x:Key="Date" />
+    <BooleanToVisibilityConverter x:Key="Visible" />
+
+    <!-- Keyed: implicit Window styles do not apply to derived windows (ConnectWindow, …),
+         so each window sets Style="{StaticResource AppWindow}" explicitly. -->
+    <Style x:Key="AppWindow" TargetType="Window">
+      <Setter Property="Background" Value="{StaticResource Bg}" />
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+      <Setter Property="FontFamily" Value="Segoe UI Variable, Segoe UI" />
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+    <!-- No Foreground here: TextBlocks inherit it, so text generated inside system controls
+         (combo box popups, tab headers) never ends up light-on-light. -->
+    <Style TargetType="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="Muted" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="H1" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="22" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+      <Setter Property="Margin" Value="0,0,0,12" />
+    </Style>
+    <Style x:Key="Label" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style x:Key="Stat" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="28" />
+      <Setter Property="FontWeight" Value="Light" />
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+    </Style>
+    <Style x:Key="Card" TargetType="Border">
+      <Setter Property="Background" Value="{StaticResource Surface}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Border}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="18" />
+      <Setter Property="Margin" Value="0,0,12,12" />
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="{StaticResource Bg}" />
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+      <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}" />
+      <Setter Property="CaretBrush" Value="{StaticResource Text}" />
+      <Setter Property="Padding" Value="8,6" />
+      <Setter Property="Margin" Value="0,4,0,12" />
+    </Style>
+    <Style TargetType="PasswordBox">
+      <Setter Property="Background" Value="{StaticResource Bg}" />
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+      <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}" />
+      <Setter Property="CaretBrush" Value="{StaticResource Text}" />
+      <Setter Property="Padding" Value="8,6" />
+      <Setter Property="Margin" Value="0,4,0,12" />
+    </Style>
+    <Style TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+      <Setter Property="Margin" Value="0,0,0,12" />
+    </Style>
+    <Style TargetType="Button">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+      <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}" />
+      <Setter Property="Padding" Value="14,7" />
+      <Setter Property="Margin" Value="0,0,8,0" />
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="Cursor" Value="Hand" />
+      <!-- Own template: the system one paints a light-blue hover behind our light text. -->
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Steel}" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource PrimaryHover}" />
+                <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Bd" Property="Opacity" Value="0.85" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="{StaticResource Primary}" />
+      <Setter Property="Foreground" Value="{StaticResource OnPrimary}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="BorderBrush" Value="{StaticResource Primary}" />
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Background" Value="{StaticResource PrimaryHover}" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <!-- Tabs: dark header, selected tab in bold with a blue underline. -->
+    <Style TargetType="TabItem">
+      <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabItem">
+            <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,3"
+                    Padding="16,10" Margin="0,0,4,0" CornerRadius="6,6,0,0">
+              <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceRaised}" />
+                <Setter Property="Foreground" Value="{StaticResource Text}" />
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SteelDeep}" />
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Primary}" />
+                <Setter Property="Foreground" Value="{StaticResource Text}" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceRaised}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="DataGrid">
+      <Setter Property="Background" Value="{StaticResource Surface}" />
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+      <Setter Property="RowBackground" Value="{StaticResource Surface}" />
+      <Setter Property="AlternatingRowBackground" Value="{StaticResource SurfaceRaised}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Border}" />
+      <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource Border}" />
+      <Setter Property="GridLinesVisibility" Value="Horizontal" />
+      <Setter Property="HeadersVisibility" Value="Column" />
+      <Setter Property="AutoGenerateColumns" Value="False" />
+      <Setter Property="IsReadOnly" Value="True" />
+      <Setter Property="SelectionMode" Value="Single" />
+      <Setter Property="CanUserAddRows" Value="False" />
+    </Style>
+    <Style TargetType="DataGridColumnHeader">
+      <Setter Property="Background" Value="{StaticResource Bg}" />
+      <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+      <Setter Property="Padding" Value="8,6" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+  </ResourceDictionary>

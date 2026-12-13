@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using KbCloud.Client;
 
-namespace KbCloud.Admin;
+namespace KbCloud.Wpf;
 
 /// <summary>Bindable translations: XAML binds this indexer with the i18n key
 /// (Source = x:Static Loc.Instance) and code calls <see cref="T"/>.

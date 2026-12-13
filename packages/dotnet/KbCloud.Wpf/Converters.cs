@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Windows.Data;
 
-namespace KbCloud.Admin;
+namespace KbCloud.Wpf;
 
 public static class Format
 {

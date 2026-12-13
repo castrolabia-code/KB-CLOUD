@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace KbCloud.Admin;
+namespace KbCloud.Wpf;
 
 /// <summary>A trusted server. Contains no secrets: the refresh token is kept
 /// separately, encrypted with DPAPI (<see cref="DpapiTokenStore"/>).</summary>
@@ -18,8 +18,11 @@ public sealed class Settings
 
     public int DownloadLimitMBps { get; set; }
 
-    public static string Folder { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KB-CLOUD", "Admin");
+    /// <summary>Per-app folder name under %LOCALAPPDATA%\KB-CLOUD (set once at startup).</summary>
+    public static string AppName { get; set; } = "Admin";
+
+    public static string Folder => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KB-CLOUD", AppName);
 
     private static string FilePath => Path.Combine(Folder, "settings.json");
 

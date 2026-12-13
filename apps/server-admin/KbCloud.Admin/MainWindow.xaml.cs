@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Threading;
 using KbCloud.Client;
+using KbCloud.Wpf;
 
 namespace KbCloud.Admin;
 

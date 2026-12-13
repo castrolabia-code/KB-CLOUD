@@ -68,12 +68,12 @@ try {
   if (e.code !== "ENOENT") throw e;
 }
 
-// Same for the WPF admin app: XAML bindings {Binding [key], …} and Loc.T("key") / Log, Step, LogAndReturn("key") in C#.
-const adminSrc = join(root, "apps/server-admin");
+// Same for the WPF apps (admin, Windows client) and their shared library: XAML bindings {Binding [key], …} and Loc.T("key") / Log, Step, LogAndReturn("key") in C#.
+const wpfSrcs = ["apps/server-admin", "apps/windows", "packages/dotnet/KbCloud.Wpf"].map((d) => join(root, d));
 const walkAdmin = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? (["bin", "obj"].includes(e.name) ? [] : walkAdmin(join(d, e.name))) : /\.(xaml|cs)$/.test(e.name) ? [join(d, e.name)] : []);
 let adminKeys = 0;
-try {
+for (const adminSrc of wpfSrcs) try {
   for (const f of walkAdmin(adminSrc)) {
     const text = readFileSync(f, "utf8");
     for (const m of [...text.matchAll(/Binding \[([A-Za-z0-9_.]+)\]/g), ...text.matchAll(/\b(?:Loc\.T|Log|Step|LogAndReturn)\("([A-Za-z0-9_.]+)"\s*[,)]/g)]) {
@@ -92,4 +92,4 @@ if (problems.length) {
   console.error("Contract check FAILED:\n  - " + problems.join("\n  - "));
   process.exit(1);
 }
-console.log(`Contract check OK: ${goCodes.size} error codes, ${Object.keys(catalogs).length} catalogs × ${ref.size} keys, ${webKeys} web + ${adminKeys} admin key uses.`);
+console.log(`Contract check OK: ${goCodes.size} error codes, ${Object.keys(catalogs).length} catalogs × ${ref.size} keys, ${webKeys} web + ${adminKeys} WPF key uses.`);

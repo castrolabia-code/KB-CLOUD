@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 
-namespace KbCloud.Admin;
+namespace KbCloud.Wpf;
 
 /// <summary>Small modal question: a message, optional text input or check box,
 /// and buttons with real labels (MessageBox only offers Yes/No).</summary>

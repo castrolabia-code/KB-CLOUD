@@ -6,7 +6,7 @@ using System.Windows.Threading;
 using KbCloud.Client;
 using Microsoft.Win32;
 
-namespace KbCloud.Admin;
+namespace KbCloud.Wpf;
 
 public sealed record RootRow(FileRoot Root)
 {
@@ -60,8 +60,8 @@ public partial class ExplorerView : UserControl
         {
             box.ItemsSource = Limits.Select(n => n == 0 ? Loc.T("admin.files.noLimit") : Loc.T("admin.files.mbps", ("n", n))).ToList();
         }
-        UpLimit.SelectedIndex = Math.Max(0, Array.IndexOf(Limits, App.Settings.UploadLimitMBps));
-        DownLimit.SelectedIndex = Math.Max(0, Array.IndexOf(Limits, App.Settings.DownloadLimitMBps));
+        UpLimit.SelectedIndex = Math.Max(0, Array.IndexOf(Limits, KbHost.Settings.UploadLimitMBps));
+        DownLimit.SelectedIndex = Math.Max(0, Array.IndexOf(Limits, KbHost.Settings.DownloadLimitMBps));
         Refresh();
     }
 
@@ -424,14 +424,14 @@ public partial class ExplorerView : UserControl
         {
             return;
         }
-        App.Settings.UploadLimitMBps = Limits[UpLimit.SelectedIndex];
-        App.Settings.DownloadLimitMBps = Limits[DownLimit.SelectedIndex];
+        KbHost.Settings.UploadLimitMBps = Limits[UpLimit.SelectedIndex];
+        KbHost.Settings.DownloadLimitMBps = Limits[DownLimit.SelectedIndex];
         ApplyLimits();
         if (_client is not null)
         {
             try
             {
-                App.Settings.Save();
+                KbHost.Settings.Save();
             }
             catch (IOException)
             {
@@ -446,8 +446,8 @@ public partial class ExplorerView : UserControl
         {
             return;
         }
-        _client.UploadLimit.BytesPerSecond = App.Settings.UploadLimitMBps * 1_000_000L;
-        _client.DownloadLimit.BytesPerSecond = App.Settings.DownloadLimitMBps * 1_000_000L;
+        _client.UploadLimit.BytesPerSecond = KbHost.Settings.UploadLimitMBps * 1_000_000L;
+        _client.DownloadLimit.BytesPerSecond = KbHost.Settings.DownloadLimitMBps * 1_000_000L;
     }
 
     private void ClearFinished_Click(object sender, RoutedEventArgs e) => Queue.ClearFinished();
@@ -701,7 +701,7 @@ public partial class ExplorerView : UserControl
 
     /// <summary>Self-test only: fills the view with sample rows (no network) so the
     /// CI can render it.</summary>
-    internal void ShowSampleForSnapshot()
+    public void ShowSampleForSnapshot()
     {
         var now = DateTimeOffset.Now;
         var root = new FileRoot("00000000-0000-0000-0000-000000000001", "Nube Castro", "", "Nube Castro", "write", "available");

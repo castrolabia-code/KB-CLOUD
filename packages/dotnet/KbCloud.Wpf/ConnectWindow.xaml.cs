@@ -1,7 +1,7 @@
 using System.Windows;
 using KbCloud.Client;
 
-namespace KbCloud.Admin;
+namespace KbCloud.Wpf;
 
 public partial class ConnectWindow : Window
 {
@@ -12,6 +12,8 @@ public partial class ConnectWindow : Window
     public ConnectWindow()
     {
         InitializeComponent();
+        SetupButton.Visibility = KbHost.Setup is null ? Visibility.Collapsed : Visibility.Visible;
+        ApplyTitle();
         foreach (var (code, name) in LanguageNames)
         {
             LanguageBox.Items.Add(new KeyValuePair<string, string>(code, name));
@@ -19,12 +21,14 @@ public partial class ConnectWindow : Window
         LanguageBox.DisplayMemberPath = "Value";
         LanguageBox.SelectedIndex = Catalog.Languages.ToList().IndexOf(Loc.Instance.Language);
 
-        if (App.Settings.Servers.FirstOrDefault() is { } last)
+        if (KbHost.Settings.Servers.FirstOrDefault() is { } last)
         {
             Address.Text = last.BaseUri.TrimEnd('/');
             Username.Text = last.Username;
         }
     }
+
+    private void ApplyTitle() => Title = AppTitle.Text = Loc.T(KbHost.TitleKey);
 
     private void ShowError(string? text)
     {
@@ -57,7 +61,7 @@ public partial class ConnectWindow : Window
         try
         {
             _probe = await KbCloudClient.ProbeAsync(uri);
-            _known = App.Settings.Servers.FirstOrDefault(s => s.ServerId == _probe.Info.ServerId);
+            _known = KbHost.Settings.Servers.FirstOrDefault(s => s.ServerId == _probe.Info.ServerId);
             if (_known is not null && !Fingerprint.Matches(_known.SpkiSha256, _probe.ObservedSpkiSha256))
             {
                 // Same server id, different key: possible impersonation. Never continue silently.
@@ -83,7 +87,7 @@ public partial class ConnectWindow : Window
         }
     }
 
-    private void Setup_Click(object sender, RoutedEventArgs e) => App.LaunchSetupElevated();
+    private void Setup_Click(object sender, RoutedEventArgs e) => KbHost.Setup?.Invoke();
 
     private void Trust_Click(object sender, RoutedEventArgs e) => GoToLogin();
 
@@ -110,17 +114,17 @@ public partial class ConnectWindow : Window
         ShowError(null);
         LoginButton.IsEnabled = false;
         var endpoint = new ServerEndpoint(_probe.BaseUri, _probe.ObservedSpkiSha256, _probe.Info.ServerId);
-        var client = new KbCloudClient(endpoint, App.Tokens);
+        var client = new KbCloudClient(endpoint, KbHost.Tokens);
         try
         {
             var code = CodePanel.Visibility == Visibility.Visible ? Code.Text : null;
-            var device = $"{Environment.MachineName} · KB-CLOUD Admin";
+            var device = $"{Environment.MachineName} · {KbHost.DeviceLabel}";
             var user = await client.LoginAsync(Username.Text.Trim(), Password.Password, device[..Math.Min(64, device.Length)],
                 totpCode: UseRecovery.IsChecked == true ? null : code,
                 recoveryCode: UseRecovery.IsChecked == true ? code : null,
                 remember: Remember.IsChecked == true);
             Password.Clear();
-            if (!user.IsAdmin)
+            if (KbHost.RequireAdmin && !user.IsAdmin)
             {
                 await client.LogoutAsync();
                 client.Dispose();
@@ -128,8 +132,8 @@ public partial class ConnectWindow : Window
                 return;
             }
             var profile = new ServerProfile(_probe.Info.ServerId, _probe.Info.ServerName, _probe.BaseUri.ToString(), _probe.ObservedSpkiSha256, user.Username);
-            App.Settings.Remember(profile);
-            App.ShowMain(client, profile);
+            KbHost.Settings.Remember(profile);
+            KbHost.Connected?.Invoke(client, profile);
             Close();
         }
         catch (ApiException ex) when (ex.Code == "auth.totp_required")
@@ -154,8 +158,9 @@ public partial class ConnectWindow : Window
         if (LanguageBox.SelectedItem is KeyValuePair<string, string> kv && kv.Key != Loc.Instance.Language)
         {
             Loc.Instance.Language = kv.Key;
-            App.Settings.Language = kv.Key;
-            App.Settings.Save();
+            ApplyTitle();
+            KbHost.Settings.Language = kv.Key;
+            KbHost.Settings.Save();
         }
     }
 }

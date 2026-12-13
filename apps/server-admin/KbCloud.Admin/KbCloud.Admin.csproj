@@ -13,8 +13,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\packages\dotnet\KbCloud.Client\KbCloud.Client.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <Resource Include="..\..\..\packages\design-system\assets\brand\kb-cloud-valhalla-logo.jpg" Link="Assets\logo.jpg" />
+    <ProjectReference Include="..\..\..\packages\dotnet\KbCloud.Wpf\KbCloud.Wpf.csproj" />
   </ItemGroup>
 </Project>

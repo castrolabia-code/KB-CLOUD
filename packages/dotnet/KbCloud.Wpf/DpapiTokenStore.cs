@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using KbCloud.Client;
 
-namespace KbCloud.Admin;
+namespace KbCloud.Wpf;
 
 /// <summary>Refresh tokens encrypted with DPAPI for the current Windows user
 /// (ADR-0010): another account on the PC, or a copied file, cannot use them.</summary>

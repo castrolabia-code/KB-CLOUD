@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WPF pieces shared by the admin app (apps/server-admin) and the Windows
+       client (apps/windows): theme, translations, secure connection window,
+       explorer and transfer queue. Compiles on Linux CI; runs only on Windows. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>KbCloud.Wpf</RootNamespace>
+    <NoWarn>$(NoWarn);CA1515;CA2007</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\KbCloud.Client\KbCloud.Client.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="..\..\design-system\assets\brand\kb-cloud-valhalla-logo.jpg" Link="Assets\logo.jpg" />
+  </ItemGroup>
+</Project>

@@ -2,6 +2,7 @@
   <Folder Name="/packages/">
     <Project Path="packages/dotnet/KbCloud.Client/KbCloud.Client.csproj" />
     <Project Path="packages/dotnet/KbCloud.Client.Tests/KbCloud.Client.Tests.csproj" />
+    <Project Path="packages/dotnet/KbCloud.Wpf/KbCloud.Wpf.csproj" />
   </Folder>
   <Folder Name="/apps/">
     <Project Path="apps/server-admin/KbCloud.Admin/KbCloud.Admin.csproj" />
