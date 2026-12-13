@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/auth"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/config"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/db"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/identity"
@@ -15,9 +16,11 @@ import (
 // ErrAlreadyInitialized is returned by Initialize when config.json exists.
 var ErrAlreadyInitialized = errors.New("data directory is already initialized")
 
-// Initialize prepares a fresh data directory: configuration, database schema
-// and server identity. It never overwrites an existing installation.
-func Initialize(ctx context.Context, dataDir string, cfg config.Config) (*identity.Identity, error) {
+// Initialize prepares a fresh data directory: configuration, database schema,
+// server identity and, when admin is non-nil, the initial administrator. It
+// never overwrites an existing installation and never creates default
+// accounts or passwords.
+func Initialize(ctx context.Context, dataDir string, cfg config.Config, admin *auth.NewUser) (*identity.Identity, error) {
 	if _, err := os.Stat(config.Path(dataDir)); err == nil {
 		return nil, ErrAlreadyInitialized
 	}
@@ -40,6 +43,20 @@ func Initialize(ctx context.Context, dataDir string, cfg config.Config) (*identi
 	}
 	if _, err := database.ExecContext(ctx, `INSERT INTO server_meta(key,value) VALUES ('server_id',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, id.ServerID); err != nil {
 		return nil, err
+	}
+	if admin != nil {
+		secret, err := auth.LoadOrCreateSecret(dataDir)
+		if err != nil {
+			return nil, err
+		}
+		svc, err := auth.NewService(database.DB, secret, "KB-CLOUD "+cfg.ServerName)
+		if err != nil {
+			return nil, err
+		}
+		admin.Role = auth.RoleAdmin
+		if _, err := svc.CreateUser(ctx, "setup", *admin); err != nil {
+			return nil, fmt.Errorf("create administrator: %w", err)
+		}
 	}
 	// Config is written last: its presence marks a completed initialization.
 	if err := config.Save(dataDir, &cfg); err != nil {

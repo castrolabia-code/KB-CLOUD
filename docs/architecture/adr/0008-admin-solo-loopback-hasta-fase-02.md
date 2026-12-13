@@ -1,6 +1,6 @@
 # ADR-0008 — API administrativa sólo por loopback hasta la Fase 02
 
-**Estado:** aceptado, temporal · **Fecha:** 2026-12-13
+**Estado:** reemplazado por ADR-0010 (Fase 02) · **Fecha:** 2026-12-13
 
 Hasta que exista autenticación, `/api/v1/admin/*` sólo responde a conexiones
 cuyo par TCP sea loopback (`local_only` en otro caso). `X-Forwarded-For` se

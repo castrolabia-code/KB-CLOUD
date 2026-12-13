@@ -38,7 +38,19 @@
     "storage.forbidden_path": "Não é possível usar uma pasta protegida do sistema.",
     "storage.foreign_marker": "A pasta já pertence a outro armazenamento do KB-CLOUD.",
     "storage.marker_mismatch": "A pasta não corresponde ao armazenamento esperado. Outro disco foi conectado?",
-    "storage.not_directory": "A pasta não existe ou não é uma pasta."
+    "storage.not_directory": "A pasta não existe ou não é uma pasta.",
+    "unauthorized": "Sua sessão é inválida ou expirou. Entre novamente.",
+    "auth.invalid_credentials": "Usuário ou senha incorretos.",
+    "auth.throttled": "Muitas tentativas falhas. Aguarde alguns minutos e tente novamente.",
+    "auth.account_disabled": "Esta conta está desativada. Contate o administrador.",
+    "auth.totp_required": "Digite o código do seu aplicativo autenticador.",
+    "auth.totp_invalid": "O código de verificação ou de recuperação não é válido.",
+    "auth.totp_state": "A verificação em duas etapas não está no estado necessário para esta ação.",
+    "auth.password_too_short": "A senha deve ter pelo menos 10 caracteres.",
+    "auth.password_too_long": "A senha é longa demais.",
+    "auth.password_weak": "A senha é comum demais ou contém o nome de usuário.",
+    "user.exists": "Já existe um usuário com esse nome.",
+    "user.last_admin": "O último administrador ativo não pode ser removido, desativado ou rebaixado."
   },
   "storage": {
     "status": {
@@ -62,5 +74,20 @@
     "info": "Informação",
     "warn": "Aviso",
     "fail": "Erro"
+  },
+  "auth": {
+    "signIn": "Entrar",
+    "signOut": "Sair",
+    "username": "Usuário",
+    "password": "Senha",
+    "totpCode": "Código de verificação",
+    "recoveryCode": "Código de recuperação",
+    "devices": "Dispositivos conectados",
+    "thisDevice": "Este dispositivo"
+  },
+  "roles": {
+    "admin": "Administrador",
+    "standard": "Usuário padrão",
+    "guest": "Convidado"
   }
 }

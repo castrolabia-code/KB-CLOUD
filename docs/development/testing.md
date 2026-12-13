@@ -19,6 +19,10 @@ Cobertura actual de la matriz §22 de la especificación:
 | Recuperación de base de datos (backup con WAL) | ✅ |
 | Reinicio y persistencia | ✅ e2e |
 | Certificados incorrectos (huella errónea rechazada) | ✅ |
-| Acceso no autorizado (admin remoto → `local_only`) | ✅ parcial (Fase 02 completa) |
+| Creación de usuarios, autenticación, permisos de rol | ✅ unit + e2e HTTP |
+| TOTP (vectores RFC 6238, anti-replay, recuperación) | ✅ |
+| Revocación de dispositivos / reutilización de refresh | ✅ |
+| Acceso no autorizado (401/403) y acceso horizontal (sesiones) | ✅ |
+| Fuerza bruta (429 + Retry-After) | ✅ e2e |
 | Consumo de memoria | ⏳ medición preliminar Linux |
-| Resto (usuarios, TOTP, transferencias, sync, Android…) | ⚪ fases correspondientes |
+| Resto (transferencias, sync, Android…) | ⚪ fases correspondientes |

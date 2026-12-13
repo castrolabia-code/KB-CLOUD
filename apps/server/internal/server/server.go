@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/audit"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/auth"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/config"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/db"
@@ -109,6 +110,18 @@ func Run(ctx context.Context, opts Options) (err error) {
 	}
 	log.Info("server identity", "serverId", id.ServerID, "spkiSha256", id.Fingerprint, "certExpiry", id.Cert.NotAfter)
 
+	secret, err := auth.LoadOrCreateSecret(opts.DataDir)
+	if err != nil {
+		return fmt.Errorf("server secret: %w", err)
+	}
+	authSvc, err := auth.NewService(database.DB, secret, "KB-CLOUD "+cfg.ServerName)
+	if err != nil {
+		return err
+	}
+	if n, err := authSvc.CountUsers(ctx); err == nil && n == 0 {
+		log.Warn("no user accounts exist: create an administrator with 'kbcloud-server user add --role admin'")
+	}
+
 	var certPtr atomic.Pointer[tls.Certificate]
 	certPtr.Store(&id.TLS)
 
@@ -119,7 +132,7 @@ func Run(ctx context.Context, opts Options) (err error) {
 
 	metrics := &httpapi.MetricsCache{}
 	metrics.Refresh()
-	api := &httpapi.API{Cfg: cfg, DB: database, ID: id, Storage: sm, Log: log, Started: time.Now(), Metrics: metrics}
+	api := &httpapi.API{Cfg: cfg, DB: database, ID: id, Storage: sm, Auth: authSvc, Log: log, Started: time.Now(), Metrics: metrics}
 
 	ln := opts.Listener
 	if ln == nil {
@@ -148,7 +161,7 @@ func Run(ctx context.Context, opts Options) (err error) {
 
 	bgCtx, stopBG := context.WithCancel(context.Background())
 	var wg sync.WaitGroup
-	startBackground(bgCtx, &wg, log, database, sm, metrics, cfg, id, &certPtr)
+	startBackground(bgCtx, &wg, log, database, sm, authSvc, metrics, cfg, id, &certPtr)
 
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- srv.ServeTLS(ln, "", "") }()
@@ -176,7 +189,7 @@ func Run(ctx context.Context, opts Options) (err error) {
 	return err
 }
 
-func startBackground(ctx context.Context, wg *sync.WaitGroup, log *slog.Logger, database *db.DB, sm *storage.Manager,
+func startBackground(ctx context.Context, wg *sync.WaitGroup, log *slog.Logger, database *db.DB, sm *storage.Manager, authSvc *auth.Service,
 	metrics *httpapi.MetricsCache, cfg *config.Config, id *identity.Identity, certPtr *atomic.Pointer[tls.Certificate]) {
 	every := func(name string, d time.Duration, f func()) {
 		wg.Add(1)
@@ -205,6 +218,11 @@ func startBackground(ctx context.Context, wg *sync.WaitGroup, log *slog.Logger, 
 	every("storage-check", 30*time.Second, func() {
 		if _, err := sm.CheckAll(ctx); err != nil && ctx.Err() == nil {
 			log.Warn("storage check failed", "err", err)
+		}
+	})
+	every("auth-cleanup", 15*time.Minute, func() {
+		if err := authSvc.Cleanup(ctx); err != nil && ctx.Err() == nil {
+			log.Warn("auth cleanup failed", "err", err)
 		}
 	})
 	every("maintenance", 6*time.Hour, func() {

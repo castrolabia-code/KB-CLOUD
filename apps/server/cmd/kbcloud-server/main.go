@@ -4,6 +4,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
@@ -17,6 +18,7 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/auth"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/config"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/db"
@@ -25,6 +27,7 @@ import (
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/server"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/storage"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/winsvc"
+	"golang.org/x/term"
 )
 
 const usage = `KB-CLOUD VALHALLA Server — by Castro Labs
@@ -40,6 +43,7 @@ Commands:
   firewall add|remove --yes     Add/remove a Private-profile, local-subnet-only firewall rule
   identity show                 Show the server ID and certificate fingerprint
   storage list|add|relocate|remove|check        Manage storage areas
+  user list|add|passwd|disable|enable|remove|totp-reset   Manage user accounts
   db check|backup --out FILE    Verify or back up the metadata database
 
 Common flags:
@@ -91,6 +95,8 @@ func run(args []string) int {
 		err = cmdIdentity(rest)
 	case "storage":
 		err = cmdStorage(rest)
+	case "user":
+		err = cmdUser(rest)
 	case "db":
 		err = cmdDB(rest)
 	default:
@@ -167,6 +173,8 @@ func cmdInit(args []string) error {
 	listen := fs.String("listen", "", "IP address to bind (empty = all interfaces)")
 	lang := fs.String("lang", c.Language, "language: es, en, pt")
 	profile := fs.String("profile", string(c.Profile), "performance profile: eco, balanced, performance")
+	adminUser := fs.String("admin-user", "", "create the initial administrator with this username (password is prompted)")
+	pwStdin := fs.Bool("password-stdin", false, "read the administrator password from standard input")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -180,7 +188,17 @@ func cmdInit(args []string) error {
 	if err := c.Validate(); err != nil {
 		return err
 	}
-	id, err := server.Initialize(context.Background(), dir, c)
+	var admin *auth.NewUser
+	if *adminUser != "" {
+		pw, err := readNewPassword(*pwStdin, *adminUser)
+		if err != nil {
+			return err
+		}
+		admin = &auth.NewUser{Username: *adminUser, Password: pw}
+	} else {
+		fmt.Fprintln(os.Stderr, "note: no administrator created; use --admin-user or 'kbcloud-server user add --role admin' later")
+	}
+	id, err := server.Initialize(context.Background(), dir, c, admin)
 	if err != nil {
 		return err
 	}
@@ -434,6 +452,140 @@ func cmdDB(args []string) error {
 		fmt.Println("Consistent backup written and verified:", *out)
 	default:
 		return fmt.Errorf("unknown db action %q", args[0])
+	}
+	return nil
+}
+
+// readNewPassword reads a password without echo (twice, to confirm) from the
+// terminal, or one line from stdin with --password-stdin. Passwords are never
+// accepted as command-line arguments (they would leak to shell history and
+// process listings).
+func readNewPassword(fromStdin bool, username string) (string, error) {
+	var pw string
+	if fromStdin {
+		line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+		if err != nil && line == "" {
+			return "", fmt.Errorf("read password from stdin: %w", err)
+		}
+		pw = strings.TrimRight(line, "\r\n")
+	} else {
+		fd := int(os.Stdin.Fd())
+		if !term.IsTerminal(fd) {
+			return "", errors.New("no terminal available: use --password-stdin")
+		}
+		fmt.Fprintf(os.Stderr, "New password for %s (min %d characters): ", username, auth.MinPasswordLen)
+		a, err := term.ReadPassword(fd)
+		fmt.Fprintln(os.Stderr)
+		if err != nil {
+			return "", err
+		}
+		fmt.Fprint(os.Stderr, "Repeat password: ")
+		b, err := term.ReadPassword(fd)
+		fmt.Fprintln(os.Stderr)
+		if err != nil {
+			return "", err
+		}
+		if string(a) != string(b) {
+			return "", errors.New("passwords do not match")
+		}
+		pw = string(a)
+	}
+	if err := auth.CheckPasswordPolicy(pw, username); err != nil {
+		return "", fmt.Errorf("password rejected: %w", err)
+	}
+	return pw, nil
+}
+
+func cmdUser(args []string) error {
+	if len(args) == 0 {
+		return errors.New("usage: user list|add|passwd|disable|enable|remove|totp-reset [--username NAME] [--role admin|standard|guest] [--password-stdin]")
+	}
+	fs, dd := newFlags("user")
+	username := fs.String("username", "", "account username")
+	display := fs.String("display-name", "", "display name")
+	role := fs.String("role", auth.RoleStandard, "role: admin, standard, guest")
+	pwStdin := fs.Bool("password-stdin", false, "read the password from standard input")
+	if err := fs.Parse(args[1:]); err != nil {
+		return err
+	}
+	d, err := openDB(*dd)
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+	ctx := context.Background()
+	dir, err := absDir(*dd)
+	if err != nil {
+		return err
+	}
+	secret, err := auth.LoadOrCreateSecret(dir)
+	if err != nil {
+		return err
+	}
+	svc, err := auth.NewService(d.DB, secret, "KB-CLOUD")
+	if err != nil {
+		return err
+	}
+	const actor = "cli-admin"
+	if args[0] == "list" {
+		users, err := svc.ListUsers(ctx)
+		if err != nil {
+			return err
+		}
+		tw := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
+		fmt.Fprintln(tw, "USERNAME\tROLE\tSTATUS\t2FA\tFAILED\tID")
+		for _, u := range users {
+			fmt.Fprintf(tw, "%s\t%s\t%s\t%v\t%d\t%s\n", u.Username, u.Role, u.Status, u.TOTPEnabled, u.FailedLogins, u.ID)
+		}
+		return tw.Flush()
+	}
+	if *username == "" {
+		return errors.New("--username is required")
+	}
+	if args[0] == "add" {
+		pw, err := readNewPassword(*pwStdin, *username)
+		if err != nil {
+			return err
+		}
+		u, err := svc.CreateUser(ctx, actor, auth.NewUser{Username: *username, DisplayName: *display, Role: *role, Password: pw})
+		if err != nil {
+			return err
+		}
+		fmt.Printf("Created %s (%s, %s)\n", u.Username, u.Role, u.ID)
+		return nil
+	}
+	u, err := svc.GetUserByName(ctx, *username)
+	if err != nil {
+		return err
+	}
+	switch args[0] {
+	case "passwd":
+		pw, err := readNewPassword(*pwStdin, u.Username)
+		if err != nil {
+			return err
+		}
+		if err := svc.SetPassword(ctx, actor, u.ID, pw, ""); err != nil {
+			return err
+		}
+		fmt.Println("Password changed; all sessions of this user were signed out.")
+	case "disable", "enable":
+		st := map[string]string{"disable": "disabled", "enable": "active"}[args[0]]
+		if _, err := svc.UpdateUser(ctx, actor, u.ID, auth.UserPatch{Status: &st}); err != nil {
+			return err
+		}
+		fmt.Printf("%s is now %s\n", u.Username, st)
+	case "remove":
+		if err := svc.DeleteUser(ctx, actor, u.ID); err != nil {
+			return err
+		}
+		fmt.Println("Account removed. Files on disk were not touched.")
+	case "totp-reset":
+		if err := svc.DisableTOTP(ctx, actor, u.ID); err != nil {
+			return err
+		}
+		fmt.Println("Two-factor authentication disabled for", u.Username)
+	default:
+		return fmt.Errorf("unknown user action %q", args[0])
 	}
 	return nil
 }

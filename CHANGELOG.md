@@ -12,6 +12,20 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - ADR-0001 a ADR-0009, modelo de amenazas, guías de desarrollo, pruebas y rendimiento.
 - CI de GitHub Actions: Go (Linux + runner Windows real), contratos, govulncheck, gitleaks, SBOM.
 
+### Added — Fase 02 (usuarios y autenticación)
+- Cuentas con roles admin/estándar/invitado, cuotas, deshabilitación y protección del último administrador.
+- Argon2id (PHC), política de contraseñas, comandos `init --admin-user` y `user …` (contraseña sin eco o por stdin).
+- Login con sesiones por dispositivo, tokens de acceso de 15 min y refresh rotativo con detección de reutilización.
+- TOTP opcional con códigos de recuperación; secreto cifrado con AES-256-GCM.
+- Limitación de intentos por cuenta e IP sin enumeración de usuarios (429 + Retry-After).
+- Endpoints `/auth/*`, `/admin/users`, `/admin/sessions`, `/admin/activity`; `bearerAuth` en el OpenAPI.
+
+### Changed
+- `/api/v1/admin/*` ya no se limita a loopback: exige un token de administrador (ADR-0010 reemplaza a ADR-0008).
+
+### Fixed
+- Tests de permisos de archivos que fallaban en Windows real (detectado por el CI en `windows-latest`).
+
 ### Added — Fase 01 (motor base)
 - `kbcloud-server`: comandos `diagnose`, `init`, `run`, `service`, `firewall`, `identity`, `storage`, `db`.
 - Servicio Windows (LocalService + SID de servicio, inicio automático diferido, reinicio ante fallos).

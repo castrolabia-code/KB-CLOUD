@@ -38,7 +38,19 @@
     "storage.forbidden_path": "No se puede usar una carpeta protegida del sistema.",
     "storage.foreign_marker": "La carpeta ya pertenece a otro almacenamiento de KB-CLOUD.",
     "storage.marker_mismatch": "La carpeta no corresponde al almacenamiento esperado. ¿Se conectó otro disco?",
-    "storage.not_directory": "La carpeta no existe o no es una carpeta."
+    "storage.not_directory": "La carpeta no existe o no es una carpeta.",
+    "unauthorized": "Tu sesión no es válida o expiró. Iniciá sesión nuevamente.",
+    "auth.invalid_credentials": "Usuario o contraseña incorrectos.",
+    "auth.throttled": "Demasiados intentos fallidos. Esperá unos minutos y volvé a intentar.",
+    "auth.account_disabled": "Esta cuenta está deshabilitada. Contactá al administrador.",
+    "auth.totp_required": "Ingresá el código de tu aplicación de autenticación.",
+    "auth.totp_invalid": "El código de verificación o de recuperación no es válido.",
+    "auth.totp_state": "La verificación en dos pasos no está en el estado necesario para esta acción.",
+    "auth.password_too_short": "La contraseña debe tener al menos 10 caracteres.",
+    "auth.password_too_long": "La contraseña es demasiado larga.",
+    "auth.password_weak": "La contraseña es demasiado común o contiene el nombre de usuario.",
+    "user.exists": "Ya existe un usuario con ese nombre.",
+    "user.last_admin": "No se puede quitar, deshabilitar ni degradar al último administrador activo."
   },
   "storage": {
     "status": {
@@ -62,5 +74,20 @@
     "info": "Información",
     "warn": "Advertencia",
     "fail": "Error"
+  },
+  "auth": {
+    "signIn": "Iniciar sesión",
+    "signOut": "Cerrar sesión",
+    "username": "Usuario",
+    "password": "Contraseña",
+    "totpCode": "Código de verificación",
+    "recoveryCode": "Código de recuperación",
+    "devices": "Dispositivos conectados",
+    "thisDevice": "Este dispositivo"
+  },
+  "roles": {
+    "admin": "Administrador",
+    "standard": "Usuario estándar",
+    "guest": "Invitado"
   }
 }

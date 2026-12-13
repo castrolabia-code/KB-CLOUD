@@ -33,6 +33,19 @@ const (
 	StorageForeignMarker  Code = "storage.foreign_marker"
 	StorageMarkerMismatch Code = "storage.marker_mismatch"
 	StorageNotDirectory   Code = "storage.not_directory"
+
+	Unauthorized           Code = "unauthorized"
+	AuthInvalidCredentials Code = "auth.invalid_credentials"
+	AuthThrottled          Code = "auth.throttled"
+	AuthAccountDisabled    Code = "auth.account_disabled"
+	AuthTOTPRequired       Code = "auth.totp_required"
+	AuthTOTPInvalid        Code = "auth.totp_invalid"
+	AuthTOTPState          Code = "auth.totp_state"
+	AuthPasswordTooShort   Code = "auth.password_too_short"
+	AuthPasswordTooLong    Code = "auth.password_too_long"
+	AuthPasswordWeak       Code = "auth.password_weak"
+	UserExists             Code = "user.exists"
+	UserLastAdmin          Code = "user.last_admin"
 )
 
 // Body is the JSON error envelope: {"error":{"code":..,"message":..,"requestId":..}}.

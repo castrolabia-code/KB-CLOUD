@@ -38,7 +38,19 @@
     "storage.forbidden_path": "A protected system folder cannot be used.",
     "storage.foreign_marker": "The folder already belongs to another KB-CLOUD storage area.",
     "storage.marker_mismatch": "The folder is not the expected storage area. Was a different disk connected?",
-    "storage.not_directory": "The folder does not exist or is not a folder."
+    "storage.not_directory": "The folder does not exist or is not a folder.",
+    "unauthorized": "Your session is invalid or has expired. Please sign in again.",
+    "auth.invalid_credentials": "Incorrect username or password.",
+    "auth.throttled": "Too many failed attempts. Wait a few minutes and try again.",
+    "auth.account_disabled": "This account is disabled. Contact the administrator.",
+    "auth.totp_required": "Enter the code from your authenticator app.",
+    "auth.totp_invalid": "The verification or recovery code is not valid.",
+    "auth.totp_state": "Two-step verification is not in the state required for this action.",
+    "auth.password_too_short": "The password must be at least 10 characters long.",
+    "auth.password_too_long": "The password is too long.",
+    "auth.password_weak": "The password is too common or contains the username.",
+    "user.exists": "A user with that name already exists.",
+    "user.last_admin": "The last active administrator cannot be removed, disabled or demoted."
   },
   "storage": {
     "status": {
@@ -62,5 +74,20 @@
     "info": "Information",
     "warn": "Warning",
     "fail": "Error"
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "username": "Username",
+    "password": "Password",
+    "totpCode": "Verification code",
+    "recoveryCode": "Recovery code",
+    "devices": "Signed-in devices",
+    "thisDevice": "This device"
+  },
+  "roles": {
+    "admin": "Administrator",
+    "standard": "Standard user",
+    "guest": "Guest"
   }
 }

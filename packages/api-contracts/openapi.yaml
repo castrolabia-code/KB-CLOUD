@@ -20,15 +20,16 @@ info:
     **State-changing requests** must send `Content-Type: application/json`
     (or no body). Cross-site browser requests are rejected (`csrf_rejected`).
 
-    **Phase status.** Endpoints under `/admin` are, until Phase 02 adds
-    authentication, restricted to loopback connections (`local_only`, ADR-0008).
+    **Authentication.** `POST /auth/login` returns a short-lived access token
+    (15 min, prefix `kba_`) and a rotating refresh token (30 days, prefix
+    `kbr_`) bound to a device session. Send `Authorization: Bearer <access>`.
+    Reusing an already-rotated refresh token revokes the session. Endpoints
+    under `/admin` require the `admin` role.
   license:
     name: Proprietary — Castro Labs (see LICENSE)
     identifier: LicenseRef-CastroLabs-Proprietary
-# No authentication scheme exists yet (Phase 02). Admin endpoints are
-# protected by the loopback-only restriction described above, not by
-# credentials, so no scheme is declared rather than an aspirational one.
-security: []
+security:
+  - bearerAuth: []
 servers:
   - url: https://{host}:{port}/api/v1
     variables:
@@ -39,15 +40,20 @@ servers:
 tags:
   - name: public
     description: Unauthenticated endpoints used for health checks and pairing.
+  - name: auth
+    description: Sign-in, token refresh, own sessions (devices), password and two-factor authentication.
+  - name: admin-users
+    description: User accounts, sessions and activity log (admin role).
   - name: admin-system
-    description: Server resource monitoring (loopback-only until Phase 02).
+    description: Server resource monitoring (admin role).
   - name: admin-storage
-    description: Storage area registration and health (loopback-only until Phase 02).
+    description: Storage area registration and health (admin role).
 paths:
   /health:
     get:
       tags: [public]
       operationId: getHealth
+      security: []
       summary: Liveness and API compatibility check
       responses:
         "404": { $ref: "#/components/responses/NotFound" }
@@ -65,6 +71,7 @@ paths:
     get:
       tags: [public]
       operationId: getServerInfo
+      security: []
       summary: Server identity used to verify pairing
       responses:
         "404": { $ref: "#/components/responses/NotFound" }
@@ -73,6 +80,345 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ServerInfo" }
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      security: []
+      summary: Sign in and open a device session
+      description: |
+        If the account has two-factor authentication and neither `totpCode` nor
+        `recoveryCode` is sent, the response is 401 `auth.totp_required` (the
+        password was correct; ask for the code and retry). Failed attempts are
+        throttled per account name and per IP (429 `auth.throttled` with `Retry-After`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: Signed in
+          content: { application/json: { schema: { $ref: "#/components/schemas/Tokens" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshTokens
+      security: []
+      summary: Rotate the refresh token and obtain a new access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+      responses:
+        "200":
+          description: New token pair; the previous refresh token is no longer valid
+          content: { application/json: { schema: { $ref: "#/components/schemas/Tokens" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Revoke the current session
+      responses:
+        "204": { description: Signed out }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /auth/me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      summary: Current user and session
+      responses:
+        "200":
+          description: Current principal
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user, sessionId]
+                properties:
+                  user: { $ref: "#/components/schemas/User" }
+                  sessionId: { type: string, format: uuid }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /auth/password:
+    post:
+      tags: [auth]
+      operationId: changeOwnPassword
+      summary: Change own password (other sessions are signed out)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string, minLength: 10, maxLength: 256 }
+      responses:
+        "204": { description: Password changed }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /auth/sessions:
+    get:
+      tags: [auth]
+      operationId: listOwnSessions
+      summary: List own signed-in devices
+      responses:
+        "200":
+          description: Active sessions
+          content: { application/json: { schema: { $ref: "#/components/schemas/SessionList" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /auth/sessions/{id}:
+    parameters:
+      - $ref: "#/components/parameters/SessionId"
+    delete:
+      tags: [auth]
+      operationId: revokeOwnSession
+      summary: Sign out one of own devices
+      responses:
+        "204": { description: Revoked }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /auth/totp/setup:
+    post:
+      tags: [auth]
+      operationId: beginTotp
+      summary: Start two-factor enrolment (not enforced until confirmed)
+      responses:
+        "200":
+          description: Secret to add to an authenticator app
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [secret, otpauthUri]
+                properties:
+                  secret: { type: string, description: Base32 secret for manual entry }
+                  otpauthUri: { type: string, description: otpauth:// URI to render as QR code }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /auth/totp/confirm:
+    post:
+      tags: [auth]
+      operationId: confirmTotp
+      summary: Confirm enrolment with a code; returns one-time recovery codes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code: { type: string, pattern: "^[0-9]{6}$" }
+      responses:
+        "200":
+          description: Two-factor enabled. Recovery codes are shown only once.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [recoveryCodes]
+                properties:
+                  recoveryCodes: { type: array, items: { type: string }, minItems: 10, maxItems: 10 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /auth/totp/disable:
+    post:
+      tags: [auth]
+      operationId: disableTotp
+      summary: Disable own two-factor authentication (requires password)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [password]
+              properties:
+                password: { type: string }
+      responses:
+        "204": { description: Disabled }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /admin/users:
+    get:
+      tags: [admin-users]
+      operationId: listUsers
+      summary: List user accounts
+      responses:
+        "200":
+          description: Users ordered by username
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/User" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [admin-users]
+      operationId: createUser
+      summary: Create a user account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserCreate" }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/users/{id}:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      tags: [admin-users]
+      operationId: getUser
+      summary: Get a user account
+      responses:
+        "200":
+          description: The user
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [admin-users]
+      operationId: updateUser
+      summary: Update display name, role, status or quota
+      description: Disabling or demoting signs the user out of every device. The last active administrator cannot be disabled or demoted (`user.last_admin`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserPatch" }
+      responses:
+        "200":
+          description: Updated
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [admin-users]
+      operationId: deleteUser
+      summary: Delete an account (files on disk are not deleted)
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/users/{id}/password:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    post:
+      tags: [admin-users]
+      operationId: resetUserPassword
+      summary: Set a new password for a user (signs them out everywhere)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [newPassword]
+              properties:
+                newPassword: { type: string, minLength: 10, maxLength: 256 }
+      responses:
+        "204": { description: Password set }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/users/{id}/totp/reset:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    post:
+      tags: [admin-users]
+      operationId: resetUserTotp
+      summary: Disable a user's two-factor authentication (lost device)
+      responses:
+        "204": { description: Disabled }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/sessions:
+    get:
+      tags: [admin-users]
+      operationId: adminListSessions
+      summary: List active sessions of all users or one user
+      parameters:
+        - name: userId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Active sessions
+          content: { application/json: { schema: { $ref: "#/components/schemas/SessionList" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/sessions/{id}:
+    parameters:
+      - $ref: "#/components/parameters/SessionId"
+    delete:
+      tags: [admin-users]
+      operationId: adminRevokeSession
+      summary: Revoke any session (device)
+      responses:
+        "204": { description: Revoked }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/activity:
+    get:
+      tags: [admin-users]
+      operationId: listActivity
+      summary: Activity log, newest first
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+        - name: before
+          in: query
+          description: Return entries with id lower than this (keyset pagination)
+          schema: { type: integer, format: int64 }
+      responses:
+        "200":
+          description: Entries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/ActivityEntry" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /admin/system/metrics:
     get:
       tags: [admin-system]
@@ -85,6 +431,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SystemMetrics" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /admin/storage/areas:
     get:
@@ -103,6 +450,7 @@ paths:
                   items:
                     type: array
                     items: { $ref: "#/components/schemas/StorageArea" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
       tags: [admin-storage]
@@ -125,6 +473,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/StorageArea" }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/Unprocessable" }
@@ -141,6 +490,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/StorageArea" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
     delete:
@@ -149,6 +499,7 @@ paths:
       summary: Unregister a storage area (files on disk are not touched)
       responses:
         "204": { description: Unregistered }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /admin/storage/areas/{id}/relocate:
@@ -175,6 +526,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/StorageArea" }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
@@ -195,15 +547,41 @@ paths:
                   changed:
                     type: array
                     items: { $ref: "#/components/schemas/StorageArea" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Opaque access token (`kba_…`) from /auth/login or /auth/refresh.
   parameters:
+    UserId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    SessionId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     AreaId:
       name: id
       in: path
       required: true
       schema: { type: string, format: uuid }
   responses:
+    Unauthorized:
+      description: Missing/invalid token (`unauthorized`) or failed sign-in (`auth.invalid_credentials`, `auth.totp_required`, `auth.totp_invalid`)
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    TooManyRequests:
+      description: Too many failed attempts (`auth.throttled`); see the `Retry-After` header
+      headers:
+        Retry-After:
+          schema: { type: integer }
+          description: Seconds to wait
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
     BadRequest:
       description: Malformed or invalid request
       content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
@@ -255,6 +633,18 @@ components:
         - storage.foreign_marker
         - storage.marker_mismatch
         - storage.not_directory
+        - unauthorized
+        - auth.invalid_credentials
+        - auth.throttled
+        - auth.account_disabled
+        - auth.totp_required
+        - auth.totp_invalid
+        - auth.totp_state
+        - auth.password_too_short
+        - auth.password_too_long
+        - auth.password_weak
+        - user.exists
+        - user.last_admin
     Health:
       type: object
       required: [status, apiVersion, version, time]
@@ -350,3 +740,91 @@ components:
         lastCheckedAt: { type: [string, "null"] }
         capacity:
           oneOf: [{ $ref: "#/components/schemas/Disk" }, { type: "null" }]
+    Role:
+      type: string
+      enum: [admin, standard, guest]
+    User:
+      type: object
+      required: [id, username, displayName, role, status, totpEnabled, quotaBytes, failedLogins, passwordChangedAt, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        displayName: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        status: { type: string, enum: [active, disabled] }
+        totpEnabled: { type: boolean }
+        quotaBytes: { type: [integer, "null"], format: int64 }
+        failedLogins: { type: integer, description: Consecutive failed sign-ins since the last success }
+        passwordChangedAt: { type: string }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+    UserCreate:
+      type: object
+      additionalProperties: false
+      required: [username, role, password]
+      properties:
+        username: { type: string, pattern: "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,31}$" }
+        displayName: { type: string, maxLength: 64 }
+        role: { $ref: "#/components/schemas/Role" }
+        password: { type: string, minLength: 10, maxLength: 256, description: Must not contain the username nor be a common password }
+        quotaBytes: { type: [integer, "null"], format: int64, minimum: 0 }
+    UserPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        displayName: { type: string, maxLength: 64 }
+        role: { $ref: "#/components/schemas/Role" }
+        status: { type: string, enum: [active, disabled] }
+        quotaBytes: { type: [integer, "null"], format: int64, minimum: 0, description: "null removes the quota" }
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [username, password, deviceName, deviceKind]
+      properties:
+        username: { type: string }
+        password: { type: string, maxLength: 256 }
+        totpCode: { type: string }
+        recoveryCode: { type: string }
+        deviceName: { type: string, maxLength: 64 }
+        deviceKind: { type: string, enum: [windows, android, web, cli, integration, other] }
+    Tokens:
+      type: object
+      required: [accessToken, accessExpiresAt, refreshToken, refreshExpiresAt, sessionId, user]
+      properties:
+        accessToken: { type: string }
+        accessExpiresAt: { type: string, format: date-time }
+        refreshToken: { type: string, description: Store with platform secure storage (DPAPI / Android Keystore) }
+        refreshExpiresAt: { type: string, format: date-time }
+        sessionId: { type: string, format: uuid }
+        user: { $ref: "#/components/schemas/User" }
+    Session:
+      type: object
+      required: [id, userId, deviceName, deviceKind, createdAt, lastUsedAt, lastIp, expiresAt, revokedAt, current]
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        deviceName: { type: string }
+        deviceKind: { type: string }
+        createdAt: { type: string }
+        lastUsedAt: { type: string }
+        lastIp: { type: [string, "null"] }
+        expiresAt: { type: string }
+        revokedAt: { type: [string, "null"] }
+        current: { type: boolean, description: True for the session making the request }
+    SessionList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Session" } }
+    ActivityEntry:
+      type: object
+      required: [id, at, action, outcome]
+      properties:
+        id: { type: integer, format: int64 }
+        at: { type: string }
+        actor: { type: string }
+        action: { type: string, examples: [auth.login, user.created, storage.registered] }
+        target: { type: string }
+        outcome: { type: string, enum: [success, failure] }
+        remoteIp: { type: string }
+        details: { type: string, description: "JSON object (redacted)" }

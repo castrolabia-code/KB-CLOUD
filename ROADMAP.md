@@ -27,8 +27,19 @@ Leyenda: ✅ cumplido · 🟡 parcial · ⏳ pendiente de validación real · �
 - ⏳ Servicio Windows: instalar, iniciar sin sesión de usuario, reinicio ante fallos, permisos ACL — **compilado pero no ejecutado en Windows real** (CI con runner Windows cubre tests unitarios; el SCM requiere prueba manual).
 - ⏳ Consumo < 300 MB en reposo en el hardware de referencia (medición preliminar en Linux: ~16 MB RSS).
 
-## FASE 02 — Usuarios, autenticación, permisos, sesiones, certificados ⚪
-Criterios: Argon2id + sal; sin usuarios por defecto; admin inicial creado en `init`/asistente; tokens de acceso cortos + refresh revocables; limitación de intentos; TOTP opcional + códigos de recuperación; roles admin/estándar/invitado; autorización en el servidor para cada operación; el gate *loopback* de `/admin` se reemplaza por autenticación; registro de inicios de sesión y fallos.
+## FASE 02 — Usuarios, autenticación, permisos, sesiones, certificados 🟡
+- ✅ Argon2id + sal individual; re-hash por cambio de parámetros; contraseñas nunca en logs ni BD (verificado).
+- ✅ Sin usuarios por defecto; admin inicial con `init --admin-user` (sin eco / stdin).
+- ✅ Tokens de acceso cortos + refresh rotativo con detección de reutilización; revocación inmediata.
+- ✅ Sesiones por dispositivo: listar y revocar (propias / todas para admin); acceso horizontal entre usuarios probado.
+- ✅ Limitación de intentos por cuenta e IP sin enumeración de cuentas; 429 + `Retry-After`.
+- ✅ TOTP opcional (vectores RFC 6238) + 10 códigos de recuperación de un solo uso; reset por admin.
+- ✅ Roles admin/estándar/invitado; `/admin` exige admin; protección del último administrador.
+- ✅ Registro de inicios de sesión, fallos, cambios de usuarios y revocaciones; consulta paginada.
+- ✅ Certificados: renovación automática con la misma clave (Fase 01).
+- ⚪ Permisos por carpeta y por dispositivo → Fase 04 (requieren el explorador). Rol invitado: restricciones de archivos → Fase 04.
+- ⚪ Vinculación QR/PIN → Fase 08.
+- ⏳ Tiempo de login y RAM con Argon2id en el N4020.
 
 ## FASE 03 — Asistente de instalación, administración Windows, panel web, monitorización ⚪
 Criterios: asistente gráfico (nombre, admin, carpeta de datos, discos, puerto, idioma, firewall con consentimiento, QR); panel web Svelte servido por el motor; app WPF de administración; ambas sobre la misma API; dashboards con métricas reales.

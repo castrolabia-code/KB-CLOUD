@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/apierr"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/auth"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/config"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/db"
@@ -25,6 +26,7 @@ type API struct {
 	DB      *db.DB
 	ID      *identity.Identity
 	Storage *storage.Manager
+	Auth    *auth.Service
 	Log     *slog.Logger
 	Started time.Time
 	Metrics *MetricsCache
@@ -59,7 +61,33 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/health", a.health)
 	mux.HandleFunc("GET /api/v1/server/info", a.serverInfo)
 
+	mux.HandleFunc("POST /api/v1/auth/login", a.login)
+	mux.HandleFunc("POST /api/v1/auth/refresh", a.refresh)
+
+	user := http.NewServeMux()
+	user.HandleFunc("POST /api/v1/auth/logout", a.logout)
+	user.HandleFunc("GET /api/v1/auth/me", a.me)
+	user.HandleFunc("POST /api/v1/auth/password", a.changePassword)
+	user.HandleFunc("GET /api/v1/auth/sessions", a.mySessions)
+	user.HandleFunc("DELETE /api/v1/auth/sessions/{id}", a.revokeMySession)
+	user.HandleFunc("POST /api/v1/auth/totp/setup", a.totpSetup)
+	user.HandleFunc("POST /api/v1/auth/totp/confirm", a.totpConfirm)
+	user.HandleFunc("POST /api/v1/auth/totp/disable", a.totpDisable)
+	for _, p := range []string{"/api/v1/auth/logout", "/api/v1/auth/me", "/api/v1/auth/password", "/api/v1/auth/sessions", "/api/v1/auth/sessions/", "/api/v1/auth/totp/"} {
+		mux.Handle(p, a.requireAuth(user))
+	}
+
 	admin := http.NewServeMux()
+	admin.HandleFunc("GET /api/v1/admin/users", a.listUsers)
+	admin.HandleFunc("POST /api/v1/admin/users", a.createUser)
+	admin.HandleFunc("GET /api/v1/admin/users/{id}", a.getUser)
+	admin.HandleFunc("PATCH /api/v1/admin/users/{id}", a.updateUser)
+	admin.HandleFunc("DELETE /api/v1/admin/users/{id}", a.deleteUser)
+	admin.HandleFunc("POST /api/v1/admin/users/{id}/password", a.resetUserPassword)
+	admin.HandleFunc("POST /api/v1/admin/users/{id}/totp/reset", a.resetUserTOTP)
+	admin.HandleFunc("GET /api/v1/admin/sessions", a.adminListSessions)
+	admin.HandleFunc("DELETE /api/v1/admin/sessions/{id}", a.adminRevokeSession)
+	admin.HandleFunc("GET /api/v1/admin/activity", a.activity)
 	admin.HandleFunc("GET /api/v1/admin/system/metrics", a.metrics)
 	admin.HandleFunc("GET /api/v1/admin/storage/areas", a.listAreas)
 	admin.HandleFunc("POST /api/v1/admin/storage/areas", a.createArea)
@@ -67,7 +95,7 @@ func (a *API) Handler() http.Handler {
 	admin.HandleFunc("DELETE /api/v1/admin/storage/areas/{id}", a.deleteArea)
 	admin.HandleFunc("POST /api/v1/admin/storage/areas/{id}/relocate", a.relocateArea)
 	admin.HandleFunc("POST /api/v1/admin/storage/check", a.checkAreas)
-	mux.Handle("/api/v1/admin/", localOnly(admin))
+	mux.Handle("/api/v1/admin/", a.requireAuth(requireAdmin(admin)))
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		apierr.Write(w, r, http.StatusNotFound, apierr.NotFound, "not found")
@@ -205,7 +233,7 @@ func (a *API) createArea(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &req) {
 		return
 	}
-	area, err := a.Storage.Register(r.Context(), "local-admin", req.Name, req.Path, req.Kind)
+	area, err := a.Storage.Register(r.Context(), principal(r).User.ID, req.Name, req.Path, req.Kind)
 	if err != nil {
 		storageError(w, r, err)
 		return
@@ -220,7 +248,7 @@ func (a *API) relocateArea(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &req) {
 		return
 	}
-	area, err := a.Storage.Relocate(r.Context(), "local-admin", r.PathValue("id"), req.Path)
+	area, err := a.Storage.Relocate(r.Context(), principal(r).User.ID, r.PathValue("id"), req.Path)
 	if err != nil {
 		storageError(w, r, err)
 		return
@@ -229,7 +257,7 @@ func (a *API) relocateArea(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) deleteArea(w http.ResponseWriter, r *http.Request) {
-	if err := a.Storage.Unregister(r.Context(), "local-admin", r.PathValue("id")); err != nil {
+	if err := a.Storage.Unregister(r.Context(), principal(r).User.ID, r.PathValue("id")); err != nil {
 		storageError(w, r, err)
 		return
 	}

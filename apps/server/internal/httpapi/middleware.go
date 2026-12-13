@@ -142,19 +142,6 @@ func sameOrigin(origin string, r *http.Request) bool {
 	return strings.EqualFold(origin, "https://"+r.Host)
 }
 
-// localOnly restricts a handler to loopback clients. Used for administrative
-// endpoints until authentication lands in Phase 02 (ADR-0008).
-func localOnly(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ip := net.ParseIP(remoteIP(r))
-		if ip == nil || !ip.IsLoopback() {
-			apierr.Write(w, r, http.StatusForbidden, apierr.LocalOnly, "this endpoint is only available from the server itself")
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
-}
-
 // remoteIP returns the TCP peer address. X-Forwarded-For is deliberately
 // ignored: the server is not designed to sit behind a reverse proxy.
 func remoteIP(r *http.Request) string {

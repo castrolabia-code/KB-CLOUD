@@ -1,4 +1,4 @@
-# Modelo de amenazas — KB-CLOUD VALHALLA (v0.1, Fase 01)
+# Modelo de amenazas — KB-CLOUD VALHALLA (v0.2, Fase 02)
 
 ## Activos
 Archivos del usuario · credenciales y sesiones (Fase 02) · clave privada del
@@ -22,11 +22,13 @@ servidor · base de metadatos · registros · contenido de la caja fuerte (Fase 
 | Escape por symlink/junction | `Resolve` + `FILE_ATTRIBUTE_REPARSE_POINT` + `os.Root` | ✅ validación / ⚪ operaciones |
 | Disco ausente tratado como vacío → borrado propagado | Marcador UUID, estados, nunca crear raíz | ✅ |
 | CSRF contra API local | JSON obligatorio, `Sec-Fetch-Site`, `Origin` | ✅ |
-| Acceso remoto a admin sin auth | Gate loopback (temporal) | ✅ → Fase 02 |
-| Fuerza bruta de contraseñas | Argon2id + limitación + bloqueo progresivo | ⚪ Fase 02 |
-| Robo de token | Tokens cortos, refresh rotativo, revocación por dispositivo, sólo hash en BD | ⚪ Fase 02 |
+| Acceso a admin sin autorización | Token + rol admin en cada petición | ✅ |
+| Fuerza bruta de contraseñas | Argon2id + limitación por cuenta e IP con espera exponencial, sin enumeración | ✅ |
+| Robo de token | Tokens cortos, refresh rotativo con detección de reutilización, revocación por dispositivo, sólo hash en BD | ✅ servidor / ⚪ almacenamiento seguro en clientes |
+| Robo de la base o de un backup sólo de BD | Hashes Argon2id; secretos TOTP cifrados y códigos de recuperación con HMAC usando `secrets.key` (fuera de la BD) | ✅ |
+| Acceso horizontal entre usuarios (sesiones) | Consultas filtradas por propietario | ✅ (archivos: Fase 04) |
 | Secretos en logs | Redacción por nombre de clave; nunca loguear query strings | ✅ |
-| DoS por cuerpos grandes / cabeceras lentas | `MaxBytesReader`, `ReadHeaderTimeout`, `MaxHeaderBytes` | ✅ (rate limit: Fase 02) |
+| DoS por cuerpos grandes / cabeceras lentas / hashing | `MaxBytesReader`, `ReadHeaderTimeout`, `MaxHeaderBytes`, semáforo de Argon2id | ✅ |
 | Corrupción por apagado abrupto | WAL + `synchronous=FULL`, escrituras atómicas, `quick_check` al iniciar | ✅ |
 | Dos instancias sobre los mismos datos | Bloqueo de archivo del SO | ✅ |
 | Lectura de la clave privada por otros usuarios | Permisos 0600 / ACL por SID de servicio | ✅ Linux / ⏳ Windows |

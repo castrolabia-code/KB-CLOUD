@@ -14,6 +14,17 @@
 | `storage relocate --id --path` | Nueva ruta tras cambio de letra (verifica el marcador) |
 | `storage remove --id` | Quita el área del registro; **no borra archivos** |
 | `db check` / `db backup [--out FILE]` | Integridad y copia consistente verificada |
+| `init … --admin-user NOMBRE [--password-stdin]` | Crea además el administrador inicial |
+| `user list` | Cuentas, rol, estado, 2FA y fallos consecutivos |
+| `user add --username U --role admin\|standard\|guest [--display-name N] [--password-stdin]` | Crea una cuenta |
+| `user passwd --username U` | Nueva contraseña (cierra todas sus sesiones) |
+| `user disable\|enable --username U` | Deshabilita (cierra sesiones) o reactiva |
+| `user remove --username U` | Elimina la cuenta (no borra archivos) |
+| `user totp-reset --username U` | Quita la verificación en dos pasos (dispositivo perdido) |
+
+Las contraseñas se piden sin eco (dos veces) o se leen de la entrada estándar con
+`--password-stdin`. Nunca se aceptan como argumento: quedarían en el historial.
+Requisitos: 10+ caracteres, no ser una contraseña común, no construirse con el nombre de usuario.
 
 Todas aceptan `--data-dir DIR` (por defecto `%ProgramData%\KB-CLOUD` o `KBCLOUD_DATA_DIR`).
 

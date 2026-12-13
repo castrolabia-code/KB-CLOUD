@@ -3,43 +3,45 @@
 > Fuente de continuidad entre sesiones. Actualizar al cerrar cada bloque de trabajo.
 
 **Última actualización:** 2026-12-13
-**Fase actual:** 01 (motor base) — implementada; pendiente validación en Windows real. Próxima: **Fase 02**.
+**Fase actual:** 02 (usuarios y autenticación) — núcleo implementado. Próxima: **Fase 03** (asistente, panel web, admin WPF, monitorización).
 **Rama de trabajo:** `claude/kind-faraday-u62zmd`
 
 ## Completado
-- **Fase 00**: monorepo, OpenAPI, i18n, design system, ADR-0001…0009, modelo de amenazas, CI.
-- **Fase 01**: motor Go (`apps/server`) — ver CHANGELOG.
+- **Fase 00**: monorepo, OpenAPI, i18n, design system, ADR-0001…0010, modelo de amenazas, CI.
+- **Fase 01**: motor Go (`apps/server`): servicio Windows, SQLite WAL, identidad TLS, áreas de almacenamiento, diagnóstico.
+- **Fase 02**: cuentas, roles, Argon2id, sesiones por dispositivo, refresh rotativo, TOTP + recuperación, limitación de intentos, API `/auth` y `/admin/users|sessions|activity`, CLI `user`.
+
+## CI (GitHub Actions) — resultados observados
+- Commit `e8b02b1` (Fases 00–01 + fix): **todos los jobs en verde**, incluido `windows-latest` (tests reales en Windows), govulncheck sin hallazgos, gitleaks sin secretos, SBOM generado.
+- Primer commit (`102b84a`): falló en Windows por 2 aserciones de permisos de tests → corregido.
 
 ## Pendiente / bloqueado
 | Ítem | Motivo |
 |---|---|
-| Ejecución real del servicio Windows (SCM, LocalService, ACLs con `icacls`, firewall con `netsh`) | No hay Windows en el entorno de desarrollo; código compilado y vetado para `windows/amd64`. Requiere prueba manual en la Juana Manso SF20GM7. |
-| Primera ejecución del CI | Workflow escrito; resultado aún no observado. |
-| `govulncheck` | `vuln.go.dev` bloqueado por la red del entorno de desarrollo; se ejecuta en CI. |
-| Medición de RAM en el hardware de referencia | Requiere el equipo físico. |
-| .NET SDK / Android SDK | No instalados en el entorno; necesarios desde Fase 03 (WPF) y Fase 07 (Android). WPF puede compilarse en Linux con `EnableWindowsTargeting`, pero sólo ejecutarse en Windows. |
-| Modelo de licencia definitivo | Decisión de Castro Labs (LICENSE provisional: todos los derechos reservados). |
+| Servicio Windows real (SCM, LocalService, ACLs `icacls`, firewall `netsh`) | Requiere prueba manual en la Juana Manso SF20GM7; el CI sólo cubre tests y la CLI. |
+| RAM en reposo y tiempo de login en el N4020 | Requiere el equipo físico. |
+| Permisos por carpeta / por dispositivo y restricciones de invitado sobre archivos | Dependen del explorador (Fase 04). |
+| Vinculación QR/PIN | Fase 08. |
+| .NET SDK / Android SDK | No instalados en el entorno de desarrollo (Fases 03, 06, 07). |
+| Modelo de licencia definitivo | Decisión de Castro Labs (LICENSE provisional). |
 
-## Resultados de compilación y pruebas (2026-12-13, entorno Linux x64)
-- `go vet ./...` (linux y `GOOS=windows`): OK.
-- `go test -race ./...`: 9 paquetes OK (incluye e2e con TLS real, reinicio y persistencia, instancia única, simulación de desconexión de disco).
-- Binarios: `windows/amd64` (PE32+, ~11 MB) y `linux/amd64`, sin CGO.
-- Redocly lint del OpenAPI: válido. `check-contracts.mjs`: 20 códigos × 3 idiomas OK.
-- Prueba de humo del binario: init → storage add → run → `/health`, `/server/info`, métricas → SIGTERM → apagado limpio → backup verificado.
-- RSS en reposo (Linux, 10 s tras inicio, sin carga): **~16 MB**. *No es una medición del hardware de referencia.*
+## Resultados locales (2026-12-13, Linux x64)
+- `go vet` (linux + windows) OK · `go test -race ./...` 10 paquetes OK.
+- Redocly: OpenAPI válido · `check-contracts.mjs`: 32 códigos × 3 idiomas, 71 claves.
+- Humo Fase 02: init con admin → servidor → CLI crea usuario con el servidor en marcha → login HTTPS 75 ms → 8 logins concurrentes OK, pico RSS ≈ 95 MB → apagado limpio; 0 errores en el log; la contraseña no aparece en logs ni BD.
 
 ## Decisiones técnicas clave
-Ver `docs/architecture/adr/`. Resumen: Go 1.26 + SQLite Go puro (sin CGO); archivos en disco y metadatos en SQLite; confianza TLS por fijación de huella SPKI; áreas identificadas por marcador UUID; códigos de error estables traducidos por el cliente; API admin restringida a loopback hasta Fase 02.
+Ver `docs/architecture/adr/`. Resumen: Go 1.26 + SQLite Go puro; archivos en disco / metadatos en SQLite; TLS con huella SPKI fijada; áreas por marcador UUID; códigos de error estables + i18n; tokens opacos (no JWT) con revocación inmediata; Argon2id m=19 MiB con semáforo de 2.
 
 ## Problemas detectados y corregidos
-- Solapamiento área/datos no detectado con `--data-dir` relativo → corregido (rutas absolutas) + test.
-- `build-server.sh` fallaba en repos sin commits → corregido.
+- Solapamiento área/datos con `--data-dir` relativo → rutas absolutas + test.
+- `build-server.sh` en repos sin commits → corregido.
+- Tests de permisos Unix en Windows (CI) → condicionados por SO.
+- Política de contraseñas: falso positivo por subcadena del usuario ("ana" en "manzanas") → ahora exige ≥10 caracteres sin el nombre de usuario + test.
 
-## Próximos pasos (Fase 02)
-1. Migración `0002`: `users`, `credentials` (Argon2id), `sessions`, `refresh_tokens`, `devices`, `totp`, `recovery_codes`, `login_attempts`.
-2. Paquete `auth`: hash Argon2id (parámetros calibrados para N4020), tokens opacos aleatorios almacenados como SHA-256, rotación de refresh, revocación.
-3. `init` interactivo / `--admin-user` + contraseña por stdin (nunca por argumento de línea de comandos).
-4. Middleware de autenticación + autorización por rol; reemplazar `localOnly` en `/admin`.
-5. Rate limiting por IP y por usuario; bloqueo progresivo.
-6. TOTP (RFC 6238) con verificación de ventana y anti-reuso; códigos de recuperación hasheados.
-7. Actualizar OpenAPI (`securitySchemes`), i18n y tests (incluye acceso horizontal entre usuarios).
+## Próximos pasos (Fase 03)
+1. Decidir versión de .NET (LTS vigente) e instalar SDK; WPF compila en Linux con `EnableWindowsTargeting`, se ejecuta sólo en Windows.
+2. `apps/web` (Svelte + TS + Vite): login, panel de métricas, áreas, usuarios, sesiones, actividad; embebido en el binario con `embed`; estrategia de tokens para navegador (cookie HttpOnly + SameSite=Strict + CSRF) → ADR.
+3. Endpoint de primer arranque para el asistente gráfico (sólo si no hay usuarios y sólo desde loopback) o asistente WPF que invoque la CLI.
+4. WebSocket de eventos (estado de áreas, métricas).
+5. Métricas pendientes: red, E/S de disco (Windows PDH), SMART si accesible.

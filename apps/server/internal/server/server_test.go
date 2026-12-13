@@ -14,12 +14,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/auth"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/config"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/identity"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/lock"
 )
 
+const adminPW = "clave de prueba segura"
+
 type running struct {
+	token  string // bearer token used by do() when set
 	base   string
 	client *http.Client
 	cancel context.CancelFunc
@@ -90,6 +94,9 @@ func (r *running) do(t *testing.T, method, path string, body any, hdr map[string
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	if r.token != "" {
+		req.Header.Set("Authorization", "Bearer "+r.token)
+	}
 	for k, v := range hdr {
 		req.Header.Set(k, v)
 	}
@@ -106,15 +113,33 @@ func (r *running) do(t *testing.T, method, path string, body any, hdr map[string
 func initDir(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	if _, err := Initialize(context.Background(), dir, config.Default()); err != nil {
+	if _, err := Initialize(context.Background(), dir, config.Default(), &auth.NewUser{Username: "admin", Password: adminPW}); err != nil {
 		t.Fatal(err)
 	}
 	return dir
 }
 
+// loginAs authenticates over the real API and stores the token on r.
+func (r *running) loginAs(t *testing.T, user, pass string) {
+	t.Helper()
+	r.token = ""
+	code, body := r.do(t, "POST", "/api/v1/auth/login", map[string]string{"username": user, "password": pass, "deviceName": "test", "deviceKind": "cli"}, nil)
+	if code != 200 {
+		t.Fatalf("login %s: %d %v", user, code, body)
+	}
+	r.token = body["accessToken"].(string)
+}
+
+func errCode(body map[string]any) any {
+	if e, ok := body["error"].(map[string]any); ok {
+		return e["code"]
+	}
+	return nil
+}
+
 func TestEndToEndLifecycle(t *testing.T) {
 	dir := initDir(t)
-	if _, err := Initialize(context.Background(), dir, config.Default()); !errors.Is(err, ErrAlreadyInitialized) {
+	if _, err := Initialize(context.Background(), dir, config.Default(), nil); !errors.Is(err, ErrAlreadyInitialized) {
 		t.Fatalf("re-init must be refused: %v", err)
 	}
 	r := start(t, dir)
@@ -127,6 +152,12 @@ func TestEndToEndLifecycle(t *testing.T) {
 	if code != 200 || body["spkiSha256"] != r.id.Fingerprint {
 		t.Fatalf("info: %d %v", code, body)
 	}
+	// Admin endpoints require an administrator token.
+	code, body = r.do(t, "GET", "/api/v1/admin/system/metrics", nil, nil)
+	if code != 401 || errCode(body) != "unauthorized" {
+		t.Fatalf("unauthenticated admin access: %d %v", code, body)
+	}
+	r.loginAs(t, "admin", adminPW)
 	code, body = r.do(t, "GET", "/api/v1/admin/system/metrics", nil, nil)
 	if code != 200 || body["memory"] == nil || body["temperatureC"] != nil {
 		t.Fatalf("metrics: %d %v", code, body)
@@ -197,6 +228,7 @@ func TestPersistenceAcrossRestart(t *testing.T) {
 	dir := initDir(t)
 	disk := t.TempDir()
 	r := start(t, dir)
+	r.loginAs(t, "admin", adminPW)
 	code, body := r.do(t, "POST", "/api/v1/admin/storage/areas", map[string]string{"name": "fotos", "path": disk, "kind": "external_hdd"}, nil)
 	if code != 201 {
 		t.Fatalf("%d %v", code, body)
@@ -205,6 +237,7 @@ func TestPersistenceAcrossRestart(t *testing.T) {
 	r.stop(t)
 
 	r2 := start(t, dir)
+	r2.loginAs(t, "admin", adminPW)
 	if r2.id.Fingerprint != fp {
 		t.Fatal("identity changed across restart")
 	}
@@ -233,5 +266,85 @@ func TestUninitializedRefused(t *testing.T) {
 	err := Run(context.Background(), Options{DataDir: t.TempDir()})
 	if !errors.Is(err, config.ErrNotInitialized) {
 		t.Fatalf("expected ErrNotInitialized, got %v", err)
+	}
+}
+
+func TestAuthOverHTTP(t *testing.T) {
+	dir := initDir(t)
+	r := start(t, dir)
+
+	code, body := r.do(t, "POST", "/api/v1/auth/login", map[string]string{"username": "admin", "password": "nope nope nope", "deviceName": "x", "deviceKind": "cli"}, nil)
+	if code != 401 || errCode(body) != "auth.invalid_credentials" {
+		t.Fatalf("bad login: %d %v", code, body)
+	}
+
+	r.loginAs(t, "admin", adminPW)
+	code, body = r.do(t, "POST", "/api/v1/admin/users", map[string]any{"username": "bob", "role": "standard", "password": "123"}, nil)
+	if code != 400 || errCode(body) != "auth.password_too_short" {
+		t.Fatalf("weak password: %d %v", code, body)
+	}
+	code, body = r.do(t, "POST", "/api/v1/admin/users", map[string]any{"username": "bob", "role": "standard", "password": "el gato duerme en la silla"}, nil)
+	if code != 201 || body["role"] != "standard" || body["passwordHash"] != nil {
+		t.Fatalf("create user: %d %v", code, body)
+	}
+	bobID := body["id"].(string)
+	code, body = r.do(t, "PATCH", "/api/v1/admin/users/"+bobID, map[string]any{"quotaBytes": 1073741824}, nil)
+	if code != 200 || body["quotaBytes"].(float64) != 1073741824 {
+		t.Fatalf("quota: %d %v", code, body)
+	}
+	adminID := ""
+	code, body = r.do(t, "GET", "/api/v1/auth/me", nil, nil)
+	if code == 200 {
+		adminID = body["user"].(map[string]any)["id"].(string)
+	}
+	code, body = r.do(t, "DELETE", "/api/v1/admin/users/"+adminID, nil, nil)
+	if code != 409 || errCode(body) != "user.last_admin" {
+		t.Fatalf("delete last admin: %d %v", code, body)
+	}
+
+	// A standard user cannot use admin endpoints.
+	r.loginAs(t, "bob", "el gato duerme en la silla")
+	code, body = r.do(t, "GET", "/api/v1/admin/users", nil, nil)
+	if code != 403 || errCode(body) != "forbidden" {
+		t.Fatalf("standard user on admin API: %d %v", code, body)
+	}
+	code, body = r.do(t, "GET", "/api/v1/auth/sessions", nil, nil)
+	if code != 200 || len(body["items"].([]any)) != 1 {
+		t.Fatalf("own sessions: %d %v", code, body)
+	}
+	// Logout invalidates the token.
+	if code, _ = r.do(t, "POST", "/api/v1/auth/logout", nil, nil); code != 204 {
+		t.Fatalf("logout: %d", code)
+	}
+	if code, _ = r.do(t, "GET", "/api/v1/auth/me", nil, nil); code != 401 {
+		t.Fatalf("token valid after logout: %d", code)
+	}
+
+	// The activity log recorded the logins (and never the passwords).
+	r.loginAs(t, "admin", adminPW)
+	code, body = r.do(t, "GET", "/api/v1/admin/activity?limit=200", nil, nil)
+	raw, _ := json.Marshal(body)
+	if code != 200 || !bytes.Contains(raw, []byte("auth.login")) || bytes.Contains(raw, []byte(adminPW)) || bytes.Contains(raw, []byte("nope nope")) {
+		t.Fatalf("activity log: %d %s", code, raw)
+	}
+
+	// Brute force is throttled with Retry-After.
+	r.token = ""
+	var last int
+	var resp *http.Response
+	for i := 0; i < 6; i++ {
+		b, _ := json.Marshal(map[string]string{"username": "bob", "password": "guess guess guess", "deviceName": "x", "deviceKind": "cli"})
+		req, _ := http.NewRequest("POST", r.base+"/api/v1/auth/login", bytes.NewReader(b))
+		req.Header.Set("Content-Type", "application/json")
+		var err error
+		resp, err = r.client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		last = resp.StatusCode
+	}
+	if last != 429 || resp.Header.Get("Retry-After") == "" {
+		t.Fatalf("throttling: status %d retry-after %q", last, resp.Header.Get("Retry-After"))
 	}
 }
