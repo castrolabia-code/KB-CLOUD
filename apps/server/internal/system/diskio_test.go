@@ -47,4 +47,12 @@ func TestDiskCountersReal(t *testing.T) {
 	if c.clock <= 0 {
 		t.Fatal("clock not set")
 	}
+	// A second sample must give sane, non-negative rates.
+	time.Sleep(50 * time.Millisecond)
+	s := DiskIOSampler{Path: dir}
+	s.Sample()
+	time.Sleep(50 * time.Millisecond)
+	if v := s.Sample(); v != nil && (v.ReadBytesPerSec < 0 || v.WriteBytesPerSec < 0 || (v.BusyPercent != nil && (*v.BusyPercent < 0 || *v.BusyPercent > 100))) {
+		t.Fatalf("insane sample: %+v busy=%v", v, v.BusyPercent)
+	}
 }

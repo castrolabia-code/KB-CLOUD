@@ -14,6 +14,10 @@ import (
 // FILE_ANY_ACCESS) from winioctl.h. It needs no read/write access to the volume.
 const ioctlDiskPerformance = 0x00070020
 
+// ticks1601To1970 is the number of 100 ns ticks between the Windows FILETIME
+// epoch (1601-01-01) and the Unix epoch.
+const ticks1601To1970 = 116444736000000000
+
 // diskPerformance mirrors DISK_PERFORMANCE (winioctl.h); Go's alignment of
 // int64/uint32 matches the C layout (88 bytes on x64).
 type diskPerformance struct {
@@ -53,11 +57,14 @@ func readDiskCounters(path string) (diskCounters, error) {
 	if err := windows.DeviceIoControl(h, ioctlDiskPerformance, nil, 0, (*byte)(unsafe.Pointer(&p)), uint32(unsafe.Sizeof(p)), &n, nil); err != nil {
 		return diskCounters{}, err
 	}
-	busy := time.Duration(p.QueryTime-p.IdleTime) * 100
+	// QueryTime counts 100 ns ticks since 1601: in nanoseconds that overflows
+	// time.Duration, so shift it to the Unix epoch first (fits until 2262).
+	// Only differences between samples are used.
+	qt := p.QueryTime - ticks1601To1970
 	return diskCounters{
 		readBytes:  uint64(p.BytesRead),
 		writeBytes: uint64(p.BytesWritten),
-		busy:       busy,
-		clock:      time.Duration(p.QueryTime) * 100,
+		busy:       time.Duration(qt-p.IdleTime) * 100,
+		clock:      time.Duration(qt) * 100,
 	}, nil
 }
