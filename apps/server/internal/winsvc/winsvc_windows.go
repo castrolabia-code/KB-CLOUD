@@ -218,6 +218,9 @@ func icacls(dir string, args ...string) error {
 // and the local subnet. It is only called after explicit confirmation; the
 // firewall is never disabled and no router is touched (spec §6.2).
 func AddFirewallRule(exePath string, port int) error {
+	// Replace a previous rule of ours so repeated runs (or a port change) do
+	// not pile up duplicates; netsh fails harmlessly when there is none.
+	_ = exec.Command("netsh", "advfirewall", "firewall", "delete", "rule", "name="+DisplayName, "dir=in").Run()
 	out, err := exec.Command("netsh", "advfirewall", "firewall", "add", "rule",
 		"name="+DisplayName, "dir=in", "action=allow", "protocol=TCP",
 		fmt.Sprintf("localport=%d", port), "profile=private", "remoteip=localsubnet",

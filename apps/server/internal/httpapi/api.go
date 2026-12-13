@@ -22,6 +22,7 @@ import (
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/storage"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/system"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/webui"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/winsvc"
 )
 
 // API holds handler dependencies.
@@ -124,6 +125,7 @@ func (a *API) Handler() http.Handler {
 	admin.HandleFunc("DELETE /api/v1/admin/sessions/{id}", a.adminRevokeSession)
 	admin.HandleFunc("GET /api/v1/admin/activity", a.activity)
 	admin.HandleFunc("GET /api/v1/admin/system/metrics", a.metrics)
+	admin.HandleFunc("GET /api/v1/admin/system/access", a.lanAccess)
 	admin.HandleFunc("GET /api/v1/admin/storage/areas", a.listAreas)
 	admin.HandleFunc("POST /api/v1/admin/storage/areas", a.createArea)
 	admin.HandleFunc("GET /api/v1/admin/storage/areas/{id}", a.getArea)
@@ -192,6 +194,12 @@ func (a *API) serverInfo(w http.ResponseWriter, r *http.Request) {
 		"spkiSha256":        a.ID.Fingerprint,
 		"certificateExpiry": a.ID.Cert.NotAfter.UTC().Format(time.RFC3339),
 	})
+}
+
+// lanAccess reports the addresses other devices of the home network can use,
+// the Windows network category of each and whether the firewall rule exists.
+func (a *API) lanAccess(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, system.ReadAccess(r.Context(), a.Cfg.ListenAddress, a.Cfg.Port, winsvc.DisplayName))
 }
 
 func (a *API) metrics(w http.ResponseWriter, r *http.Request) {

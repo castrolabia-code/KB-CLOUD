@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { get, type ServerInfo, type StorageArea, type SystemMetrics } from "../lib/api";
+  import { get, type LanAccess, type ServerInfo, type StorageArea, type SystemMetrics } from "../lib/api";
   import { t, tError } from "../lib/i18n.svelte";
   import { bytes, dateTime, duration, fingerprint, percent } from "../lib/format";
   import { subscribeEvents } from "../lib/events";
@@ -9,6 +9,12 @@
   let m = $state<SystemMetrics | null>(null);
   let areas = $state<StorageArea[]>([]);
   let error = $state("");
+  let access = $state<LanAccess | null>(null);
+  let copied = $state("");
+
+  async function copy(url: string) {
+    try { await navigator.clipboard.writeText(url); copied = url; setTimeout(() => (copied = ""), 2500); } catch { /* clipboard needs a secure context; the address stays selectable */ }
+  }
 
   const na = () => t("common.unavailable");
 
@@ -33,6 +39,7 @@
   onMount(() => {
     get<ServerInfo>("/server/info").then((i) => (info = i)).catch((e) => (error = tError(e)));
     refresh();
+    get<LanAccess>("/admin/system/access").then((a) => (access = a)).catch(() => (access = null));
     const stop = subscribeEvents(
       {
         metrics: (d) => { m = d as SystemMetrics; error = ""; },
@@ -66,6 +73,38 @@
         <code>{fingerprint(info.spkiSha256)}</code>
         <p class="muted small">{t("web.dashboard.certExpiry", { date: dateTime(info.certificateExpiry) ?? na() })}</p>
       </div>
+    </section>
+  {/if}
+
+  {#if access}
+    {@const pub = access.addresses.filter((a) => a.network?.category === "public")}
+    <section class="card access" aria-labelledby="access-title">
+      <h2 id="access-title">{t("access.title")}</h2>
+      {#if !access.allAddresses && access.addresses.length === 0}
+        <p class="alert warn">{t("access.localOnly", { address: "127.0.0.1" })}</p>
+      {:else if access.addresses.length === 0}
+        <p class="muted">{t("access.none")}</p>
+      {:else}
+        <p class="muted">{t("access.hint")}</p>
+        <ul class="urls">
+          {#each access.addresses as a (a.url)}
+            <li>
+              <code class="url">{a.url}</code>
+              <button type="button" class="small" onclick={() => copy(a.url)}>{copied === a.url ? t("access.copied") : t("access.copy")}</button>
+              <span class="muted small">{a.interface}{#if a.network} · {t("access.network", { name: a.network.name, category: t("access.category." + a.network.category) })}{/if}</span>
+            </li>
+          {/each}
+        </ul>
+        {#each pub as a (a.url)}
+          <p class="alert warn" role="alert">{t("access.publicWarning", { name: a.network?.name ?? a.interface })}</p>
+        {/each}
+        {#if access.firewallRule === true}
+          <p class="muted small">{t("access.firewallOk")}</p>
+        {:else if access.firewallRule === false}
+          <p class="alert warn">{t("access.firewallMissing")} {t("access.firewallHowTo")}</p>
+        {/if}
+        <p class="muted small">{t("access.certHint")}</p>
+      {/if}
     </section>
   {/if}
 
@@ -153,6 +192,11 @@
   .fp { border-left: 2px solid var(--kb-primary); padding-left: var(--kb-space-4); display: flex; flex-direction: column; gap: var(--kb-space-2); }
   .fp code { font-size: 0.85rem; color: var(--kb-text); letter-spacing: 0.02em; }
   .small { font-size: 0.8rem; }
+  .access h2 { margin-bottom: var(--kb-space-2); }
+  .access p { margin: var(--kb-space-2) 0 0; }
+  .urls { list-style: none; padding: 0; margin: var(--kb-space-3) 0 0; display: flex; flex-direction: column; gap: var(--kb-space-2); }
+  .urls li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--kb-space-3); }
+  .url { font-size: 1.05rem; color: var(--kb-text); user-select: all; }
   .title h1 { margin: 0; }
   .title { margin-bottom: var(--kb-space-4); }
   .live { font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--kb-text-muted); display: inline-flex; align-items: center; gap: var(--kb-space-2); }

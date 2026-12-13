@@ -3,7 +3,7 @@
 > Fuente de continuidad entre sesiones. Actualizar al cerrar cada bloque de trabajo.
 
 **Última actualización:** 2026-12-13
-**Fase actual:** 05 — **subida reanudable implementada** (ADR-0016: motor, API y panel web con arrastrar y soltar, progreso, reintento automático y reanudación tras recargar). Fase 04 completa en el servidor y el panel (explorador, permisos, papelera, cuotas ADR-0015). App WPF con explorador y cola de transferencias reanudables con límite de velocidad (pendiente de validación real en KB-SERVER). Falta: cliente Android, prueba real >4 GB en el hardware del usuario (pendiente de validación real). De la Fase 03 queda SMART.
+**Fase actual:** 05 — **subida reanudable implementada** (ADR-0016: motor, API y panel web con arrastrar y soltar, progreso, reintento automático y reanudación tras recargar). Fase 04 completa en el servidor y el panel (explorador, permisos, papelera, cuotas ADR-0015). App WPF con explorador y cola de transferencias reanudables con límite de velocidad (pendiente de validación real en KB-SERVER). Acceso LAN verificado por el usuario (otra PC entró tras pasar la red del servidor a Privada); el Panel ahora muestra la dirección LAN, el perfil de red y el estado del firewall (`GET /admin/system/access`). Subida de 1,2 GB desde otra PC con reanudación observada por el usuario. Falta: cliente Android, prueba real >4 GB en el hardware del usuario (pendiente de validación real). De la Fase 03 queda SMART.
 **Rama de trabajo:** `claude/kind-faraday-u62zmd`
 
 ## Completado

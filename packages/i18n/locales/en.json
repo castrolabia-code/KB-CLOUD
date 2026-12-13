@@ -415,6 +415,16 @@
       "savedRenamed": "A file with that name already existed on your PC; saved as “{name}”.",
       "notFound": "{n} items no longer exist on your PC and were skipped.",
       "confirmClose": "Transfers are in progress. Closing stops them (you can resume later). Close anyway?"
+    },
+    "access": {
+      "allow": "Allow access from other PCs",
+      "allowConfirm": "A Windows firewall rule will be created that allows connections to port {port} only from the local network and only on private networks. Nothing is opened to the Internet. Windows will ask for administrator permission.",
+      "allowDone": "Firewall rule created.",
+      "allowFailed": "The firewall rule could not be created: {detail}",
+      "allowCancelled": "The rule was not created: administrator permission was cancelled.",
+      "openSettings": "Open network settings",
+      "remote": "The firewall rule is created on the server PC: open this app there.",
+      "refresh": "Check again"
     }
   },
   "setup": {
@@ -486,5 +496,24 @@
     "done": "Done! The server is running.",
     "openAdmin": "Open the admin app",
     "openAdminHint": "Close this wizard and open “KbCloudAdmin.exe” normally (without “Run as administrator”)."
+  },
+  "access": {
+    "title": "Access from other PCs at home",
+    "hint": "From another PC, phone or tablet on the same network, open this address:",
+    "copy": "Copy",
+    "copied": "Address copied",
+    "network": "Network “{name}”: {category}",
+    "category": {
+      "private": "private",
+      "public": "public",
+      "domain": "domain"
+    },
+    "publicWarning": "This PC's network “{name}” is set to Public, so Windows blocks other PCs. Change it to “Private network” in Settings → Network & internet → (your network) → Network profile type.",
+    "firewallOk": "Firewall: allowed only from the home network (private networks).",
+    "firewallMissing": "The firewall rule that lets other PCs at home connect is missing.",
+    "firewallHowTo": "On the server PC use “Allow access from other PCs” in the KB-CLOUD Admin app, or run as administrator: kbcloud-server firewall add --yes",
+    "none": "No local network address was found. Check that the server PC is connected to Wi-Fi or by cable.",
+    "localOnly": "The server is set to listen only on {address}: other PCs cannot connect.",
+    "certHint": "The first time, the browser shows a certificate warning: before accepting it, check that the fingerprint matches the one on this panel."
   }
 }

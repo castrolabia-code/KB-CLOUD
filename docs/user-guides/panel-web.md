@@ -4,7 +4,12 @@ Disponible desde la versión 0.3.0-dev, incluido en `kbcloud-server`.
 
 ## Abrirlo
 - En el propio servidor: `https://127.0.0.1:8443/` (o el puerto elegido).
-- Desde otro equipo de la red local (requiere `firewall add --yes`): `https://IP-DEL-SERVIDOR:8443/`.
+- Desde otro equipo de la red local: la dirección exacta aparece en el **Panel**, en la tarjeta "Acceso desde otras PCs de la casa" (p. ej. `https://192.168.1.110:8443/`).
+
+Si desde otra PC no abre:
+1. La red de la PC del servidor tiene que estar como **Red privada** (Configuración → Red e Internet → tu red → Tipo de perfil de red). Si está como pública, el Panel lo avisa.
+2. Tiene que existir la regla del firewall: botón **Permitir acceso desde otras PCs** en la app de Windows, o en una terminal de administrador `kbcloud-server firewall add --yes`. La regla sólo permite la red local, sólo en redes privadas; no abre nada hacia Internet ni toca el router.
+3. Algunos routers aíslan a los equipos conectados al Wi-Fi (redes de invitados): probá con la red principal o por cable.
 
 La primera vez el navegador avisa que el certificado no es de confianza: es **autofirmado** por tu servidor.
 Antes de continuar, compará la huella: en el servidor ejecutá `kbcloud-server identity show` y verificá que

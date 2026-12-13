@@ -464,6 +464,25 @@ paths:
               schema: { $ref: "#/components/schemas/SystemMetrics" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/system/access:
+    get:
+      tags: [admin-system]
+      operationId: getLanAccess
+      summary: How other devices of the local network can reach the server
+      description: |
+        Private IPv4 addresses of physical adapters that are up (virtual adapters
+        of hypervisors and containers are omitted), with the Windows network
+        category of each. The firewall rule from `firewall add` only applies to
+        `private` networks. Values the OS cannot report are `null`. Read-only:
+        nothing on the host is changed.
+      responses:
+        "200":
+          description: Local network access
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LanAccess" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /admin/events:
     get:
       tags: [admin-system]
@@ -1387,6 +1406,33 @@ components:
         rxBytesPerSec: { type: number, minimum: 0 }
         txBytesPerSec: { type: number, minimum: 0 }
         adapters: { type: integer, minimum: 1, description: "Physical adapters that are up (loopback, virtual and filter interfaces excluded)" }
+    LanAccess:
+      type: object
+      required: [port, allAddresses, addresses, firewallRule]
+      properties:
+        port: { type: integer }
+        allAddresses: { type: boolean, description: The listener binds every interface. }
+        addresses:
+          type: array
+          items:
+            type: object
+            required: [interface, address, url, network]
+            properties:
+              interface: { type: string, example: Wi-Fi }
+              address: { type: string, example: 192.168.1.110 }
+              url: { type: string, example: "https://192.168.1.110:8443/" }
+              network:
+                description: "`null` when the OS cannot tell (non-Windows, or the query failed)."
+                oneOf:
+                  - type: "null"
+                  - type: object
+                    required: [name, category]
+                    properties:
+                      name: { type: string }
+                      category: { type: string, enum: [private, public, domain] }
+        firewallRule:
+          type: [boolean, "null"]
+          description: The inbound rule created by `firewall add` exists; `null` when unknown.
     SystemMetrics:
       type: object
       required: [collectedAt, cpuPercent, memory, process, dataDirDisk, dataDirIO, serverUptimeS, hostUptimeS, temperatureC, diskSmart, network]

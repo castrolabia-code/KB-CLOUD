@@ -40,7 +40,7 @@ Commands:
   init [flags]                  Initialize a new data directory (non-interactive)
   run                           Run the server in the foreground (Ctrl+C to stop)
   service install|uninstall|start|stop|status   Manage the Windows service
-  firewall add|remove --yes     Add/remove a Private-profile, local-subnet-only firewall rule
+  firewall add|remove --yes [--port N]  Add/remove a Private-profile, local-subnet-only firewall rule
   identity show                 Show the server ID and certificate fingerprint
   storage list|add|relocate|remove|check        Manage storage areas
   user list|add|passwd|disable|enable|remove|totp-reset   Manage user accounts
@@ -281,6 +281,7 @@ func cmdFirewall(args []string) error {
 	}
 	fs, dd := newFlags("firewall")
 	yes := fs.Bool("yes", false, "confirm the change to the Windows firewall")
+	port := fs.Int("port", 0, "server port (default: the port in config.json)")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -289,17 +290,33 @@ func cmdFirewall(args []string) error {
 	}
 	switch args[0] {
 	case "add":
-		c, err := config.Load(*dd)
-		if err != nil {
-			return err
+		p := *port
+		if p == 0 {
+			c, err := config.Load(*dd)
+			if err != nil {
+				return err
+			}
+			p = c.Port
+		}
+		if p < 1 || p > 65535 {
+			return fmt.Errorf("invalid port %d", p)
 		}
 		exe, err := os.Executable()
 		if err != nil {
 			return err
 		}
-		return winsvc.AddFirewallRule(exe, c.Port)
+		if err := winsvc.AddFirewallRule(exe, p); err != nil {
+			return err
+		}
+		fmt.Printf("Firewall rule %q is in place: TCP %d, Private networks only, local subnet only.\n", winsvc.DisplayName, p)
+		fmt.Println("If other PCs still cannot connect, check that this PC's network is set to Private (Get-NetConnectionProfile).")
+		return nil
 	case "remove":
-		return winsvc.RemoveFirewallRule()
+		if err := winsvc.RemoveFirewallRule(); err != nil {
+			return err
+		}
+		fmt.Println("Firewall rule removed.")
+		return nil
 	}
 	return fmt.Errorf("unknown firewall action %q", args[0])
 }

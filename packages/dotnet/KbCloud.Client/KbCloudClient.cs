@@ -170,6 +170,9 @@ public sealed partial class KbCloudClient : IDisposable
     public Task<SystemMetrics?> GetMetricsAsync(CancellationToken ct = default) =>
         SendAsync(HttpMethod.Get, "admin/system/metrics", null, ApiJson.Default.SystemMetrics, true, ct);
 
+    public Task<LanAccess?> GetLanAccessAsync(CancellationToken ct = default) =>
+        SendAsync(HttpMethod.Get, "admin/system/access", null, ApiJson.Default.LanAccess, true, ct);
+
     public async Task<IReadOnlyList<StorageArea>> GetAreasAsync(CancellationToken ct = default) =>
         (await SendAsync(HttpMethod.Get, "admin/storage/areas", null, ApiJson.Default.ItemListStorageArea, true, ct).ConfigureAwait(false))!.Items;
 

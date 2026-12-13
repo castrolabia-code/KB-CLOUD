@@ -17,6 +17,11 @@ export interface User {
 }
 export interface BrowserSession { accessExpiresAt: string; refreshExpiresAt: string; sessionId: string; user: User }
 export interface Disk { totalBytes: number; freeBytes: number }
+export interface LanAccess {
+  port: number; allAddresses: boolean; firewallRule: boolean | null;
+  addresses: { interface: string; address: string; url: string; network: { name: string; category: "private" | "public" | "domain" } | null }[];
+}
+
 export interface SystemMetrics {
   collectedAt: string; cpuPercent: number | null;
   memory: { totalBytes: number; availableBytes: number; usedBytes: number } | null;

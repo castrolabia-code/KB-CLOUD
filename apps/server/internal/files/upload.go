@@ -475,13 +475,27 @@ func (s *Service) AbortUpload(ctx context.Context, a Actor, id string) error {
 	if err != nil {
 		return err
 	}
+	// A client that cancels aborts its in-flight chunk and immediately sends
+	// the DELETE; the server may still be finishing that chunk. Wait briefly
+	// for it instead of answering "busy", which left the partial behind.
 	rt := s.rt(id)
-	if !rt.mu.TryLock() {
-		return ErrUploadBusy
+	deadline := time.Now().Add(abortWait)
+	for !rt.mu.TryLock() {
+		if time.Now().After(deadline) {
+			return ErrUploadBusy
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(50 * time.Millisecond):
+		}
 	}
 	defer rt.mu.Unlock()
 	return s.discard(ctx, u)
 }
+
+// abortWait bounds how long AbortUpload waits for a chunk in progress.
+var abortWait = 10 * time.Second
 
 // discard removes the partial file and the session. The partial is server
 // temporary data, never a user's file.

@@ -170,6 +170,10 @@ func TestEndToEndLifecycle(t *testing.T) {
 	if code != 200 || body["memory"] == nil || body["temperatureC"] != nil {
 		t.Fatalf("metrics: %d %v", code, body)
 	}
+	code, body = r.do(t, "GET", "/api/v1/admin/system/access", nil, nil)
+	if _, ok := body["addresses"].([]any); code != 200 || !ok || body["port"] == nil {
+		t.Fatalf("access: %d %v", code, body)
+	}
 
 	// Register storage over the API.
 	disk := t.TempDir()

@@ -43,6 +43,14 @@ public sealed record Session(string Id, string UserId, string DeviceName, string
 public sealed record ActivityEntry(long Id, DateTimeOffset At, string? Actor, string Action, string? Target,
     string Outcome, string? RemoteIp, string? Details);
 
+/// <summary>How other devices of the home network reach the server (GET admin/system/access).</summary>
+public sealed record LanAccess(int Port, bool AllAddresses, IReadOnlyList<LanAddress> Addresses, bool? FirewallRule);
+
+public sealed record LanAddress(string Interface, string Address, string Url, NetworkProfile? Network);
+
+/// <summary>Windows network category: private, public or domain.</summary>
+public sealed record NetworkProfile(string Name, string Category);
+
 internal sealed record ItemList<T>(IReadOnlyList<T> Items);
 
 internal sealed record ErrorEnvelope(ErrorBody? Error);
@@ -61,6 +69,7 @@ internal sealed record RefreshRequest(string RefreshToken);
 [JsonSerializable(typeof(ServerInfo))]
 [JsonSerializable(typeof(Tokens))]
 [JsonSerializable(typeof(SystemMetrics))]
+[JsonSerializable(typeof(LanAccess))]
 [JsonSerializable(typeof(ItemList<StorageArea>))]
 [JsonSerializable(typeof(ItemList<User>))]
 [JsonSerializable(typeof(ItemList<Session>))]

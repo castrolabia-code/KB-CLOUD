@@ -415,6 +415,16 @@
       "savedRenamed": "Ya había un archivo con ese nombre en tu PC; se guardó como “{name}”.",
       "notFound": "{n} elementos ya no existen en tu PC y se omitieron.",
       "confirmClose": "Hay transferencias en curso. Si cerrás, se detienen (podés retomarlas después). ¿Cerrar igual?"
+    },
+    "access": {
+      "allow": "Permitir acceso desde otras PCs",
+      "allowConfirm": "Se va a crear una regla en el firewall de Windows que permite conexiones al puerto {port} solo desde la red local y solo en redes privadas. No se abre nada hacia Internet. Windows va a pedir permiso de administrador.",
+      "allowDone": "Regla del firewall creada.",
+      "allowFailed": "No se pudo crear la regla del firewall: {detail}",
+      "allowCancelled": "No se creó la regla: se canceló el permiso de administrador.",
+      "openSettings": "Abrir configuración de red",
+      "remote": "La regla del firewall se crea en la PC del servidor: abrí esta app allí.",
+      "refresh": "Volver a comprobar"
     }
   },
   "setup": {
@@ -486,5 +496,24 @@
     "done": "¡Listo! El servidor está funcionando.",
     "openAdmin": "Abrir la app de administración",
     "openAdminHint": "Cerrá este asistente y abrí «KbCloudAdmin.exe» normalmente (sin «Ejecutar como administrador»)."
+  },
+  "access": {
+    "title": "Acceso desde otras PCs de la casa",
+    "hint": "Desde otra PC, celular o tablet conectada a la misma red, abrí esta dirección:",
+    "copy": "Copiar",
+    "copied": "Dirección copiada",
+    "network": "Red «{name}»: {category}",
+    "category": {
+      "private": "privada",
+      "public": "pública",
+      "domain": "de dominio"
+    },
+    "publicWarning": "La red «{name}» de esta PC está marcada como pública, así que Windows bloquea a las otras PCs. Cambiala a «Red privada» en Configuración → Red e Internet → (tu red) → Tipo de perfil de red.",
+    "firewallOk": "Firewall: permitido solo desde la red de la casa (redes privadas).",
+    "firewallMissing": "Falta la regla del firewall que deja entrar a las otras PCs de la casa.",
+    "firewallHowTo": "En la PC del servidor usá «Permitir acceso desde otras PCs» en la app KB-CLOUD Admin, o ejecutá como administrador: kbcloud-server firewall add --yes",
+    "none": "No se encontró ninguna dirección de la red local. Revisá que la PC del servidor esté conectada al Wi-Fi o por cable.",
+    "localOnly": "El servidor está configurado para atender solo en {address}: las otras PCs no pueden entrar.",
+    "certHint": "La primera vez, el navegador muestra un aviso de certificado: antes de aceptarlo, comprobá que la huella coincida con la de este panel."
   }
 }

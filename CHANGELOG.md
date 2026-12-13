@@ -8,11 +8,17 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - Identidad visual: paleta tomada del logo oficial (grafito, acero, plata, oro bronce), logo integrado en el inicio de sesión y en la cabecera del panel web y de la app WPF; etiquetas en versalitas espaciadas, cifras tabulares, oro sólo para la acción principal y la sección activa. Contraste AA verificado en tema oscuro y claro.
 - Licencia: el código pasa a Apache-2.0 (decisión de Castro Labs). Nombre y logo reservados como marcas (`NOTICE`, `TRADEMARKS.md`).
 
+### Fixed — Fase 05
+- Cancelar una subida en curso podía no descartar lo ya enviado (el servidor respondía "ocupado" mientras terminaba la parte interrumpida), y al volver a subir el archivo continuaba desde ahí. Ahora el servidor espera a que termine esa parte y descarta la subida.
+- La prueba automática de la app de Windows quedaba colgada al cerrar (pedía confirmar con una transferencia de ejemplo activa).
+
 ### Added — Fase 05 (en curso)
 - Subida de archivos reanudable (ADR-0016) desde el panel web: botón "Subir archivos" y arrastrar y soltar, progreso por archivo, reintento automático si se corta la conexión, y si se cierra la pestaña basta con volver a elegir el mismo archivo para continuar desde donde quedó. Se pregunta antes de enviar si el nombre ya existe ("Conservar ambos" o "Reemplazar"; el archivo reemplazado va a la papelera). El espacio se reserva al empezar: si no entra, no se envía nada. Se conserva la fecha de modificación original.
 - Subida de carpetas completas ("Subir carpeta" o arrastrando la carpeta): se recrea la estructura y, si la carpeta ya existe, se combina con ella; ante varios nombres repetidos se responde una sola vez ("Conservar ambos en todos" / "Reemplazar todos").
 - App de Windows: nueva pestaña **Archivos** con explorador completo, cola de subidas y descargas reanudables (archivos y carpetas, arrastrar desde el Explorador), verificación SHA-256 antes de publicar, descargas que nunca sobrescriben archivos locales, y límite de velocidad de subida y descarga.
 - Cliente .NET (`KbCloud.Client`): API de archivos, subidas y descargas reanudables con límite de ancho de banda; probado contra el servidor real.
+- Acceso desde otras PCs de la casa: el Panel (web y app de Windows) muestra la dirección para entrar desde la red local (p. ej. `https://192.168.1.110:8443/`), avisa si Windows tiene la red marcada como **pública** (motivo habitual de que las otras PCs no puedan entrar) y si falta la regla del firewall. En la app, botón **Permitir acceso desde otras PCs** (pide confirmación y permiso de administrador; la regla sólo vale para la red local y redes privadas). API `GET /admin/system/access`.
+- `kbcloud-server firewall add` ahora confirma lo que hizo, acepta `--port` y no duplica la regla si se ejecuta dos veces.
 - API: `/files/uploads`, `/files/uploads/{id}` (PUT de partes con `Upload-Offset`), `/files/uploads/{id}/complete`; 6 códigos de error `upload.*`. Verificación SHA-256 opcional al completar.
 
 ### Added — Fase 04

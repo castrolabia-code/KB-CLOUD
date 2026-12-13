@@ -76,7 +76,159 @@ public partial class MainWindow : Window
         }
         await RefreshMetrics();
         _timer.Start();
+        await LoadAccess();
     });
+
+    private sealed record AccessRow(string Url, string Detail);
+
+    private LanAccess? _access;
+
+    /// <summary>The firewall rule can only be created from the server PC itself.</summary>
+    private bool ServerIsLocal
+    {
+        get
+        {
+            if (!Uri.TryCreate(_profile.BaseUri, UriKind.Absolute, out var b))
+            {
+                return false;
+            }
+            if (b.IsLoopback)
+            {
+                return true;
+            }
+            try
+            {
+                return System.Net.IPAddress.TryParse(b.Host, out var ip)
+                    && System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+                        .SelectMany(n => n.GetIPProperties().UnicastAddresses).Any(u => u.Address.Equals(ip));
+            }
+            catch (System.Net.NetworkInformation.NetworkInformationException)
+            {
+                return false;
+            }
+        }
+    }
+
+    private static string ServerExe =>
+        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "KB-CLOUD", "kbcloud-server.exe");
+
+    private async Task LoadAccess()
+    {
+        try
+        {
+            _access = await _client.GetLanAccessAsync();
+        }
+        catch (ApiException)
+        {
+            _access = null; // older server or no permission: the card stays hidden
+        }
+        ShowAccess(_access);
+    }
+
+    internal void ShowAccess(LanAccess? a)
+    {
+        AccessCard.Visibility = a is null ? Visibility.Collapsed : Visibility.Visible;
+        if (a is null)
+        {
+            return;
+        }
+        AccessList.ItemsSource = a.Addresses.Select(x => new AccessRow(x.Url, x.Network is { } n
+            ? $"{x.Interface} · {Loc.T("access.network", ("name", n.Name), ("category", Loc.T("access.category." + n.Category)))}"
+            : x.Interface)).ToList();
+        AccessHint.Text = a.Addresses.Count > 0 ? Loc.T("access.hint")
+            : a.AllAddresses ? Loc.T("access.none") : Loc.T("access.localOnly", ("address", "127.0.0.1"));
+        var pub = a.Addresses.Where(x => x.Network?.Category == "public").Select(x => x.Network!.Name).Distinct().ToList();
+        AccessWarn.Text = string.Join("\n", pub.Select(n => Loc.T("access.publicWarning", ("name", n))));
+        AccessWarn.Visibility = pub.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        NetworkSettingsButton.Visibility = pub.Count > 0 && ServerIsLocal ? Visibility.Visible : Visibility.Collapsed;
+        AccessFirewall.Text = a.FirewallRule switch
+        {
+            true => Loc.T("access.firewallOk"),
+            false => Loc.T("access.firewallMissing") + " " + (ServerIsLocal ? "" : Loc.T("admin.access.remote")),
+            null => "",
+        };
+        AccessFirewall.Visibility = a.FirewallRule is null ? Visibility.Collapsed : Visibility.Visible;
+        AllowAccessButton.Visibility = a.FirewallRule == false && ServerIsLocal && System.IO.File.Exists(ServerExe) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void CopyUrl_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string url })
+        {
+            try
+            {
+                Clipboard.SetText(url);
+                Status(Loc.T("access.copied"));
+            }
+            catch (System.Runtime.InteropServices.COMException)
+            {
+                // Another app holds the clipboard; the address stays selectable in the box.
+            }
+        }
+    }
+
+    private async void RefreshAccess_Click(object sender, RoutedEventArgs e) => await LoadAccess();
+
+    private void NetworkSettings_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:network-status") { UseShellExecute = true });
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            Status(ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Runs "kbcloud-server firewall add --yes --port N" elevated, after an
+    /// explicit confirmation. The rule is Private-profile and local-subnet only.
+    /// </summary>
+    private async void AllowAccess_Click(object sender, RoutedEventArgs e)
+    {
+        if (_access is null)
+        {
+            return;
+        }
+        var port = _access.Port.ToString(CultureInfo.InvariantCulture);
+        var (choice, _) = PromptWindow.Ask(this, Loc.T("admin.access.allow"), Loc.T("admin.access.allowConfirm", ("port", port)), null,
+            Loc.T("admin.access.allow"), Loc.T("common.cancel"));
+        if (choice != 0)
+        {
+            return;
+        }
+        AllowAccessButton.IsEnabled = false;
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo(ServerExe) { UseShellExecute = true, Verb = "runas", WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden };
+            foreach (var arg in new[] { "firewall", "add", "--yes", "--port", port })
+            {
+                psi.ArgumentList.Add(arg);
+            }
+            using var p = System.Diagnostics.Process.Start(psi);
+            if (p is null)
+            {
+                return;
+            }
+            await p.WaitForExitAsync();
+            Status(p.ExitCode == 0 ? Loc.T("admin.access.allowDone")
+                : Loc.T("admin.access.allowFailed", ("detail", "exit " + p.ExitCode.ToString(CultureInfo.InvariantCulture))));
+        }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            Status(Loc.T("admin.access.allowCancelled")); // ERROR_CANCELLED: UAC declined
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            Status(Loc.T("admin.access.allowFailed", ("detail", ex.Message)));
+        }
+        finally
+        {
+            AllowAccessButton.IsEnabled = true;
+        }
+        await LoadAccess();
+    }
 
     private async Task RefreshMetrics()
     {

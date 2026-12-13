@@ -257,3 +257,36 @@ func TestUploadRecoveryAndExpiry(t *testing.T) {
 		t.Fatal("published file touched by expiry")
 	}
 }
+
+// Cancelling sends DELETE while the aborted chunk may still hold the session:
+// the abort waits for it instead of failing with "busy" and keeping the part.
+func TestUploadAbortWaitsForChunkInProgress(t *testing.T) {
+	f := setup(t)
+	u, err := f.svc.CreateUpload(f.ctx, f.admin, NewUpload{AreaID: f.areaA.ID, Name: "c.bin", Size: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.chunk(f.admin, u.ID, 0, []byte("12345")); err != nil {
+		t.Fatal(err)
+	}
+	rt := f.svc.rt(u.ID)
+	rt.mu.Lock()
+	go func() { time.Sleep(200 * time.Millisecond); rt.mu.Unlock() }()
+	if err := f.svc.AbortUpload(f.ctx, f.admin, u.ID); err != nil {
+		t.Fatalf("abort during chunk: %v", err)
+	}
+	if _, err := f.svc.GetUpload(f.ctx, f.admin, u.ID); !errors.Is(err, ErrUploadNotFound) {
+		t.Fatalf("session must be gone: %v", err)
+	}
+
+	old := abortWait
+	abortWait = 100 * time.Millisecond
+	defer func() { abortWait = old }()
+	u, _ = f.svc.CreateUpload(f.ctx, f.admin, NewUpload{AreaID: f.areaA.ID, Name: "d.bin", Size: 10})
+	rt = f.svc.rt(u.ID)
+	rt.mu.Lock()
+	defer rt.mu.Unlock()
+	if err := f.svc.AbortUpload(f.ctx, f.admin, u.ID); !errors.Is(err, ErrUploadBusy) {
+		t.Fatalf("a chunk that never ends must still report busy: %v", err)
+	}
+}
