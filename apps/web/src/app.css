@@ -90,3 +90,4 @@ meter:-moz-meter-sub-sub-optimum::-moz-meter-bar { background: var(--kb-danger);
 
 form.inline { display: flex; gap: var(--kb-space-3); flex-wrap: wrap; align-items: flex-end; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

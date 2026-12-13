@@ -6,6 +6,7 @@
   import Login from "./views/Login.svelte";
   import Dashboard from "./views/Dashboard.svelte";
   import Storage from "./views/Storage.svelte";
+  import Files from "./views/Files.svelte";
   import Users from "./views/Users.svelte";
   import Sessions from "./views/Sessions.svelte";
   import Activity from "./views/Activity.svelte";
@@ -17,8 +18,8 @@
   let route = $state(location.hash.slice(2) || "");
   let theme = $state<Theme>(currentTheme());
 
-  const adminViews = ["dashboard", "storage", "users", "sessions", "activity", "account"] as const;
-  const userViews = ["account"] as const;
+  const adminViews = ["dashboard", "files", "storage", "users", "sessions", "activity", "account"] as const;
+  const userViews = ["files", "account"] as const;
   let views = $derived<readonly string[]>(me?.role === "admin" ? adminViews : userViews);
   let current = $derived(views.includes(route) ? route : views[0]);
 
@@ -88,6 +89,7 @@
     </nav>
     <main>
       {#if current === "dashboard"}<Dashboard />
+      {:else if current === "files"}<Files {me} />
       {:else if current === "storage"}<Storage />
       {:else if current === "users"}<Users {me} />
       {:else if current === "sessions"}<Sessions />
@@ -126,7 +128,7 @@
   .compact select { min-height: 32px; padding: 2px var(--kb-space-2); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @media (max-width: 760px) {
-    .shell { grid-template-columns: 1fr; }
+    .shell { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; }
     nav { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--kb-border); padding: 0; }
     nav a { border-left: none; border-bottom: 2px solid transparent; padding: var(--kb-space-3) var(--kb-space-4); }
     nav a[aria-current="page"] { border-bottom-color: var(--kb-primary); }

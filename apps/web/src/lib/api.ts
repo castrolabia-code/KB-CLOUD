@@ -95,3 +95,17 @@ export const get = <T>(path: string) => api<T>("GET", path);
 export const post = <T>(path: string, body: unknown = {}) => api<T>("POST", path, body);
 export const patch = <T>(path: string, body: unknown) => api<T>("PATCH", path, body);
 export const del = (path: string) => api<void>("DELETE", path);
+export const put = <T>(path: string, body: unknown) => api<T>("PUT", path, body);
+
+// Files (ADR-0014)
+export type FileAccess = "read" | "write";
+export type OnConflict = "fail" | "rename";
+export interface FileRoot { areaId: string; areaName: string; path: string; name: string; access: FileAccess; status: StorageStatus }
+export interface FileEntry { name: string; path: string; isDir: boolean; size: number | null; modified: string; link: boolean }
+export interface FileListing { areaId: string; path: string; access: FileAccess; entries: FileEntry[]; total: number; offset: number }
+export interface TrashItem { id: string; areaId: string; originalPath: string; name: string; isDir: boolean; size: number | null; deletedBy?: string; deletedAt: string }
+export interface FileGrant { areaId: string; userId: string; path: string; access: FileAccess; createdBy?: string; createdAt: string }
+
+/** Query string for an area-relative path. */
+export const fileQuery = (area: string, path: string) =>
+  `area=${encodeURIComponent(area)}&path=${encodeURIComponent(path)}`;

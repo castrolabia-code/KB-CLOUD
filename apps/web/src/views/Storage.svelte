@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { del, get, post, storageKinds, type StorageArea, type StorageKind } from "../lib/api";
+  import { del, get, post, put, storageKinds, type FileAccess, type FileGrant, type StorageArea, type StorageKind, type User } from "../lib/api";
   import { t, tError } from "../lib/i18n.svelte";
   import { bytes, dateTime } from "../lib/format";
 
@@ -15,6 +15,44 @@
   let kind = $state<StorageKind>("folder");
   let relocating = $state<string | null>(null);
   let newPath = $state("");
+
+  // Folder grants (ADR-0014): who may read or write which folder of an area.
+  let granting = $state<string | null>(null);
+  let grants = $state<FileGrant[]>([]);
+  let users = $state<User[]>([]);
+  let gUser = $state("");
+  let gPath = $state("");
+  let gAccess = $state<FileAccess>("read");
+  let gUserObj = $derived(users.find((u) => u.id === gUser));
+  const userName = (id: string) => users.find((u) => u.id === id)?.displayName ?? id;
+
+  async function openGrants(a: StorageArea) {
+    if (granting === a.id) { granting = null; return; }
+    error = "";
+    try {
+      if (users.length === 0) users = (await get<{ items: User[] }>("/admin/users")).items.filter((u) => u.role !== "admin");
+      grants = (await get<{ items: FileGrant[] }>(`/admin/files/grants?area=${encodeURIComponent(a.id)}`)).items;
+      granting = a.id; gUser = users[0]?.id ?? ""; gPath = ""; gAccess = "read";
+    } catch (e) { error = tError(e); }
+  }
+
+  async function reloadGrants(id: string) {
+    grants = (await get<{ items: FileGrant[] }>(`/admin/files/grants?area=${encodeURIComponent(id)}`)).items;
+  }
+
+  async function addGrant(e: SubmitEvent, a: StorageArea) {
+    e.preventDefault();
+    const access = gUserObj?.role === "guest" ? "read" : gAccess;
+    if (await run(() => put("/admin/files/grants", { areaId: a.id, userId: gUser, path: gPath.trim(), access }), t("web.grants.saved"))) {
+      gPath = "";
+      await reloadGrants(a.id);
+    }
+  }
+
+  async function removeGrant(g: FileGrant) {
+    const q = `area=${encodeURIComponent(g.areaId)}&user=${encodeURIComponent(g.userId)}&path=${encodeURIComponent(g.path)}`;
+    if (await run(() => del(`/admin/files/grants?${q}`), t("web.grants.removed"))) await reloadGrants(g.areaId);
+  }
 
   async function load() {
     try {
@@ -81,10 +119,51 @@
               <td>{a.capacity ? t("web.storage.freeOf", { free: bytes(a.capacity.freeBytes) ?? "", total: bytes(a.capacity.totalBytes) ?? "" }) : t("common.unavailable")}</td>
               <td>{dateTime(a.lastSeenAt) ?? t("common.unavailable")}</td>
               <td><div class="row">
+                <button class="small" disabled={busy} aria-expanded={granting === a.id} onclick={() => openGrants(a)}>{t("web.grants.title")}</button>
                 <button class="small" disabled={busy} onclick={() => { relocating = relocating === a.id ? null : a.id; newPath = a.path; }}>{t("web.storage.relocate")}</button>
                 <button class="small danger" disabled={busy} onclick={() => remove(a)}>{t("web.storage.remove")}</button>
               </div></td>
             </tr>
+            {#if granting === a.id}
+              <tr><td colspan="7" class="grants">
+                <h3>{t("web.grants.title")} · {a.name}</h3>
+                <p class="muted">{t("web.grants.hint")}</p>
+                {#if grants.length === 0}
+                  <p class="muted">{t("web.grants.none")}</p>
+                {:else}
+                  <table>
+                    <thead><tr><th>{t("web.grants.user")}</th><th>{t("web.grants.folder")}</th><th>{t("web.grants.access")}</th><th></th></tr></thead>
+                    <tbody>
+                      {#each grants as g (g.userId + "/" + g.path)}
+                        <tr>
+                          <td>{userName(g.userId)}</td>
+                          <td><code>/{g.path}</code>{#if !g.path} <span class="muted">{t("web.grants.wholeArea")}</span>{/if}</td>
+                          <td>{t("web.grants.level." + g.access)}</td>
+                          <td><button class="small danger" disabled={busy} onclick={() => removeGrant(g)}>{t("web.grants.remove")}</button></td>
+                        </tr>
+                      {/each}
+                    </tbody>
+                  </table>
+                {/if}
+                {#if users.length === 0}
+                  <p class="muted">{t("web.grants.noUsers")}</p>
+                {:else}
+                  <form class="inline" onsubmit={(e) => addGrant(e, a)}>
+                    <label>{t("web.grants.user")}
+                      <select bind:value={gUser}>{#each users as u (u.id)}<option value={u.id}>{u.displayName} ({t("roles." + u.role)})</option>{/each}</select>
+                    </label>
+                    <label class="grow">{t("web.grants.folder")}<input bind:value={gPath} maxlength="1024" placeholder={t("web.grants.folderPlaceholder")} /></label>
+                    <label>{t("web.grants.access")}
+                      <select bind:value={gAccess} disabled={gUserObj?.role === "guest"}>
+                        <option value="read">{t("web.grants.level.read")}</option>
+                        {#if gUserObj?.role !== "guest"}<option value="write">{t("web.grants.level.write")}</option>{/if}
+                      </select>
+                    </label>
+                    <button class="primary" disabled={busy || !gUser}>{t("web.grants.add")}</button>
+                  </form>
+                {/if}
+              </td></tr>
+            {/if}
             {#if relocating === a.id}
               <tr><td colspan="7">
                 <form class="inline" onsubmit={(e) => relocate(e, a)}>
@@ -117,4 +196,6 @@
 
 <style>
   .grow { flex: 1; min-width: 240px; }
+  .grants { background: var(--kb-bg); padding: var(--kb-space-4); }
+  .grants table { margin-bottom: var(--kb-space-3); }
 </style>

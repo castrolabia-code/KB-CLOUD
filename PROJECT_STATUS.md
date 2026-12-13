@@ -3,13 +3,14 @@
 > Fuente de continuidad entre sesiones. Actualizar al cerrar cada bloque de trabajo.
 
 **Última actualización:** 2026-12-13
-**Fase actual:** 03 — **panel web, app WPF y asistente de primer arranque implementados**; falta SMART (temperatura/salud de discos).
+**Fase actual:** 04 — **explorador de archivos implementado** (motor, API y panel web: permisos por carpeta, papelera, copiar/mover entre discos, descarga). Falta: cuotas, subida de archivos (Fase 05), explorador en la app WPF. De la Fase 03 queda SMART.
 **Rama de trabajo:** `claude/kind-faraday-u62zmd`
 
 ## Completado
 - **Fase 00**: monorepo, OpenAPI, i18n, design system, ADR-0001…0010, modelo de amenazas, CI.
 - **Fase 01**: motor Go (`apps/server`): servicio Windows, SQLite WAL, identidad TLS, áreas de almacenamiento, diagnóstico.
 - **Fase 03 (parcial)**: panel web Svelte embebido + sesiones de navegador por cookie (ADR-0011); QR para 2FA; app WPF de administración + biblioteca `KbCloud.Client` (ADR-0012); licencia Apache-2.0. Paquete de prueba Windows entregado al usuario (0.2.0-dev, sin panel).
+- **Fase 04 (núcleo)**: ADR-0014; paquete `files` sobre `os.Root` con rechazo de enlaces; permisos por carpeta (prefijo más largo, invitados sólo lectura); papelera por área con `info.json` y sin purga automática; copia temp+fsync+rename; mover entre áreas = copiar + papelera; API `/files/*` y `/admin/files/grants`; explorador y gestión de permisos en el panel web (verificado con Playwright en escritorio y móvil).
 - **Fase 02**: cuentas, roles, Argon2id, sesiones por dispositivo, refresh rotativo, TOTP + recuperación, limitación de intentos, API `/auth` y `/admin/users|sessions|activity`, CLI `user`.
 
 ## CI (GitHub Actions) — resultados observados
@@ -23,7 +24,9 @@
 |---|---|
 | Servicio Windows real (SCM, LocalService, ACLs `icacls`, firewall `netsh`) | Requiere prueba manual en la Juana Manso SF20GM7; el CI sólo cubre tests y la CLI. |
 | RAM en reposo y tiempo de login en el N4020 | Requiere el equipo físico. |
-| Permisos por carpeta / por dispositivo y restricciones de invitado sobre archivos | Dependen del explorador (Fase 04). |
+| Permisos por dispositivo | Pendiente (los permisos por carpeta y por rol ya están). |
+| Cuotas por usuario/área con reservas concurrentes | Pendiente de Fase 04; necesita la subida (Fase 05) para tener efecto. |
+| Explorador en Windows real (rutas con mayúsculas, NTFS, junctions) | La lógica corre en el CI de Windows; falta prueba manual del usuario. |
 | Vinculación QR/PIN | Fase 08. |
 | Panel web en Windows real (Edge/Chrome, advertencia de certificado autofirmado) | Requiere prueba manual del usuario. |
 | App WPF y asistente `--setup` en uso interactivo | Compilan y pasan `--self-test` en CI (Windows real); requieren prueba manual: elevación UAC, alta del servicio, ACLs y firewall. |
@@ -52,7 +55,12 @@ Ver `docs/architecture/adr/`. Resumen: Go 1.26 + SQLite Go puro; archivos en dis
 - Tests de permisos Unix en Windows (CI) → condicionados por SO.
 - Política de contraseñas: falso positivo por subcadena del usuario ("ana" en "manzanas") → ahora exige ≥10 caracteres sin el nombre de usuario + test.
 
-## Próximos pasos (Fase 03)
+## Próximos pasos (Fase 04 → 05)
+1. Cuotas con reservas concurrentes (antes de habilitar la subida).
+2. Fase 05: subida reanudable (chunks, hash, límites de flujo propios fuera de `limitBody`).
+3. Explorador y gestión de permisos en la app WPF; eventos SSE `files.changed`.
+
+## Próximos pasos (Fase 03, histórico)
 1. ~~.NET~~ ✅ .NET 10 LTS; app WPF base hecha. Ampliar: crear usuarios / autorizar carpetas desde la app.
 2. ~~Panel web~~ ✅ (incluye QR del secreto TOTP, verificado decodificándolo con jsQR).
 3. ~~Asistente de primer arranque~~ ✅ `KbCloudAdmin.exe --setup` (elevado) que usa la CLI probada; sin endpoint nuevo en la API.

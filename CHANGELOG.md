@@ -8,7 +8,18 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - Identidad visual: paleta tomada del logo oficial (grafito, acero, plata, oro bronce), logo integrado en el inicio de sesión y en la cabecera del panel web y de la app WPF; etiquetas en versalitas espaciadas, cifras tabulares, oro sólo para la acción principal y la sección activa. Contraste AA verificado en tema oscuro y claro.
 - Licencia: el código pasa a Apache-2.0 (decisión de Castro Labs). Nombre y logo reservados como marcas (`NOTICE`, `TRADEMARKS.md`).
 
-### Added — Fase 03 (en curso)
+### Added — Fase 04 (en curso)
+- Explorador de archivos (ADR-0014): navegar, crear carpetas, renombrar, copiar y mover (también entre discos), enviar a la papelera, restaurar y descargar, desde el panel web. Nunca se sobrescribe: ante un nombre repetido se ofrece "conservar ambos".
+- Permisos por carpeta: el administrador asigna lectura o lectura y escritura por usuario desde Almacenamiento → Permisos. Los invitados sólo pueden leer. Los usuarios estándar ahora ven la sección Archivos.
+- Papelera por almacenamiento (`.kbcloud-trash`), recuperable aun sin la base de datos; sólo un administrador puede eliminar definitivamente.
+- Un disco desconectado o reemplazado se informa como "no disponible" (`storage.area_unavailable`), nunca como carpeta vacía.
+- API: `/files/roots|list|stat|download|mkdir|rename|copy|move|trash`, `/files/trash/{id}/restore`, `/admin/files/grants`; 10 códigos de error estables nuevos.
+
+### Fixed — Fase 04
+- Panel web en móvil: el menú superior se estiraba ocupando media pantalla cuando había pocas secciones.
+- OpenAPI declaraba una licencia propietaria; corregido a Apache-2.0.
+
+### Added — Fase 03
 - Panel web de administración (Svelte 5 + TypeScript + Vite) embebido en `kbcloud-server`; guía `docs/user-guides/panel-web.md`.
 - Sesiones de navegador con cookies `__Host-kb_at` / `__Secure-kb_rt` HttpOnly + `X-KB-CSRF` (ADR-0011); OpenAPI 0.2.0 con `cookieAuth` y `BrowserSession`.
 - App de administración de escritorio WPF (.NET 10, `apps/server-admin`): conexión con verificación de huella, login con 2FA, sesión recordada con DPAPI, panel de métricas, almacenamiento, usuarios, dispositivos, actividad; `--self-test` para el CI de Windows.
