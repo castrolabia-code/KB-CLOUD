@@ -300,6 +300,7 @@
     "back": "Back",
     "install": "Install",
     "run": {
+      "copy": "Program copied to",
       "init": "Initial configuration and administrator account",
       "keep": "Existing installation kept",
       "service": "Windows service installed",

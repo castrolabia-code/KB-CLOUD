@@ -214,11 +214,54 @@ public partial class SetupWindow : Window
         RunLog.ScrollIntoView(RunLog.Items[^1]);
     }
 
+    /// <summary>Where the service runs from: the service account cannot read user profiles (e.g. Downloads).</summary>
+    private static string InstalledExePath =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "KB-CLOUD", "kbcloud-server.exe");
+
+    /// <summary>
+    /// Copies kbcloud-server.exe to Program Files (stopping a running service first, as an update would)
+    /// and returns the CLI for the installed copy, or null on failure.
+    /// </summary>
+    private async Task<ServerCli?> CopyToProgramFiles()
+    {
+        var source = Path.GetFullPath(ExePath.Text.Trim());
+        var target = InstalledExePath;
+        if (string.Equals(source, target, StringComparison.OrdinalIgnoreCase))
+        {
+            return new ServerCli(target);
+        }
+        if (File.Exists(target))
+        {
+            await new ServerCli(target).ServiceStopAsync(); // "not installed" is fine here
+        }
+        string? error = null;
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(source, target, overwrite: true);
+                Log("setup.run.copy", true, target);
+                return new ServerCli(target);
+            }
+            catch (IOException ex)
+            {
+                error = ex.Message; // the old process may still be releasing the file
+                await Task.Delay(1000);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                error = ex.Message;
+                break;
+            }
+        }
+        Log("setup.run.copy", false, error);
+        return null;
+    }
+
     private async Task Install()
     {
-        var cli = Cli;
         var dir = DataDir.Text.Trim();
-        var ok = true;
 
         async Task<bool> Step(string key, Func<Task<CliResult>> run)
         {
@@ -227,7 +270,10 @@ public partial class SetupWindow : Window
             return r.Ok;
         }
 
-        if (!_existing)
+        var installed = await CopyToProgramFiles();
+        var ok = installed is not null;
+        var cli = installed ?? Cli;
+        if (ok && !_existing)
         {
             var password = AdminPassword.Password;
             AdminPassword.Clear();
@@ -235,7 +281,7 @@ public partial class SetupWindow : Window
             ok = await Step("setup.run.init", () => cli.InitAsync(dir, ServerName.Text.Trim(), PortValue, Loc.Instance.Language,
                 Profiles[Math.Max(0, ProfileBox.SelectedIndex)], AdminUser.Text.Trim(), password));
         }
-        else
+        else if (ok)
         {
             Log("setup.run.keep", true);
         }

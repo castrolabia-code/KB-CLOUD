@@ -4,6 +4,7 @@ package winsvc
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os/exec"
 	"time"
@@ -128,10 +129,14 @@ func Start() error {
 		return err
 	}
 	defer s.Close()
-	return s.Start()
+	// Idempotent: an already running service is the desired state.
+	if err := s.Start(); err != nil && !errors.Is(err, windows.ERROR_SERVICE_ALREADY_RUNNING) {
+		return err
+	}
+	return nil
 }
 
-// Stop stops the service and waits up to 40 s.
+// Stop stops the service and waits up to 40 s; a stopped service is not an error.
 func Stop() error {
 	m, err := mgr.Connect()
 	if err != nil {
@@ -144,6 +149,9 @@ func Stop() error {
 	}
 	defer s.Close()
 	st, err := s.Control(svc.Stop)
+	if errors.Is(err, windows.ERROR_SERVICE_NOT_ACTIVE) {
+		return nil // already stopped
+	}
 	if err != nil {
 		return err
 	}

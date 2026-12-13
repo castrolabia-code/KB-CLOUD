@@ -64,6 +64,8 @@ public sealed class ServerCli
 
     public Task<CliResult> ServiceStartAsync(CancellationToken ct = default) => RunAsync(["service", "start"], null, ct);
 
+    public Task<CliResult> ServiceStopAsync(CancellationToken ct = default) => RunAsync(["service", "stop"], null, ct);
+
     public Task<CliResult> ServiceStatusAsync(CancellationToken ct = default) => RunAsync(["service", "status"], null, ct);
 
     public Task<CliResult> StorageAddAsync(string dataDir, string name, string path, string kind, CancellationToken ct = default) =>

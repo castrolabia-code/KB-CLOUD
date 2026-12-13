@@ -68,7 +68,7 @@ try {
   if (e.code !== "ENOENT") throw e;
 }
 
-// Same for the WPF admin app: XAML bindings {Binding [key], …} and Loc.T("key") in C#.
+// Same for the WPF admin app: XAML bindings {Binding [key], …} and Loc.T("key") / Log, Step, LogAndReturn("key") in C#.
 const adminSrc = join(root, "apps/server-admin");
 const walkAdmin = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? (["bin", "obj"].includes(e.name) ? [] : walkAdmin(join(d, e.name))) : /\.(xaml|cs)$/.test(e.name) ? [join(d, e.name)] : []);
@@ -76,7 +76,7 @@ let adminKeys = 0;
 try {
   for (const f of walkAdmin(adminSrc)) {
     const text = readFileSync(f, "utf8");
-    for (const m of [...text.matchAll(/Binding \[([A-Za-z0-9_.]+)\]/g), ...text.matchAll(/\bLoc\.T\("([A-Za-z0-9_.]+)"\s*[,)]/g)]) {
+    for (const m of [...text.matchAll(/Binding \[([A-Za-z0-9_.]+)\]/g), ...text.matchAll(/\b(?:Loc\.T|Log|Step|LogAndReturn)\("([A-Za-z0-9_.]+)"\s*[,)]/g)]) {
       adminKeys++;
       if (!ref.has(m[1])) problems.push(`${f.slice(root.length + 1)}: unknown i18n key ${m[1]}`);
     }

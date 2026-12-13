@@ -18,6 +18,8 @@ Se ejecuta como usuario normal (sin elevación): todo pasa por la API autenticad
 ## Asistente de primer arranque (`--setup`)
 `KbCloudAdmin.exe --setup` (o el botón en la ventana de conexión) pide elevación UAC y guía la instalación
 llamando a `kbcloud-server.exe` de la misma carpeta, en este orden:
+0. Copia `kbcloud-server.exe` a `%ProgramFiles%\KB-CLOUD` (la cuenta del servicio no puede leer `Descargas`);
+   si ya estaba instalado, detiene el servicio antes de reemplazarlo (actualización).
 1. `diagnose --json` (puerto, carpeta de datos, permisos) con cada chequeo traducido.
 2. `init --admin-user … --password-stdin` — la contraseña sólo viaja por stdin, nunca por argumentos ni logs.
    Si ya existe una instalación, se conserva (no se reinicializa).

@@ -300,6 +300,7 @@
     "back": "Voltar",
     "install": "Instalar",
     "run": {
+      "copy": "Programa copiado para",
       "init": "Configuração inicial e conta de administrador",
       "keep": "Instalação existente mantida",
       "service": "Serviço do Windows instalado",
