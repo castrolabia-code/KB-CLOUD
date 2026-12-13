@@ -551,6 +551,30 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [admin-storage]
+      operationId: setStorageAreaQuota
+      summary: Set or remove the area quota (ADR-0015)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quotaBytes]
+              additionalProperties: false
+              properties:
+                quotaBytes: { type: [integer, "null"], format: int64, minimum: 0, description: null removes the quota }
+      responses:
+        "200":
+          description: The area
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorageArea" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
     delete:
       tags: [admin-storage]
       operationId: deleteStorageArea
@@ -765,6 +789,7 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/Unprocessable" }
         "503": { $ref: "#/components/responses/AreaUnavailable" }
+        "507": { $ref: "#/components/responses/InsufficientStorage" }
   /files/move:
     post:
       tags: [files]
@@ -792,6 +817,7 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/Unprocessable" }
         "503": { $ref: "#/components/responses/AreaUnavailable" }
+        "507": { $ref: "#/components/responses/InsufficientStorage" }
   /files/trash:
     get:
       tags: [files]
@@ -872,6 +898,67 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /admin/storage/usage:
+    get:
+      tags: [admin-storage]
+      operationId: getStorageUsage
+      summary: Measured usage, quota and reservations of every area (ADR-0015)
+      responses:
+        "200":
+          description: Usage per area
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, users]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/AreaUsage" }
+                  users:
+                    type: array
+                    description: Bytes attributed to each user (only users with any)
+                    items:
+                      type: object
+                      required: [userId, usedBytes]
+                      properties:
+                        userId: { type: string, format: uuid }
+                        usedBytes: { type: integer, format: int64 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/storage/areas/{id}/scan:
+    parameters:
+      - $ref: "#/components/parameters/AreaId"
+    post:
+      tags: [admin-storage]
+      operationId: scanStorageArea
+      summary: Start measuring an area now (runs in the background)
+      responses:
+        "202":
+          description: Started; poll /admin/storage/usage until `scanning` is false
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [started]
+                properties:
+                  started: { type: boolean }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /files/usage:
+    get:
+      tags: [files]
+      operationId: getMyUsage
+      summary: Bytes written by the caller through KB-CLOUD and their quota
+      responses:
+        "200":
+          description: Usage
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserUsage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /admin/files/grants:
     get:
       tags: [admin-storage]
@@ -986,6 +1073,9 @@ components:
       required: true
       schema: { type: string, format: uuid }
   responses:
+    InsufficientStorage:
+      description: Not enough space (`quota.disk_full`) or a quota would be exceeded (`quota.area_exceeded`, `quota.user_exceeded`). Nothing was written.
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
     AreaUnavailable:
       description: The storage area is disconnected, disabled or its marker does not match (`storage.area_unavailable`)
       content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
@@ -1060,6 +1150,9 @@ components:
         - file.too_deep
         - file.invalid_grant
         - trash.not_found
+        - quota.disk_full
+        - quota.area_exceeded
+        - quota.user_exceeded
         - unauthorized
         - auth.invalid_credentials
         - auth.throttled
@@ -1186,6 +1279,23 @@ components:
         lastCheckedAt: { type: [string, "null"] }
         capacity:
           oneOf: [{ $ref: "#/components/schemas/Disk" }, { type: "null" }]
+    AreaUsage:
+      type: object
+      required: [areaId, usedBytes, fileCount, quotaBytes, reservedBytes, scannedAt, scanning]
+      properties:
+        areaId: { type: string, format: uuid }
+        usedBytes: { type: [integer, "null"], format: int64, description: Last measurement plus KB-CLOUD writes since; null until measured }
+        fileCount: { type: [integer, "null"] }
+        quotaBytes: { type: [integer, "null"], format: int64 }
+        reservedBytes: { type: integer, format: int64, description: Writes in progress }
+        scannedAt: { type: [string, "null"], format: date-time }
+        scanning: { type: boolean }
+    UserUsage:
+      type: object
+      required: [usedBytes, quotaBytes]
+      properties:
+        usedBytes: { type: integer, format: int64, description: Files written by the user through KB-CLOUD that still exist (trash included) }
+        quotaBytes: { type: [integer, "null"], format: int64 }
     OnConflict:
       type: string
       enum: [fail, rename]

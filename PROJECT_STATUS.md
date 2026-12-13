@@ -3,7 +3,7 @@
 > Fuente de continuidad entre sesiones. Actualizar al cerrar cada bloque de trabajo.
 
 **Última actualización:** 2026-12-13
-**Fase actual:** 04 — **explorador de archivos implementado** (motor, API y panel web: permisos por carpeta, papelera, copiar/mover entre discos, descarga). Falta: cuotas, subida de archivos (Fase 05), explorador en la app WPF. De la Fase 03 queda SMART.
+**Fase actual:** 04 — **explorador de archivos implementado** (motor, API y panel web: permisos por carpeta, papelera, copiar/mover entre discos, descarga). Cuotas por usuario y por área con reservas concurrentes (ADR-0015) hechas. Falta: subida de archivos (Fase 05), explorador en la app WPF. De la Fase 03 queda SMART.
 **Rama de trabajo:** `claude/kind-faraday-u62zmd`
 
 ## Completado
@@ -25,7 +25,8 @@
 | Servicio Windows real (SCM, LocalService, ACLs `icacls`, firewall `netsh`) | Requiere prueba manual en la Juana Manso SF20GM7; el CI sólo cubre tests y la CLI. |
 | RAM en reposo y tiempo de login en el N4020 | Requiere el equipo físico. |
 | Permisos por dispositivo | Pendiente (los permisos por carpeta y por rol ya están). |
-| Cuotas por usuario/área con reservas concurrentes | Pendiente de Fase 04; necesita la subida (Fase 05) para tener efecto. |
+| Cuotas por carpeta | Pospuestas (ADR-0015); los permisos por carpeta ya limitan dónde se escribe. |
+| Medición de uso en discos grandes reales (1–2 TB, N4020) | Recorrido con pausas; falta medir tiempo/CPU en el equipo físico. |
 | Explorador en Windows real (rutas con mayúsculas, NTFS, junctions) | La lógica corre en el CI de Windows; falta prueba manual del usuario. |
 | Vinculación QR/PIN | Fase 08. |
 | Panel web en Windows real (Edge/Chrome, advertencia de certificado autofirmado) | Requiere prueba manual del usuario. |
@@ -56,7 +57,7 @@ Ver `docs/architecture/adr/`. Resumen: Go 1.26 + SQLite Go puro; archivos en dis
 - Política de contraseñas: falso positivo por subcadena del usuario ("ana" en "manzanas") → ahora exige ≥10 caracteres sin el nombre de usuario + test.
 
 ## Próximos pasos (Fase 04 → 05)
-1. Cuotas con reservas concurrentes (antes de habilitar la subida).
+1. ~~Cuotas con reservas concurrentes~~ ✅ ADR-0015: piso de disco libre, cuota de área (medición + delta), cuota de usuario (registro `file_usage`), reservas atómicas; UI en Almacenamiento, Usuarios y Archivos.
 2. Fase 05: subida reanudable (chunks, hash, límites de flujo propios fuera de `limitBody`).
 3. Explorador y gestión de permisos en la app WPF; eventos SSE `files.changed`.
 

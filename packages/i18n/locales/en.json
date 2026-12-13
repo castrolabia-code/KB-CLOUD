@@ -51,6 +51,9 @@
     "file.too_deep": "The folder structure is too deep.",
     "file.invalid_grant": "Invalid permission (guests can only have read access).",
     "trash.not_found": "The item is no longer in the trash.",
+    "quota.disk_full": "There is not enough space on the disk. A free reserve is always kept so the server keeps working. Nothing was written.",
+    "quota.area_exceeded": "This storage quota would be exceeded (or its usage has not been measured yet). Nothing was written.",
+    "quota.user_exceeded": "Your space quota would be exceeded. Free some space (the trash counts too) or ask an administrator for more. Nothing was written.",
     "unauthorized": "Your session is invalid or has expired. Please sign in again.",
     "auth.invalid_credentials": "Incorrect username or password.",
     "auth.throttled": "Too many failed attempts. Wait a few minutes and try again.",
@@ -309,6 +312,26 @@
         "read": "Read",
         "write": "Read and write"
       }
+    },
+    "quota": {
+      "title": "Quota",
+      "space": "Space",
+      "used": "Usage",
+      "scan": "Measure now",
+      "scanning": "Measuring…",
+      "scanStarted": "Measurement started; it can take a few minutes on large disks.",
+      "notMeasured": "Not measured",
+      "measured": "measured {when}",
+      "ofQuota": "{used} of {quota}",
+      "noLimit": "no limit",
+      "limitGb": "Limit in GB (empty = no limit)",
+      "save": "Save",
+      "saved": "Quota saved.",
+      "invalid": "Enter a valid number of GB, or leave it empty for no limit.",
+      "areaHint": "Limits how much this storage may hold. Real usage is measured when the server starts, every 6 hours or with \"Measure now\". A free reserve is always kept on the disk as well.",
+      "userHint": "Counts the files this user copied or uploaded through KB-CLOUD, including their trash. Files that were already on the disk do not count.",
+      "mine": "Your space: {used} of {quota}",
+      "mineHint": "Files you copied or uploaded through KB-CLOUD, including your share of the trash."
     }
   },
   "admin": {

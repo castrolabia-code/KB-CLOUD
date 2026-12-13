@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import {
     ApiError, del, fileQuery, get, post,
-    type FileEntry, type FileListing, type FileRoot, type OnConflict, type TrashItem, type User,
+    type FileEntry, type FileListing, type FileRoot, type OnConflict, type TrashItem, type User, type UserUsage,
   } from "../lib/api";
   import { t, tError } from "../lib/i18n.svelte";
   import { bytes, dateTime } from "../lib/format";
@@ -27,6 +27,9 @@
   let renaming = $state<string | null>(null);
   let newName = $state("");
   let clip = $state<{ op: "copy" | "move"; area: string; entry: FileEntry } | null>(null);
+
+  let mine = $state<UserUsage | null>(null);
+  const loadMine = () => get<UserUsage>("/files/usage").then((u) => (mine = u)).catch(() => {});
 
   let canWrite = $derived(listing?.access === "write");
   let crumbs = $derived.by(() => {
@@ -116,6 +119,7 @@
       t(c.op === "copy" ? "web.files.copied" : "web.files.moved"),
     );
     if (res) {
+      loadMine();
       if (res.skippedLinks > 0) notice += " " + t("web.files.skippedLinks", { n: res.skippedLinks });
       if (res.sourceKept) notice += " " + t("web.files.sourceKept");
       clip = null;
@@ -151,10 +155,13 @@
     if (await run(() => del(`/files/trash/${it.id}`), t("web.files.purged"))) await showTrash(true);
   }
 
-  onMount(loadRoots);
+  onMount(() => { loadRoots(); loadMine(); });
 </script>
 
 <div class="row"><h1>{t("web.nav.files")}</h1><span class="spacer"></span>
+  {#if mine?.quotaBytes != null}
+    <span class="mine muted" title={t("web.quota.mineHint")}>{t("web.quota.mine", { used: bytes(mine.usedBytes) ?? "", quota: bytes(mine.quotaBytes) ?? "" })}</span>
+  {/if}
   {#if mode === "browse"}
     <button onclick={() => showTrash()}>{t("web.files.trash")}</button>
   {:else}
@@ -282,6 +289,7 @@
 {/if}
 
 <style>
+  .mine { font-size: 0.85rem; }
   .explorer { display: grid; grid-template-columns: 220px 1fr; gap: var(--kb-space-4); align-items: start; }
   .roots { padding: var(--kb-space-3); display: flex; flex-direction: column; gap: 2px; }
   .roots h3 { padding: 0 var(--kb-space-2); }

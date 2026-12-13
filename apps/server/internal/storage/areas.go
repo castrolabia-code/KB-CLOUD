@@ -354,6 +354,26 @@ func (m *Manager) Relocate(ctx context.Context, actor, id, newPath string) (*Are
 	return m.Get(ctx, id)
 }
 
+// SetQuota sets or removes (nil) the area's quota in bytes (ADR-0015).
+func (m *Manager) SetQuota(ctx context.Context, actor, id string, quota *int64) (*Area, error) {
+	if quota != nil && *quota < 0 {
+		return nil, ErrInvalidAreaInput
+	}
+	var v any
+	if quota != nil {
+		v = *quota
+	}
+	res, err := m.DB.ExecContext(ctx, `UPDATE storage_areas SET quota_bytes=? WHERE id=?`, v, id)
+	if err != nil {
+		return nil, err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return nil, ErrAreaNotFound
+	}
+	_ = audit.Record(ctx, m.DB, audit.Entry{Actor: actor, Action: "storage.quota_set", Target: id, Success: true, Details: map[string]any{"quotaBytes": v}})
+	return m.Get(ctx, id)
+}
+
 // Unregister removes an area from the registry. Files and the marker are left
 // untouched (the server never deletes user data implicitly).
 func (m *Manager) Unregister(ctx context.Context, actor, id string) error {

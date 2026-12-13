@@ -1,10 +1,12 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"mime"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/apierr"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/files"
@@ -26,6 +28,76 @@ func (a *API) fileRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/files/trash", a.trashList)
 	mux.HandleFunc("POST /api/v1/files/trash/{id}/restore", a.trashRestore)
 	mux.HandleFunc("DELETE /api/v1/files/trash/{id}", a.trashPurge)
+	mux.HandleFunc("GET /api/v1/files/usage", a.myUsage)
+}
+
+func (a *API) myUsage(w http.ResponseWriter, r *http.Request) {
+	u, err := a.Files.MyUsage(r.Context(), principal(r).User.ID)
+	if err != nil {
+		fileError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, u)
+}
+
+func (a *API) storageUsage(w http.ResponseWriter, r *http.Request) {
+	us, err := a.Files.Usage(r.Context())
+	if err != nil {
+		fileError(w, r, err)
+		return
+	}
+	users, err := a.Files.UsersUsage(r.Context())
+	if err != nil {
+		fileError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": us, "users": users})
+}
+
+// scanUsage starts a measurement of one area in the background (it can take
+// minutes on a large disk) and returns at once.
+func (a *API) scanUsage(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if _, err := a.Storage.Get(r.Context(), id); err != nil {
+		storageError(w, r, err)
+		return
+	}
+	if a.Files.IsScanning(id) {
+		fileError(w, r, files.ErrScanRunning)
+		return
+	}
+	run := a.Go
+	if run == nil {
+		run = func(f func(context.Context)) { go f(context.Background()) }
+	}
+	run(func(parent context.Context) {
+		ctx, cancel := context.WithTimeout(parent, 6*time.Hour)
+		defer cancel()
+		if err := a.Files.ScanArea(ctx, id); err != nil && !errors.Is(err, files.ErrScanRunning) && ctx.Err() == nil {
+			a.Log.Warn("usage scan failed", "area", id, "err", err)
+		}
+	})
+	writeJSON(w, http.StatusAccepted, map[string]any{"started": true})
+}
+
+func (a *API) setAreaQuota(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		QuotaBytes optionalInt64 `json:"quotaBytes"`
+	}
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if !req.QuotaBytes.Set {
+		apierr.Write(w, r, http.StatusBadRequest, apierr.BadRequest, "quotaBytes is required (number or null)")
+		return
+	}
+	area, err := a.Storage.SetQuota(r.Context(), principal(r).User.ID, r.PathValue("id"), req.QuotaBytes.Value)
+	if err != nil {
+		storageError(w, r, err)
+		return
+	}
+	a.publishStorage()
+	writeJSON(w, http.StatusOK, area)
 }
 
 func actor(r *http.Request) files.Actor {
@@ -49,6 +121,10 @@ func fileError(w http.ResponseWriter, r *http.Request, err error) {
 		{files.ErrTooDeep, http.StatusUnprocessableEntity, apierr.FileTooDeep},
 		{files.ErrInvalidGrant, http.StatusBadRequest, apierr.FileInvalidGrant},
 		{files.ErrTrashNotFound, http.StatusNotFound, apierr.TrashNotFound},
+		{files.ErrDiskFull, http.StatusInsufficientStorage, apierr.QuotaDiskFull},
+		{files.ErrAreaQuota, http.StatusInsufficientStorage, apierr.QuotaAreaExceeded},
+		{files.ErrUserQuota, http.StatusInsufficientStorage, apierr.QuotaUserExceeded},
+		{files.ErrScanRunning, http.StatusConflict, apierr.Conflict},
 		{storage.ErrAreaUnavailable, http.StatusServiceUnavailable, apierr.StorageAreaUnavailable},
 		{storage.ErrPathTraversal, http.StatusBadRequest, apierr.PathTraversal},
 		{storage.ErrInvalidPath, http.StatusBadRequest, apierr.InvalidPath},

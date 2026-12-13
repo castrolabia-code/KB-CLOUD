@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestFilesOverHTTP(t *testing.T) {
@@ -81,6 +82,42 @@ func TestFilesOverHTTP(t *testing.T) {
 	code, body = r.do(t, "POST", "/api/v1/files/trash/"+trashID+"/restore", nil, nil)
 	if code != 200 || body["path"] != "hola.txt" {
 		t.Fatalf("restore: %d %v", code, body)
+	}
+
+	// Area quota: set, measure (async), then a copy that does not fit is refused with 507.
+	code, body = r.do(t, "PATCH", "/api/v1/admin/storage/areas/"+area, map[string]any{"quotaBytes": 100}, nil)
+	if code != 200 || body["quotaBytes"].(float64) != 100 {
+		t.Fatalf("set quota: %d %v", code, body)
+	}
+	if code, body = r.do(t, "POST", "/api/v1/admin/storage/areas/"+area+"/scan", nil, nil); code != 202 {
+		t.Fatalf("scan: %d %v", code, body)
+	}
+	var used float64
+	for i := 0; i < 100; i++ {
+		_, body = r.do(t, "GET", "/api/v1/admin/storage/usage", nil, nil)
+		it := body["items"].([]any)[0].(map[string]any)
+		if it["usedBytes"] != nil && it["scanning"] == false {
+			used = it["usedBytes"].(float64)
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if used == 0 {
+		t.Fatal("scan did not finish")
+	}
+	if us := body["users"].([]any); len(us) != 1 || us[0].(map[string]any)["usedBytes"].(float64) != 10 {
+		t.Fatalf("users usage: %v", body["users"])
+	}
+	code, body = r.do(t, "POST", "/api/v1/files/copy", map[string]string{"area": area, "path": "hola.txt", "toPath": "", "onConflict": "rename"}, nil)
+	if code != 507 || errCode(body) != "quota.area_exceeded" {
+		t.Fatalf("over quota: %d %v", code, body)
+	}
+	if code, _ = r.do(t, "PATCH", "/api/v1/admin/storage/areas/"+area, map[string]any{"quotaBytes": nil}, nil); code != 200 {
+		t.Fatalf("remove quota: %d", code)
+	}
+	code, body = r.do(t, "GET", "/api/v1/files/usage", nil, nil)
+	if code != 200 || body["usedBytes"].(float64) != 10 || body["quotaBytes"] != nil { // Fotos/hola.txt copied by admin
+		t.Fatalf("my usage: %d %v", code, body)
 	}
 
 	// A standard user sees nothing until granted, then only the granted folder.

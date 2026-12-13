@@ -28,3 +28,18 @@ export function percent(v: number | null | undefined): string | null {
 export function fingerprint(hex: string): string {
   return hex.toUpperCase().match(/.{1,4}/g)?.join(":") ?? hex;
 }
+
+const GB = 1024 ** 3;
+
+/** Quota input in GB ("" = no limit) to bytes; undefined if invalid. */
+export function gbToBytes(s: string): number | null | undefined {
+  const v = s.trim().replace(",", ".");
+  if (v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * GB) : undefined;
+}
+
+/** Bytes to the GB value shown in a quota input. */
+export function bytesToGb(n: number | null | undefined): string {
+  return n == null ? "" : String(Math.round((n / GB) * 100) / 100);
+}

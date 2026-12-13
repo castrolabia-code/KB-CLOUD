@@ -51,6 +51,9 @@
     "file.too_deep": "La estructura de carpetas es demasiado profunda.",
     "file.invalid_grant": "Permiso inválido (los invitados solo pueden tener lectura).",
     "trash.not_found": "El elemento ya no está en la papelera.",
+    "quota.disk_full": "No hay espacio suficiente en el disco. Se mantiene siempre una reserva libre para que el servidor siga funcionando. No se escribió nada.",
+    "quota.area_exceeded": "Se superaría la cuota de este almacenamiento (o su uso todavía no se midió). No se escribió nada.",
+    "quota.user_exceeded": "Se superaría tu cuota de espacio. Liberá espacio (también la papelera) o pedile más a un administrador. No se escribió nada.",
     "unauthorized": "Tu sesión no es válida o expiró. Iniciá sesión nuevamente.",
     "auth.invalid_credentials": "Usuario o contraseña incorrectos.",
     "auth.throttled": "Demasiados intentos fallidos. Esperá unos minutos y volvé a intentar.",
@@ -309,6 +312,26 @@
         "read": "Lectura",
         "write": "Lectura y escritura"
       }
+    },
+    "quota": {
+      "title": "Cuota",
+      "space": "Espacio",
+      "used": "Uso",
+      "scan": "Medir ahora",
+      "scanning": "Midiendo…",
+      "scanStarted": "Medición iniciada; puede tardar unos minutos en discos grandes.",
+      "notMeasured": "Sin medir",
+      "measured": "medido {when}",
+      "ofQuota": "{used} de {quota}",
+      "noLimit": "sin límite",
+      "limitGb": "Límite en GB (vacío = sin límite)",
+      "save": "Guardar",
+      "saved": "Cuota guardada.",
+      "invalid": "Escribí un número de GB válido, o dejalo vacío para no poner límite.",
+      "areaHint": "Limita cuánto puede ocupar este almacenamiento. El uso real se mide al iniciar el servidor, cada 6 horas o con \"Medir ahora\". Además, nunca se deja el disco sin una reserva libre.",
+      "userHint": "Cuenta los archivos que este usuario copió o subió con KB-CLOUD, incluida su papelera. Los archivos que ya estaban en el disco no cuentan.",
+      "mine": "Tu espacio: {used} de {quota}",
+      "mineHint": "Archivos que copiaste o subiste con KB-CLOUD, incluida tu parte de la papelera."
     }
   },
   "admin": {

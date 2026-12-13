@@ -13,6 +13,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - Permisos por carpeta: el administrador asigna lectura o lectura y escritura por usuario desde Almacenamiento → Permisos. Los invitados sólo pueden leer. Los usuarios estándar ahora ven la sección Archivos.
 - Papelera por almacenamiento (`.kbcloud-trash`), recuperable aun sin la base de datos; sólo un administrador puede eliminar definitivamente.
 - Un disco desconectado o reemplazado se informa como "no disponible" (`storage.area_unavailable`), nunca como carpeta vacía.
+- Cuotas (ADR-0015): límite por usuario (Usuarios → Cuota) y por almacenamiento (Almacenamiento → Cuota), medición del uso real ("Medir ahora", al iniciar y cada 6 h) y una reserva libre que nunca se usa (1 % del disco, entre 256 MiB y 4 GiB). Las copias reservan el espacio antes de escribir: si no entra, no se escribe nada (HTTP 507, `quota.*`). Cada usuario ve "Tu espacio" en Archivos.
 - API: `/files/roots|list|stat|download|mkdir|rename|copy|move|trash`, `/files/trash/{id}/restore`, `/admin/files/grants`; 10 códigos de error estables nuevos.
 
 ### Fixed — Fase 04

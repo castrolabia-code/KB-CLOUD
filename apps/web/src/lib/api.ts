@@ -109,3 +109,9 @@ export interface FileGrant { areaId: string; userId: string; path: string; acces
 /** Query string for an area-relative path. */
 export const fileQuery = (area: string, path: string) =>
   `area=${encodeURIComponent(area)}&path=${encodeURIComponent(path)}`;
+
+// Quotas (ADR-0015)
+export interface AreaUsage { areaId: string; usedBytes: number | null; fileCount: number | null; quotaBytes: number | null; reservedBytes: number; scannedAt: string | null; scanning: boolean }
+export interface UserBytes { userId: string; usedBytes: number }
+export interface StorageUsage { items: AreaUsage[]; users: UserBytes[] }
+export interface UserUsage { usedBytes: number; quotaBytes: number | null }

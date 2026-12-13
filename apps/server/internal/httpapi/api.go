@@ -3,6 +3,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/events"
@@ -35,6 +36,9 @@ type API struct {
 	Started time.Time
 	Metrics *MetricsCache
 	Events  *events.Hub // live events (ADR-0013); nil disables the stream
+	// Go runs long background work bound to the server's lifetime (cancelled
+	// and awaited on shutdown). Nil runs it with a background context.
+	Go func(func(ctx context.Context))
 	// StreamHeartbeat overrides the event-stream heartbeat (tests); zero = default.
 	StreamHeartbeat time.Duration
 }
@@ -127,6 +131,9 @@ func (a *API) Handler() http.Handler {
 	admin.HandleFunc("POST /api/v1/admin/storage/areas/{id}/relocate", a.relocateArea)
 	admin.HandleFunc("POST /api/v1/admin/storage/check", a.checkAreas)
 	admin.HandleFunc("GET /api/v1/admin/events", a.eventStream)
+	admin.HandleFunc("PATCH /api/v1/admin/storage/areas/{id}", a.setAreaQuota)
+	admin.HandleFunc("GET /api/v1/admin/storage/usage", a.storageUsage)
+	admin.HandleFunc("POST /api/v1/admin/storage/areas/{id}/scan", a.scanUsage)
 	admin.HandleFunc("GET /api/v1/admin/files/grants", a.listGrants)
 	admin.HandleFunc("PUT /api/v1/admin/files/grants", a.setGrant)
 	admin.HandleFunc("DELETE /api/v1/admin/files/grants", a.deleteGrant)

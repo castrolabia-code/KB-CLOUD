@@ -51,6 +51,9 @@
     "file.too_deep": "A estrutura de pastas é profunda demais.",
     "file.invalid_grant": "Permissão inválida (convidados só podem ter leitura).",
     "trash.not_found": "O item não está mais na lixeira.",
+    "quota.disk_full": "Não há espaço suficiente no disco. Uma reserva livre é sempre mantida para o servidor continuar funcionando. Nada foi gravado.",
+    "quota.area_exceeded": "A cota deste armazenamento seria excedida (ou o uso ainda não foi medido). Nada foi gravado.",
+    "quota.user_exceeded": "Sua cota de espaço seria excedida. Libere espaço (a lixeira também conta) ou peça mais a um administrador. Nada foi gravado.",
     "unauthorized": "Sua sessão é inválida ou expirou. Entre novamente.",
     "auth.invalid_credentials": "Usuário ou senha incorretos.",
     "auth.throttled": "Muitas tentativas falhas. Aguarde alguns minutos e tente novamente.",
@@ -309,6 +312,26 @@
         "read": "Leitura",
         "write": "Leitura e escrita"
       }
+    },
+    "quota": {
+      "title": "Cota",
+      "space": "Espaço",
+      "used": "Uso",
+      "scan": "Medir agora",
+      "scanning": "Medindo…",
+      "scanStarted": "Medição iniciada; pode levar alguns minutos em discos grandes.",
+      "notMeasured": "Não medido",
+      "measured": "medido {when}",
+      "ofQuota": "{used} de {quota}",
+      "noLimit": "sem limite",
+      "limitGb": "Limite em GB (vazio = sem limite)",
+      "save": "Salvar",
+      "saved": "Cota salva.",
+      "invalid": "Digite um número de GB válido, ou deixe vazio para não limitar.",
+      "areaHint": "Limita quanto este armazenamento pode ocupar. O uso real é medido ao iniciar o servidor, a cada 6 horas ou com \"Medir agora\". Além disso, uma reserva livre é sempre mantida no disco.",
+      "userHint": "Conta os arquivos que este usuário copiou ou enviou pelo KB-CLOUD, incluindo a lixeira. Arquivos que já estavam no disco não contam.",
+      "mine": "Seu espaço: {used} de {quota}",
+      "mineHint": "Arquivos que você copiou ou enviou pelo KB-CLOUD, incluindo sua parte da lixeira."
     }
   },
   "admin": {

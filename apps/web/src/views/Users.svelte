@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { del, get, patch, post, type User } from "../lib/api";
+  import { del, get, patch, post, type StorageUsage, type User } from "../lib/api";
   import { t, tError } from "../lib/i18n.svelte";
-  import { dateTime } from "../lib/format";
+  import { bytes, bytesToGb, dateTime, gbToBytes } from "../lib/format";
 
   let { me }: { me: User } = $props();
 
@@ -17,8 +17,22 @@
   let resetFor = $state<string | null>(null);
   let resetPw = $state("");
 
+  let used = $state<Record<string, number>>({});
+  let quotaFor = $state<string | null>(null);
+  let quotaGb = $state("");
+
   async function load() {
-    try { users = (await get<{ items: User[] }>("/admin/users")).items; } catch (e) { error = tError(e); }
+    try {
+      users = (await get<{ items: User[] }>("/admin/users")).items;
+      used = Object.fromEntries((await get<StorageUsage>("/admin/storage/usage")).users.map((u) => [u.userId, u.usedBytes]));
+    } catch (e) { error = tError(e); }
+  }
+
+  async function saveQuota(e: SubmitEvent, u: User) {
+    e.preventDefault();
+    const q = gbToBytes(quotaGb);
+    if (q === undefined) { error = t("web.quota.invalid"); return; }
+    if (await run(() => patch(`/admin/users/${u.id}`, { quotaBytes: q }), t("web.users.updated", { name: u.username }))) quotaFor = null;
   }
 
   async function run(f: () => Promise<unknown>, ok: string) {
@@ -63,7 +77,7 @@
 <div class="stack">
   <section class="card table-wrap">
     <table>
-      <thead><tr><th>{t("auth.username")}</th><th>{t("web.users.role")}</th><th>{t("web.users.status")}</th><th>{t("web.users.twoStep")}</th><th>{t("web.users.created_at")}</th><th></th></tr></thead>
+      <thead><tr><th>{t("auth.username")}</th><th>{t("web.users.role")}</th><th>{t("web.users.status")}</th><th>{t("web.users.twoStep")}</th><th>{t("web.quota.space")}</th><th>{t("web.users.created_at")}</th><th></th></tr></thead>
       <tbody>
         {#each users as u (u.id)}
           <tr>
@@ -76,6 +90,10 @@
             </td>
             <td><span class="badge {u.status === 'active' ? 'ok' : 'bad'}">{t("web.users.status_" + u.status)}</span></td>
             <td>{u.totpEnabled ? t("web.users.enabled") : t("web.users.notEnabled")}</td>
+            <td>
+              {u.quotaBytes != null ? t("web.quota.ofQuota", { used: bytes(used[u.id] ?? 0) ?? "", quota: bytes(u.quotaBytes) ?? "" }) : `${bytes(used[u.id] ?? 0)} · ${t("web.quota.noLimit")}`}
+              <br /><button class="small" disabled={busy} onclick={() => { quotaFor = quotaFor === u.id ? null : u.id; quotaGb = bytesToGb(u.quotaBytes); }}>{t("web.quota.title")}</button>
+            </td>
             <td>{dateTime(u.createdAt)}</td>
             <td><div class="row">
               {#if u.id !== me.id}
@@ -90,8 +108,18 @@
               {/if}
             </div></td>
           </tr>
+          {#if quotaFor === u.id}
+            <tr><td colspan="7">
+              <form class="inline" onsubmit={(e) => saveQuota(e, u)}>
+                <label>{t("web.quota.limitGb")}<input bind:value={quotaGb} inputmode="decimal" placeholder={t("web.quota.noLimit")} maxlength="12" /></label>
+                <button class="primary" disabled={busy}>{t("web.quota.save")}</button>
+                <button type="button" onclick={() => (quotaFor = null)}>{t("common.cancel")}</button>
+              </form>
+              <p class="muted">{t("web.quota.userHint")}</p>
+            </td></tr>
+          {/if}
           {#if resetFor === u.id}
-            <tr><td colspan="6">
+            <tr><td colspan="7">
               <form class="inline" onsubmit={(e) => resetPassword(e, u)}>
                 <label>{t("web.users.newPassword")}<input type="password" bind:value={resetPw} autocomplete="new-password" minlength="10" maxlength="256" required /></label>
                 <button class="primary" disabled={busy}>{t("web.users.resetPassword")}</button>

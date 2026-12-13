@@ -56,18 +56,22 @@ func (s *Service) Copy(ctx context.Context, a Actor, srcArea, srcRel, dstArea, d
 	defer func() {
 		s.audit(ctx, a, "file.copy", src.area, apiPath(src.parts), err, map[string]any{"toArea": dst.area, "to": apiPath(dst.parts)})
 	}()
-	return s.copyLocked(ctx, src, dst, p)
+	return s.copyLocked(ctx, a, src, dst, p)
 }
 
-func (s *Service) copyLocked(ctx context.Context, src, dst endpoint, p Policy) (*Result, error) {
+func (s *Service) copyLocked(ctx context.Context, a Actor, src, dst endpoint, p Policy) (*Result, error) {
 	sr, _, err := s.Storage.OpenRoot(ctx, src.area)
 	if err != nil {
 		return nil, err
 	}
 	defer sr.Close()
 	dr := sr
+	dstArea, err := s.Storage.Get(ctx, dst.area)
+	if err != nil {
+		return nil, err
+	}
 	if dst.area != src.area {
-		if dr, _, err = s.Storage.OpenRoot(ctx, dst.area); err != nil {
+		if dr, dstArea, err = s.Storage.OpenRoot(ctx, dst.area); err != nil {
 			return nil, err
 		}
 		defer dr.Close()
@@ -89,6 +93,17 @@ func (s *Service) copyLocked(ctx context.Context, src, dst endpoint, p Policy) (
 	if err != nil {
 		return nil, err
 	}
+	// Reserve the whole size first (ADR-0015): nothing is written if it cannot fit.
+	var written []usedFile
+	size, _, err := s.treeSize(ctx, sr, src.parts, &written)
+	if err != nil {
+		return nil, err
+	}
+	release, err := s.reserve(ctx, dstArea, a.ID, size)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	target := join(dst.parts, final)
 	tmp := join(dst.parts, "."+final+tmpMarker+storage.NewUUID()[:8])
 	skipped := 0
@@ -112,6 +127,7 @@ func (s *Service) copyLocked(ctx context.Context, src, dst endpoint, p Policy) (
 		_ = dr.RemoveAll(osPath(tmp)) // only our own temporary copy
 		return nil, err
 	}
+	s.recordWrite(ctx, dst.area, a.ID, target, written)
 	nfi, err := dr.Lstat(osPath(target))
 	if err != nil {
 		return nil, mapErr(err)
@@ -225,7 +241,7 @@ func (s *Service) Move(ctx context.Context, a Actor, srcArea, srcRel, dstArea, d
 		s.audit(ctx, a, "file.move", src.area, apiPath(src.parts), err, map[string]any{"toArea": dst.area, "to": apiPath(dst.parts)})
 	}()
 	if src.area != dst.area {
-		res, err := s.copyLocked(ctx, src, dst, p)
+		res, err := s.copyLocked(ctx, a, src, dst, p)
 		if err != nil {
 			return nil, err
 		}
@@ -264,6 +280,7 @@ func (s *Service) Move(ctx context.Context, a Actor, srcArea, srcRel, dstArea, d
 	if err := root.Rename(osPath(src.parts), osPath(join(dst.parts, final))); err != nil {
 		return nil, mapErr(err)
 	}
+	s.movePrefix(ctx, src.area, pathKey(src.parts), pathKey(join(dst.parts, final)))
 	fi, err := root.Lstat(osPath(join(dst.parts, final)))
 	if err != nil {
 		return nil, mapErr(err)

@@ -167,6 +167,10 @@ func Run(ctx context.Context, opts Options) (err error) {
 
 	bgCtx, stopBG := context.WithCancel(context.Background())
 	var wg sync.WaitGroup
+	api.Go = func(f func(context.Context)) {
+		wg.Add(1)
+		go func() { defer wg.Done(); f(bgCtx) }()
+	}
 	startBackground(bgCtx, &wg, log, database, sm, authSvc, api, cfg, id, &certPtr)
 
 	serveErr := make(chan error, 1)
@@ -258,4 +262,20 @@ func startBackground(ctx context.Context, wg *sync.WaitGroup, log *slog.Logger, 
 			}
 		}
 	})
+	// Space accounting (ADR-0015): measure areas shortly after start, then every 6 h.
+	scan := func() { api.Files.ScanAll(ctx) }
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(usageScanDelay):
+			scan()
+		}
+	}()
+	every("usage-scan", 6*time.Hour, scan)
 }
+
+// usageScanDelay lets the server settle before the first measurement.
+var usageScanDelay = time.Minute

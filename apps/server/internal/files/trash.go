@@ -105,6 +105,7 @@ func (s *Service) trashLocked(ctx context.Context, a Actor, areaID string, parts
 		}
 		return nil, err
 	}
+	s.movePrefix(ctx, areaID, pathKey(parts), trashKey(id))
 	return item, nil
 }
 
@@ -218,6 +219,7 @@ func (s *Service) Restore(ctx context.Context, a Actor, id string, p Policy) (e 
 	if err := root.Rename(filepath.Join(tdir, trashPayload), osPath(join(dir, final))); err != nil {
 		return nil, mapErr(err)
 	}
+	s.movePrefix(ctx, t.AreaID, trashKey(id), pathKey(join(dir, final)))
 	if _, err := s.DB.ExecContext(ctx, `DELETE FROM trash_items WHERE id=?`, id); err != nil {
 		s.Log.Warn("restored item but could not drop trash row", "id", id, "err", err)
 	}
@@ -253,10 +255,12 @@ func (s *Service) Purge(ctx context.Context, a Actor, id string) (err error) {
 	} else if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return mapErr(err)
 	}
+	freed, _, _ := s.treeSize(ctx, root, []string{storage.TrashDirName, id}, nil)
 	// os.Root.RemoveAll does not follow links out of the root.
 	if err := root.RemoveAll(tdir); err != nil {
 		return mapErr(err)
 	}
+	s.dropPrefix(ctx, t.AreaID, storage.TrashDirName+"/"+id, freed)
 	_, err = s.DB.ExecContext(ctx, `DELETE FROM trash_items WHERE id=?`, id)
 	return err
 }

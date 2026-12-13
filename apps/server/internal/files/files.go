@@ -118,7 +118,11 @@ type Service struct {
 	Storage *storage.Manager
 	Log     *slog.Logger
 
+	// DiskFree overrides the free/total space probe (tests); nil = real volume.
+	DiskFree func(path string) (free, total int64, err error)
+
 	locks sync.Map // area id -> *sync.Mutex
+	q     quotaState
 }
 
 const (
@@ -616,6 +620,7 @@ func (s *Service) Rename(ctx context.Context, a Actor, areaID, rel, newName stri
 		if err := root.Rename(osPath(parts), osPath(join(dir, final))); err != nil {
 			return nil, mapErr(err)
 		}
+		s.movePrefix(ctx, areaID, pathKey(parts), pathKey(join(dir, final)))
 	}
 	fi, err := root.Lstat(osPath(join(dir, final)))
 	if err != nil {

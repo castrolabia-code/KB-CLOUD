@@ -45,6 +45,10 @@ const (
 	FileInvalidGrant Code = "file.invalid_grant"
 	TrashNotFound    Code = "trash.not_found"
 
+	QuotaDiskFull     Code = "quota.disk_full"
+	QuotaAreaExceeded Code = "quota.area_exceeded"
+	QuotaUserExceeded Code = "quota.user_exceeded"
+
 	Unauthorized           Code = "unauthorized"
 	AuthInvalidCredentials Code = "auth.invalid_credentials"
 	AuthThrottled          Code = "auth.throttled"
