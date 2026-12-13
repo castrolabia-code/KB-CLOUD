@@ -206,7 +206,7 @@ func cmdInit(args []string) error {
 		fmt.Fprintln(os.Stderr, "warning: could not restrict data directory permissions:", err)
 	}
 	fmt.Printf("Initialized %s\n  Server ID:   %s\n  Fingerprint: %s\n  Port:        %d\n", dir, id.ServerID, identity.FormatFingerprint(id.Fingerprint), c.Port)
-	fmt.Println("Next: register storage with 'kbcloud-server storage add', then 'kbcloud-server service install' (Windows) or 'kbcloud-server run'.")
+	fmt.Println("Next (Windows): 'kbcloud-server service install', then 'kbcloud-server storage add' (the service account must exist before folders can be granted to it). Elsewhere: 'storage add', then 'run'.")
 	return nil
 }
 
@@ -389,7 +389,7 @@ func cmdStorage(args []string) error {
 			return errors.New("--path is required")
 		}
 		if err := winsvc.GrantStorageAccess(abs); err != nil {
-			return fmt.Errorf("grant service access to %s (run as Administrator): %w", abs, err)
+			return fmt.Errorf("grant service access to %s (run as Administrator, after 'service install'): %w", abs, err)
 		}
 		a, err := m.Register(ctx, "cli-admin", *name, abs, *kind)
 		if err != nil {
