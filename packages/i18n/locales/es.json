@@ -538,7 +538,8 @@
     "connect": {
       "title": "Conectá tu servidor",
       "addressHint": "La dirección aparece en el Panel del servidor, en «Acceso desde otras PCs de la casa» (por ejemplo https://192.168.1.110:8443). El teléfono tiene que estar en el mismo Wi-Fi.",
-      "remember": "Mantener la sesión iniciada en este teléfono (protegida por el almacén de claves de Android)"
+      "remember": "Mantener la sesión iniciada en este teléfono (protegida por el almacén de claves de Android)",
+      "detail": "Detalle técnico: {detail}"
     },
     "trust": {
       "title": "¿Es tu servidor?",

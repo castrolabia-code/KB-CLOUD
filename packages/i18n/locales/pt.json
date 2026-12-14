@@ -538,7 +538,8 @@
     "connect": {
       "title": "Conecte seu servidor",
       "addressHint": "O endereço aparece no Painel do servidor, em “Acesso de outros PCs da casa” (por exemplo https://192.168.1.110:8443). O celular precisa estar no mesmo Wi-Fi.",
-      "remember": "Manter a sessão iniciada neste celular (protegida pelo armazenamento de chaves do Android)"
+      "remember": "Manter a sessão iniciada neste celular (protegida pelo armazenamento de chaves do Android)",
+      "detail": "Detalhe técnico: {detail}"
     },
     "trust": {
       "title": "É o seu servidor?",

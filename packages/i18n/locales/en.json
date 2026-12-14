@@ -538,7 +538,8 @@
     "connect": {
       "title": "Connect your server",
       "addressHint": "The address is shown on the server's Dashboard, under “Access from other PCs at home” (for example https://192.168.1.110:8443). The phone must be on the same Wi-Fi.",
-      "remember": "Keep me signed in on this phone (protected by the Android keystore)"
+      "remember": "Keep me signed in on this phone (protected by the Android keystore)",
+      "detail": "Technical detail: {detail}"
     },
     "trust": {
       "title": "Is this your server?",

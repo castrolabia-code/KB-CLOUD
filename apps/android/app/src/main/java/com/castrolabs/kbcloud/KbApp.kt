@@ -77,6 +77,14 @@ fun t(key: String, vararg vars: Pair<String, Any?>) = L.catalog.t(key, *vars)
 
 /** Message for any failure: API errors by code, local problems by a generic text. */
 fun errorText(e: Throwable): String = when (e) {
-    is com.castrolabs.kbcloud.core.ApiException -> L.catalog.error(e.code)
+    // Unreachable: add the underlying cause (timeout, refused, TLS…) so a connection problem can be diagnosed.
+    is com.castrolabs.kbcloud.core.ApiException ->
+        if (e.status == 0) L.catalog.error(e.code) + "\n" + t("android.connect.detail", "detail" to describe(e.cause ?: e)) else L.catalog.error(e.code)
     else -> t("android.transfers.localError")
+}
+
+private fun describe(e: Throwable): String {
+    var c: Throwable = e
+    while (c.cause != null && c.cause !== c) c = c.cause!! // the root cause is the informative one
+    return c.javaClass.simpleName + (c.message?.let { ": " + it.take(160) } ?: "")
 }
