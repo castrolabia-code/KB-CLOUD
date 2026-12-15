@@ -424,7 +424,9 @@
       "allowCancelled": "The rule was not created: administrator permission was cancelled.",
       "openSettings": "Open network settings",
       "remote": "The firewall rule is created on the server PC: open this app there.",
-      "refresh": "Check again"
+      "refresh": "Check again",
+      "allowRemote": "Allow access from outside (Tailscale)",
+      "allowRemoteConfirm": "A Windows firewall rule will be created that allows connections to port {port} only from Tailscale addresses, that is, from your own devices signed in to your Tailscale account. No port is opened on the router or to the Internet. Windows will ask for administrator permission."
     }
   },
   "setup": {
@@ -514,7 +516,14 @@
     "firewallHowTo": "On the server PC use “Allow access from other PCs” in the KB-CLOUD Admin app, or run as administrator: kbcloud-server firewall add --yes",
     "none": "No local network address was found. Check that the server PC is connected to Wi-Fi or by cable.",
     "localOnly": "The server is set to listen only on {address}: other PCs cannot connect.",
-    "certHint": "The first time, the browser shows a certificate warning: before accepting it, check that the fingerprint matches the one on this panel."
+    "certHint": "The first time, the browser shows a certificate warning: before accepting it, check that the fingerprint matches the one on this panel.",
+    "remoteTitle": "Access from outside (mobile data, work)",
+    "remoteHint": "With Tailscale running on the phone or the other PC (same account), use this address from anywhere:",
+    "remoteNone": "To use KB-CLOUD away from home, install Tailscale (free for personal use) on this PC and on your devices, with the same account. No router changes needed. See the \"Access from outside\" guide.",
+    "remoteFirewallOk": "Firewall: allowed only from your Tailscale devices.",
+    "remoteFirewallMissing": "The firewall rule for access through Tailscale is missing.",
+    "remoteFirewallHowTo": "On the server PC use \"Allow access from outside\" in the KB-CLOUD Admin app, or run as administrator: kbcloud-server firewall add --vpn --yes",
+    "remote2fa": "Recommended: turn on two-step verification for every account that uses KB-CLOUD from outside."
   },
   "client": {
     "title": "KB-CLOUD",

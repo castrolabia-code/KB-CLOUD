@@ -32,6 +32,7 @@
 | Panel web en Windows real (Edge/Chrome, advertencia de certificado autofirmado) | Requiere prueba manual del usuario. |
 | App WPF y asistente `--setup` en uso interactivo | Compilan y pasan `--self-test` en CI (Windows real); requieren prueba manual: elevación UAC, alta del servicio, ACLs y firewall. |
 | Android en teléfono real | Sin emulador acelerado en el entorno (sin KVM): la app se prueba en la JVM (Robolectric + motor real). Pendiente de validación real: instalación del APK, notificaciones, transferencias en segundo plano, Keystore. |
+| Acceso desde afuera por Tailscale (ADR-0020) | Probado: detección y API (Go), conmutación de direcciones en Android contra el motor real. Falta: Tailscale real en KB-SERVER y el teléfono con datos móviles, y la regla `firewall add --vpn` en Windows real. |
 | Instalador de Windows (`scripts/build-installer.sh`) | Se compila con NSIS en Linux; falta ejecutarlo en un Windows real (descarga del runtime, alta del servicio, desinstalación). Sin firma de código. |
 | Menú Compartir de Android en teléfono real | Probado en la JVM (Robolectric, proveedor de contenido simulado como galería); falta probar con la Galería/WhatsApp reales. |
 | APK firmado | La clave de firma debe quedar fuera del repositorio; Fase 14. El CI genera sólo APK de depuración. |

@@ -11,6 +11,17 @@ const ServiceName = "KBCloudServer"
 // DisplayName is shown in services.msc.
 const DisplayName = "KB-CLOUD VALHALLA Server"
 
+// VPNRuleName names the separate inbound rule for remote access through
+// Tailscale ("firewall add --vpn"). It is never created implicitly.
+const VPNRuleName = DisplayName + " (Tailscale)"
+
+// VPNRemoteIPs are the address ranges Tailscale assigns to the devices of a
+// tailnet (tailscale.com/docs/reference/reserved-ip-addresses). The VPN rule
+// only accepts these sources: packets from them arrive through the encrypted
+// WireGuard tunnel of the user's own tailnet, never from the open Internet,
+// and no port is opened on the router.
+const VPNRemoteIPs = "100.64.0.0/10,fd7a:115c:a1e0::/48"
+
 // Description is shown in services.msc.
 const Description = "Private cloud storage engine by Castro Labs. Closing the admin panel does not stop this service."
 

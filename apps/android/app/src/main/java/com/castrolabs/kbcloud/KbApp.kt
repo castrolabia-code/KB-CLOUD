@@ -42,13 +42,18 @@ class KbApp : Application() {
     fun api(serverId: String): KbApi? {
         apis[serverId]?.let { return it }
         val s = servers.find(serverId) ?: return null
-        return KbApi(s.endpoint, tokens).also { apis[serverId] = it }
+        return KbApi(s.endpoint, tokens).also { watch(serverId, it); apis[serverId] = it }
+    }
+
+    private fun watch(serverId: String, api: KbApi) {
+        api.onBaseChanged = { url -> servers.preferAddress(serverId, url) }
     }
 
     /** Registers a client created for a server the user just confirmed. */
     @Synchronized
     fun adopt(server: SavedServer, api: KbApi) {
         servers.upsert(server)
+        watch(server.serverId, api)
         apis[server.serverId] = api
     }
 

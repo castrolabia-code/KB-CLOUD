@@ -88,7 +88,8 @@ public partial class App : Application
                 if (snapshotDir is not null)
                 {
                     Snapshots.Save(connect, snapshotDir, $"{lang}-connect");
-                    main.ShowAccess(new LanAccess(8443, true, [new LanAddress("Wi-Fi", "192.168.1.110", "https://192.168.1.110:8443/", new NetworkProfile("Casa", "public"))], false));
+                    main.ShowAccess(new LanAccess(8443, true, [new LanAddress("Wi-Fi", "192.168.1.110", "https://192.168.1.110:8443/", new NetworkProfile("Casa", "public"))], false,
+                        [new LanAddress("Tailscale", "100.101.102.5", "https://100.101.102.5:8443/", null)], false));
                     Snapshots.Save(main, snapshotDir, $"{lang}-main");
                     main.Tabs.SelectedItem = main.FilesTab;
                     main.Explorer.ShowSampleForSnapshot();

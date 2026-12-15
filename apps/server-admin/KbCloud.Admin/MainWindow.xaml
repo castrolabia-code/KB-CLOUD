@@ -63,7 +63,22 @@
                 <TextBlock x:Name="AccessWarn" TextWrapping="Wrap" Foreground="{StaticResource Danger}" Margin="0,8,0,0" Visibility="Collapsed" />
                 <TextBlock x:Name="AccessFirewall" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,8,0,0" />
                 <TextBlock Text="{Binding [access.certHint], Source={x:Static local:Loc.Instance}}" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                <TextBlock Text="{Binding [access.remoteTitle], Source={x:Static local:Loc.Instance}}" Style="{StaticResource Label}" Margin="0,14,0,0" />
+                <TextBlock x:Name="RemoteHint" TextWrapping="Wrap" Margin="0,6,0,4" />
+                <ItemsControl x:Name="RemoteList">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <TextBox Text="{Binding Url, Mode=OneWay}" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="15" MinWidth="260" VerticalContentAlignment="Center" />
+                        <Button Content="{Binding [access.copy], Source={x:Static local:Loc.Instance}}" Click="CopyUrl_Click" Tag="{Binding Url}" Margin="8,0,8,0" />
+                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock x:Name="RemoteFirewall" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,8,0,0" />
                 <WrapPanel Margin="0,10,0,0">
+                  <Button x:Name="AllowRemoteButton" Style="{StaticResource PrimaryButton}" Content="{Binding [admin.access.allowRemote], Source={x:Static local:Loc.Instance}}" Click="AllowRemote_Click" Visibility="Collapsed" />
                   <Button x:Name="AllowAccessButton" Style="{StaticResource PrimaryButton}" Content="{Binding [admin.access.allow], Source={x:Static local:Loc.Instance}}" Click="AllowAccess_Click" Visibility="Collapsed" />
                   <Button x:Name="NetworkSettingsButton" Content="{Binding [admin.access.openSettings], Source={x:Static local:Loc.Instance}}" Click="NetworkSettings_Click" Visibility="Collapsed" />
                   <Button Content="{Binding [admin.access.refresh], Source={x:Static local:Loc.Instance}}" Click="RefreshAccess_Click" />

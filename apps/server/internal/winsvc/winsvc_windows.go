@@ -231,9 +231,30 @@ func AddFirewallRule(exePath string, port int) error {
 	return nil
 }
 
-// RemoveFirewallRule deletes the rule created by AddFirewallRule.
+// AddVPNFirewallRule creates the inbound rule for remote access through
+// Tailscale: TCP on the server port, only from Tailscale's address ranges.
+// Every network profile is allowed because Windows may classify the Tailscale
+// adapter as any category; the source restriction is what limits it. Only
+// called after explicit confirmation ("firewall add --vpn --yes").
+func AddVPNFirewallRule(exePath string, port int) error {
+	_ = exec.Command("netsh", "advfirewall", "firewall", "delete", "rule", "name="+VPNRuleName, "dir=in").Run()
+	out, err := exec.Command("netsh", "advfirewall", "firewall", "add", "rule",
+		"name="+VPNRuleName, "dir=in", "action=allow", "protocol=TCP",
+		fmt.Sprintf("localport=%d", port), "profile=any", "remoteip="+VPNRemoteIPs,
+		"program="+exePath, "enable=yes").CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("netsh: %v: %s", err, out)
+	}
+	return nil
+}
+
+// RemoveFirewallRule deletes the rules created by AddFirewallRule and
+// AddVPNFirewallRule. It fails only when neither existed.
 func RemoveFirewallRule() error {
 	out, err := exec.Command("netsh", "advfirewall", "firewall", "delete", "rule", "name="+DisplayName).CombinedOutput()
+	if exec.Command("netsh", "advfirewall", "firewall", "delete", "rule", "name="+VPNRuleName).Run() == nil {
+		return nil
+	}
 	if err != nil {
 		return fmt.Errorf("netsh: %v: %s", err, out)
 	}

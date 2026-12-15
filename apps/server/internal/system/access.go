@@ -35,7 +35,18 @@ type Access struct {
 	AllAddresses bool         `json:"allAddresses"` // listening on every interface
 	Addresses    []LANAddress `json:"addresses"`
 	FirewallRule *bool        `json:"firewallRule"`
+	// VPNAddresses are this PC's Tailscale addresses: they work from anywhere
+	// (mobile data, work) on devices signed in to the same tailnet.
+	VPNAddresses    []LANAddress `json:"vpnAddresses"`
+	VPNFirewallRule *bool        `json:"vpnFirewallRule"`
 }
+
+// tailscaleNet is the range Tailscale assigns IPv4 addresses from. The same
+// range is also used by carrier-grade NAT, so an address only counts as
+// Tailscale's on an adapter that Tailscale itself created.
+var tailscaleNet = &net.IPNet{IP: net.IPv4(100, 64, 0, 0).To4(), Mask: net.CIDRMask(10, 32)}
+
+func tailscaleAdapter(name string) bool { return strings.Contains(strings.ToLower(name), "tailscale") }
 
 // virtualAdapter matches adapters of hypervisors and container runtimes. Their
 // private addresses are not reachable from other PCs and would only confuse.
@@ -53,8 +64,8 @@ func virtualAdapter(name string) bool {
 // up. listen is config.ListenAddress ("" = all interfaces). profiles and
 // firewall information come from the OS where available.
 // fresh discards cached OS information (e.g. right after adding the rule).
-func ReadAccess(ctx context.Context, listen string, port int, ruleName string, fresh bool) Access {
-	acc := Access{Port: port, AllAddresses: listen == "" || listen == "0.0.0.0" || listen == "::", Addresses: []LANAddress{}}
+func ReadAccess(ctx context.Context, listen string, port int, ruleName, vpnRuleName string, fresh bool) Access {
+	acc := Access{Port: port, AllAddresses: listen == "" || listen == "0.0.0.0" || listen == "::", Addresses: []LANAddress{}, VPNAddresses: []LANAddress{}}
 	ifaces, err := net.Interfaces()
 	if err != nil {
 		return acc
@@ -64,9 +75,16 @@ func ReadAccess(ctx context.Context, listen string, port int, ruleName string, f
 		osAt = time.Time{}
 		osMu.Unlock()
 	}
-	profiles, rule := osAccessInfo(ctx, ruleName)
+	profiles, rule, vpnRule := osAccessInfo(ctx, ruleName, vpnRuleName)
 	for _, ifc := range ifaces {
-		if ifc.Flags&net.FlagUp == 0 || ifc.Flags&net.FlagLoopback != 0 || virtualAdapter(ifc.Name) {
+		if ifc.Flags&net.FlagUp == 0 || ifc.Flags&net.FlagLoopback != 0 {
+			continue
+		}
+		if tailscaleAdapter(ifc.Name) {
+			acc.VPNAddresses = append(acc.VPNAddresses, vpnAddresses(ifc, listen, acc.AllAddresses, port)...)
+			continue
+		}
+		if virtualAdapter(ifc.Name) {
 			continue
 		}
 		addrs, err := ifc.Addrs()
@@ -94,7 +112,28 @@ func ReadAccess(ctx context.Context, listen string, port int, ruleName string, f
 	}
 	sort.SliceStable(acc.Addresses, func(i, j int) bool { return acc.Addresses[i].Interface < acc.Addresses[j].Interface })
 	acc.FirewallRule = rule
+	acc.VPNFirewallRule = vpnRule
 	return acc
+}
+
+func vpnAddresses(ifc net.Interface, listen string, all bool, port int) []LANAddress {
+	addrs, err := ifc.Addrs()
+	if err != nil {
+		return nil
+	}
+	var out []LANAddress
+	for _, a := range addrs {
+		ipn, ok := a.(*net.IPNet)
+		if !ok {
+			continue
+		}
+		ip := ipn.IP.To4()
+		if ip == nil || !tailscaleNet.Contains(ip) || (!all && ip.String() != listen) {
+			continue
+		}
+		out = append(out, LANAddress{Interface: ifc.Name, Address: ip.String(), URL: fmt.Sprintf("https://%s/", net.JoinHostPort(ip.String(), fmt.Sprint(port)))})
+	}
+	return out
 }
 
 // The OS queries spawn PowerShell and netsh, which can take seconds on a cold
@@ -108,16 +147,17 @@ var (
 	osMu       sync.Mutex
 	osProfiles map[string]NetworkProfile
 	osRule     *bool
+	osVPNRule  *bool
 	osAt       time.Time
 	osRunning  chan struct{}
 )
 
-func osAccessInfo(ctx context.Context, ruleName string) (map[string]NetworkProfile, *bool) {
+func osAccessInfo(ctx context.Context, ruleName, vpnRuleName string) (map[string]NetworkProfile, *bool, *bool) {
 	osMu.Lock()
 	if time.Since(osAt) < accessMaxAge {
-		p, r := osProfiles, osRule
+		p, r, v := osProfiles, osRule, osVPNRule
 		osMu.Unlock()
-		return p, r
+		return p, r, v
 	}
 	done := osRunning
 	if done == nil {
@@ -127,14 +167,15 @@ func osAccessInfo(ctx context.Context, ruleName string) (map[string]NetworkProfi
 			bg, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 			defer cancel()
 			var p map[string]NetworkProfile
-			var r *bool
+			var r, v *bool
 			var wg sync.WaitGroup
-			wg.Add(2)
+			wg.Add(3)
 			go func() { defer wg.Done(); p = networkProfiles(bg) }()
 			go func() { defer wg.Done(); r = firewallRuleExists(bg, ruleName) }()
+			go func() { defer wg.Done(); v = firewallRuleExists(bg, vpnRuleName) }()
 			wg.Wait()
 			osMu.Lock()
-			osProfiles, osRule, osAt, osRunning = p, r, time.Now(), nil
+			osProfiles, osRule, osVPNRule, osAt, osRunning = p, r, v, time.Now(), nil
 			osMu.Unlock()
 			close(done)
 		}()
@@ -147,5 +188,5 @@ func osAccessInfo(ctx context.Context, ruleName string) (map[string]NetworkProfi
 	}
 	osMu.Lock()
 	defer osMu.Unlock()
-	return osProfiles, osRule
+	return osProfiles, osRule, osVPNRule
 }

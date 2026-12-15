@@ -51,6 +51,36 @@ class ServerIntegrationTest {
     }
 
     @Test
+    fun switchesToAnotherAddressOfTheSameServer() {
+        requireServer()
+        val probe = KbApi.probe(base)
+        // A closed port stands in for the home Wi-Fi address when the phone is on mobile data.
+        val unreachable = java.net.ServerSocket(0).use { "https://127.0.0.1:${it.localPort}/" }
+        val api = KbApi(ServerEndpoint(unreachable, probe.observedSpkiSha256, probe.info.serverId, listOf(probe.baseUrl)), InMemoryTokenStore())
+        var remembered: String? = null
+        api.onBaseChanged = { remembered = it }
+        assertTrue(api.login(ADMIN, PASSWORD, "failover").isAdmin)
+        assertEquals(probe.baseUrl.trimEnd('/'), api.baseUrl.trimEnd('/'))
+        assertEquals(api.baseUrl, remembered)
+        api.logout()
+
+        // The other address is held to the same pinned key: an impostor there gets nothing.
+        val pinned = KbApi(ServerEndpoint(unreachable, "0".repeat(64), probe.info.serverId, listOf(probe.baseUrl)), InMemoryTokenStore())
+        try { pinned.login(ADMIN, PASSWORD, "x"); fail("wrong pin accepted on the other address") } catch (e: ApiException) { assertEquals(0, e.status) }
+    }
+
+    @Test
+    fun savedServerKeepsEveryAddress() {
+        val s = com.castrolabs.kbcloud.data.SavedServer("id", "Casa", "https://192.168.1.110:8443/", "ab")
+        val t = s.withPreferred("https://100.101.102.5:8443/")
+        assertEquals("https://100.101.102.5:8443/", t.baseUrl)
+        assertEquals(listOf("https://192.168.1.110:8443/"), t.altUrls)
+        val back = t.withPreferred("https://192.168.1.110:8443/")
+        assertEquals(listOf("https://100.101.102.5:8443/"), back.altUrls)
+        assertEquals(back, back.withPreferred(back.baseUrl))
+    }
+
+    @Test
     fun probePinLoginUploadResumeDownload() {
         requireServer()
         // First contact reports the key the CLI shows; the wrong pin fails before credentials are sent.

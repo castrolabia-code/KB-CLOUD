@@ -424,7 +424,9 @@
       "allowCancelled": "No se creó la regla: se canceló el permiso de administrador.",
       "openSettings": "Abrir configuración de red",
       "remote": "La regla del firewall se crea en la PC del servidor: abrí esta app allí.",
-      "refresh": "Volver a comprobar"
+      "refresh": "Volver a comprobar",
+      "allowRemote": "Permitir acceso desde afuera (Tailscale)",
+      "allowRemoteConfirm": "Se va a crear una regla en el firewall de Windows que permite conexiones al puerto {port} solo desde direcciones de Tailscale, es decir, desde tus propios dispositivos conectados a tu cuenta de Tailscale. No se abre ningún puerto en el router ni hacia Internet. Windows va a pedir permiso de administrador."
     }
   },
   "setup": {
@@ -514,7 +516,14 @@
     "firewallHowTo": "En la PC del servidor usá «Permitir acceso desde otras PCs» en la app KB-CLOUD Admin, o ejecutá como administrador: kbcloud-server firewall add --yes",
     "none": "No se encontró ninguna dirección de la red local. Revisá que la PC del servidor esté conectada al Wi-Fi o por cable.",
     "localOnly": "El servidor está configurado para atender solo en {address}: las otras PCs no pueden entrar.",
-    "certHint": "La primera vez, el navegador muestra un aviso de certificado: antes de aceptarlo, comprobá que la huella coincida con la de este panel."
+    "certHint": "La primera vez, el navegador muestra un aviso de certificado: antes de aceptarlo, comprobá que la huella coincida con la de este panel.",
+    "remoteTitle": "Acceso desde afuera (datos móviles, trabajo)",
+    "remoteHint": "Con Tailscale abierto en el teléfono o en la otra PC (con la misma cuenta), usá esta dirección desde cualquier lugar:",
+    "remoteNone": "Para usar KB-CLOUD fuera de casa, instalá Tailscale (gratis para uso personal) en esta PC y en tus dispositivos, con la misma cuenta. No hace falta tocar el router. Ver la guía «Acceso desde afuera».",
+    "remoteFirewallOk": "Firewall: permitido solo desde tus dispositivos de Tailscale.",
+    "remoteFirewallMissing": "Falta la regla del firewall para entrar por Tailscale.",
+    "remoteFirewallHowTo": "En la PC del servidor usá «Permitir acceso desde afuera» en la app KB-CLOUD Admin, o ejecutá como administrador: kbcloud-server firewall add --vpn --yes",
+    "remote2fa": "Recomendado: activá la verificación en dos pasos en cada cuenta que use KB-CLOUD desde afuera."
   },
   "client": {
     "title": "KB-CLOUD",

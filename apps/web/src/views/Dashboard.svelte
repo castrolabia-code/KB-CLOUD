@@ -105,6 +105,27 @@
         {/if}
         <p class="muted small">{t("access.certHint")}</p>
       {/if}
+      <h3>{t("access.remoteTitle")}</h3>
+      {#if access.vpnAddresses.length === 0}
+        <p class="muted">{t("access.remoteNone")}</p>
+      {:else}
+        <p class="muted">{t("access.remoteHint")}</p>
+        <ul class="urls">
+          {#each access.vpnAddresses as a (a.url)}
+            <li>
+              <code class="url">{a.url}</code>
+              <button type="button" class="small" onclick={() => copy(a.url)}>{copied === a.url ? t("access.copied") : t("access.copy")}</button>
+              <span class="muted small">{a.interface}</span>
+            </li>
+          {/each}
+        </ul>
+        {#if access.vpnFirewallRule === true}
+          <p class="muted small">{t("access.remoteFirewallOk")}</p>
+        {:else if access.vpnFirewallRule === false}
+          <p class="alert warn">{t("access.remoteFirewallMissing")} {t("access.remoteFirewallHowTo")}</p>
+        {/if}
+        <p class="muted small">{t("access.remote2fa")}</p>
+      {/if}
     </section>
   {/if}
 

@@ -57,7 +57,7 @@ fun ConnectScreen(m: AppModel) {
                 Card(Modifier.fillMaxWidth().clickable(enabled = !m.busy) { m.switchTo(s) }) {
                     Column(Modifier.padding(14.dp)) {
                         Text(s.name, style = MaterialTheme.typography.titleMedium)
-                        Text(s.baseUrl, style = MaterialTheme.typography.bodySmall)
+                        Text((listOf(s.baseUrl) + s.altUrls).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

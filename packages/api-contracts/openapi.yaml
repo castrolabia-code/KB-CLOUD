@@ -468,7 +468,7 @@ paths:
     get:
       tags: [admin-system]
       operationId: getLanAccess
-      summary: How other devices of the local network can reach the server
+      summary: How other devices can reach the server (local network and Tailscale)
       description: |
         Private IPv4 addresses of physical adapters that are up (virtual adapters
         of hypervisors and containers are omitted), with the Windows network
@@ -1415,7 +1415,7 @@ components:
         adapters: { type: integer, minimum: 1, description: "Physical adapters that are up (loopback, virtual and filter interfaces excluded)" }
     LanAccess:
       type: object
-      required: [port, allAddresses, addresses, firewallRule]
+      required: [port, allAddresses, addresses, firewallRule, vpnAddresses, vpnFirewallRule]
       properties:
         port: { type: integer }
         allAddresses: { type: boolean, description: The listener binds every interface. }
@@ -1440,6 +1440,22 @@ components:
         firewallRule:
           type: [boolean, "null"]
           description: The inbound rule created by `firewall add` exists; `null` when unknown.
+        vpnAddresses:
+          description: |
+            This PC's Tailscale addresses (adapter created by Tailscale, IPv4 in 100.64.0.0/10).
+            They work from anywhere — mobile data, work — on devices signed in to the same
+            tailnet, without opening any port on the router. Empty when Tailscale is not running.
+          type: array
+          items:
+            type: object
+            required: [interface, address, url]
+            properties:
+              interface: { type: string, example: Tailscale }
+              address: { type: string, example: 100.101.102.5 }
+              url: { type: string, example: "https://100.101.102.5:8443/" }
+        vpnFirewallRule:
+          type: [boolean, "null"]
+          description: The inbound rule created by `firewall add --vpn` (Tailscale sources only) exists; `null` when unknown.
     SystemMetrics:
       type: object
       required: [collectedAt, cpuPercent, memory, process, dataDirDisk, dataDirIO, serverUptimeS, hostUptimeS, temperatureC, diskSmart, network]

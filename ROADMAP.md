@@ -71,7 +71,8 @@ Criterios: cliente de escritorio para todos los roles; varios servidores; transf
 Criterios: app para todos los roles; varios servidores; conexión con huella; sesión protegida por el sistema; explorador; subidas y descargas en segundo plano, reanudables y con notificación; mismos textos y códigos de error.
 - ✅ App Kotlin + Compose (ADR-0018): huella SPKI, sesión cifrada con el Android Keystore, explorador, crear carpeta, papelera, subidas/descargas con WorkManager (reanudables, red requerida, notificación), conflicto conservar ambos / reemplazar, descargas a Descargas/KB-CLOUD. Probado en la JVM contra el motor real, con recorrido de pantallas y capturas (Robolectric); APK de depuración en CI.
 - ⏳ Prueba en un teléfono real. ✅ Menú Compartir de Android, renombrar, papelera/restaurar, abrir descargas, espacio usado. ⚪ Subida de carpetas, mover, vinculación por QR (Fase 08), backup de fotos (Fase 10), APK firmado (Fase 14).
-## FASE 08 — Descubrimiento mDNS, QR, múltiples servidores, VPN (Tailscale), diagnóstico de red ⚪
+## FASE 08 — Descubrimiento mDNS, QR, múltiples servidores, VPN (Tailscale), diagnóstico de red 🟡
+- ✅ Acceso desde afuera por Tailscale (ADR-0020): direcciones de Tailscale en el Panel, regla de firewall sólo para la red Tailscale (`firewall add --vpn`), varias direcciones por servidor con cambio automático en Android. ⏳ Prueba real con datos móviles. ⚪ mDNS, QR, diagnóstico de red, varias direcciones en el cliente Windows.
 ## FASE 09 — Sincronización, conflictos, modo offline ⚪
 ## FASE 10 — Backup de fotos/videos, galería, álbum familiar, música, documentos ⚪
 ## FASE 11 — Duplicados, papelera, versiones, caja fuerte, búsqueda, ZIP, buzón, descargas ⚪

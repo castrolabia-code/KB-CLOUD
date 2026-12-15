@@ -40,7 +40,8 @@ Commands:
   init [flags]                  Initialize a new data directory (non-interactive)
   run                           Run the server in the foreground (Ctrl+C to stop)
   service install|uninstall|start|stop|status   Manage the Windows service
-  firewall add|remove --yes [--port N]  Add/remove a Private-profile, local-subnet-only firewall rule
+  firewall add|remove --yes [--port N] [--vpn]  Add/remove a Private-profile, local-subnet-only firewall rule;
+                       --vpn adds instead the rule for remote access through Tailscale (its addresses only)
   identity show                 Show the server ID and certificate fingerprint
   storage list|add|relocate|remove|check        Manage storage areas
   user list|add|passwd|disable|enable|remove|totp-reset   Manage user accounts
@@ -282,6 +283,7 @@ func cmdFirewall(args []string) error {
 	fs, dd := newFlags("firewall")
 	yes := fs.Bool("yes", false, "confirm the change to the Windows firewall")
 	port := fs.Int("port", 0, "server port (default: the port in config.json)")
+	vpn := fs.Bool("vpn", false, "add the rule for remote access through Tailscale instead (sources 100.64.0.0/10 and fd7a:115c:a1e0::/48 only)")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -305,6 +307,14 @@ func cmdFirewall(args []string) error {
 		if err != nil {
 			return err
 		}
+		if *vpn {
+			if err := winsvc.AddVPNFirewallRule(exe, p); err != nil {
+				return err
+			}
+			fmt.Printf("Firewall rule %q is in place: TCP %d, only from Tailscale addresses (%s).\n", winsvc.VPNRuleName, p, winsvc.VPNRemoteIPs)
+			fmt.Println("Nothing is opened on the router: only devices signed in to your own Tailscale network can reach the server.")
+			return nil
+		}
 		if err := winsvc.AddFirewallRule(exe, p); err != nil {
 			return err
 		}
@@ -315,7 +325,7 @@ func cmdFirewall(args []string) error {
 		if err := winsvc.RemoveFirewallRule(); err != nil {
 			return err
 		}
-		fmt.Println("Firewall rule removed.")
+		fmt.Println("Firewall rules removed (local network and Tailscale).")
 		return nil
 	}
 	return fmt.Errorf("unknown firewall action %q", args[0])

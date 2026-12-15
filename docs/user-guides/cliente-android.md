@@ -43,6 +43,11 @@ Podés agregar más servidores desde el nombre del servidor arriba a la izquierd
   papelera del servidor; no se borra).
 - **Cancelar** una subida la descarta: para continuarla habría que empezar de nuevo.
 
+## Desde afuera de casa
+Con **Tailscale** en el teléfono y en el servidor podés usar KB-CLOUD con datos móviles o desde cualquier Wi-Fi.
+Ver la guía [Acceso desde afuera](acceso-remoto.md). La app recuerda la dirección de casa y la de Tailscale y usa la
+que responda.
+
 ## Si no conecta
 - Revisá que el teléfono no esté con datos móviles y que esté en el mismo Wi-Fi.
 - En la PC del servidor, la red tiene que estar como **privada** y la regla del firewall creada (el Panel lo indica).

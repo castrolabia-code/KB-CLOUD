@@ -15,8 +15,12 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okio.BufferedSink
 
-/** A server the user confirmed: address, pinned key and identity. Contains no secret. */
-data class ServerEndpoint(val baseUrl: String, val spkiSha256: String, val serverId: String)
+/**
+ * A server the user confirmed: address, pinned key and identity. Contains no secret.
+ * [altUrls] are other addresses of the same server (e.g. the home Wi-Fi one and the Tailscale one);
+ * every address is checked against the same pinned key.
+ */
+data class ServerEndpoint(val baseUrl: String, val spkiSha256: String, val serverId: String, val altUrls: List<String> = emptyList())
 
 data class ProbeResult(val baseUrl: String, val observedSpkiSha256: String, val info: ServerInfo)
 
@@ -37,8 +41,15 @@ interface UploadSource {
  */
 class KbApi(val endpoint: ServerEndpoint, private val tokens: TokenStore, http: OkHttpClient? = null) {
     private val http: OkHttpClient = http ?: httpClient(PinnedTrustManager(endpoint.spkiSha256))
-    private val base: HttpUrl = normalize(endpoint.baseUrl).toHttpUrl()
+    private val bases: List<HttpUrl> = (listOf(endpoint.baseUrl) + endpoint.altUrls).map { normalize(it).toHttpUrl() }.distinct()
+    @Volatile private var base: HttpUrl = bases.first()
     private val lock = Any()
+
+    /** The address in use; it changes when the current one cannot be reached and another one answers. */
+    val baseUrl: String get() = base.toString()
+
+    /** Called after switching to another address, so it can be tried first next time. */
+    var onBaseChanged: ((String) -> Unit)? = null
 
     @Volatile private var accessToken: String? = null
     @Volatile private var memoryRefresh: String? = null // "don't remember me": kept only while the app runs
@@ -287,7 +298,11 @@ class KbApi(val endpoint: ServerEndpoint, private val tokens: TokenStore, http: 
         for (attempt in 0..1) {
             val b = build().header("Accept", "application/json")
             if (authenticated) accessToken?.let { b.header("Authorization", "Bearer $it") }
-            val res = try { http.newCall(b.build()).execute() } catch (e: IOException) { throw ApiException.unreachable(e) }
+            val res = try {
+                http.newCall(b.build()).execute()
+            } catch (e: IOException) {
+                failover(e, authenticated, build) ?: throw ApiException.unreachable(e)
+            }
             if (res.code == 401 && authenticated && attempt == 0) {
                 res.close()
                 if (refresh()) continue
@@ -299,6 +314,34 @@ class KbApi(val endpoint: ServerEndpoint, private val tokens: TokenStore, http: 
         throw IllegalStateException("unreachable")
     }
 
+    /**
+     * The address in use could not even be connected to (the request never left the phone): tries the
+     * server's other addresses, e.g. the Tailscale one when away from home Wi-Fi. Errors after the
+     * connection was made are not retried here, so a request is never sent twice.
+     */
+    private fun failover(e: IOException, authenticated: Boolean, build: () -> Request.Builder): Response? {
+        if (bases.size < 2 || !connectFailure(e)) return null
+        val failed = base
+        for (candidate in bases) {
+            if (candidate == failed) continue
+            base = candidate
+            val b = build().header("Accept", "application/json")
+            if (authenticated) accessToken?.let { b.header("Authorization", "Bearer $it") }
+            try {
+                val res = http.newCall(b.build()).execute()
+                onBaseChanged?.invoke(candidate.toString())
+                return res
+            } catch (next: IOException) {
+                if (!connectFailure(next)) {
+                    onBaseChanged?.invoke(candidate.toString())
+                    throw ApiException.unreachable(next)
+                }
+            }
+        }
+        base = failed
+        return null
+    }
+
     private fun url(path: String, query: Map<String, String>): HttpUrl {
         val b = base.newBuilder()
         API_PREFIX.trim('/').split('/').forEach { b.addPathSegment(it) }
@@ -308,6 +351,13 @@ class KbApi(val endpoint: ServerEndpoint, private val tokens: TokenStore, http: 
     }
 
     companion object {
+        /** Failures that happen before any byte of the request is sent: safe to try another address. */
+        internal fun connectFailure(e: IOException): Boolean = when (e) {
+            is java.net.ConnectException, is java.net.NoRouteToHostException, is java.net.UnknownHostException -> true
+            is java.net.SocketTimeoutException -> e.message?.contains("connect", ignoreCase = true) == true
+            else -> false
+        }
+
         private const val API_PREFIX = "/api/v1/"
         private const val MAX_RETRIES = 6
         internal val JSON = "application/json; charset=utf-8".toMediaType()

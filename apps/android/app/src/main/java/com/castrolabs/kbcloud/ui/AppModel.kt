@@ -91,7 +91,8 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         val p = io { KbApi.probe(a) }
         val known = app.servers.find(p.info.serverId)
         if (known != null && Fingerprint.matches(known.spkiSha256, p.observedSpkiSha256)) {
-            openServer(remember(known.copy(baseUrl = p.baseUrl, name = p.info.serverName), sameKey = true))
+            // Same server at another address (e.g. its Tailscale one): keep both and use this one first.
+            openServer(remember(known.withPreferred(p.baseUrl).copy(name = p.info.serverName), sameKey = true))
         } else {
             screen = Screen.Trust(p, changed = known != null)
         }

@@ -2,6 +2,7 @@ package system
 
 import (
 	"context"
+	"net"
 	"strings"
 	"testing"
 	"time"
@@ -21,8 +22,8 @@ func TestVirtualAdapter(t *testing.T) {
 }
 
 func TestReadAccess(t *testing.T) {
-	a := ReadAccess(context.Background(), "", 8443, "KB-CLOUD VALHALLA Server", true)
-	if a.Port != 8443 || !a.AllAddresses || a.Addresses == nil {
+	a := ReadAccess(context.Background(), "", 8443, "KB-CLOUD VALHALLA Server", "KB-CLOUD VALHALLA Server (Tailscale)", true)
+	if a.Port != 8443 || !a.AllAddresses || a.Addresses == nil || a.VPNAddresses == nil {
 		t.Fatalf("unexpected %+v", a)
 	}
 	for _, x := range a.Addresses {
@@ -30,7 +31,7 @@ func TestReadAccess(t *testing.T) {
 			t.Errorf("bad url %+v", x)
 		}
 	}
-	if b := ReadAccess(context.Background(), "127.0.0.1", 8443, "x", false); b.AllAddresses || len(b.Addresses) != 0 {
+	if b := ReadAccess(context.Background(), "127.0.0.1", 8443, "x", "y", false); b.AllAddresses || len(b.Addresses) != 0 {
 		t.Errorf("loopback-only listener must offer no LAN address: %+v", b)
 	}
 }
@@ -40,9 +41,25 @@ func TestOSAccessInfoNeverBlocksLong(t *testing.T) {
 	accessWait = 50 * time.Millisecond
 	defer func() { accessWait = old }()
 	start := time.Now()
-	osAccessInfo(context.Background(), "x")
-	osAccessInfo(context.Background(), "x")
+	osAccessInfo(context.Background(), "x", "y")
+	osAccessInfo(context.Background(), "x", "y")
 	if d := time.Since(start); d > 2*time.Second {
 		t.Fatalf("took %v", d)
+	}
+}
+
+func TestTailscaleDetection(t *testing.T) {
+	for _, n := range []string{"Tailscale", "tailscale0"} {
+		if !tailscaleAdapter(n) {
+			t.Errorf("%q should be Tailscale's", n)
+		}
+	}
+	if tailscaleAdapter("Wi-Fi") {
+		t.Error("Wi-Fi is not Tailscale")
+	}
+	for ip, in := range map[string]bool{"100.64.0.1": true, "100.101.102.5": true, "100.127.255.254": true, "100.128.0.1": false, "192.168.1.110": false} {
+		if got := tailscaleNet.Contains(net.ParseIP(ip)); got != in {
+			t.Errorf("%s: got %v", ip, got)
+		}
 	}
 }

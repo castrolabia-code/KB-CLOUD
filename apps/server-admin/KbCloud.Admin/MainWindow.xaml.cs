@@ -150,6 +150,19 @@ public partial class MainWindow : Window
         };
         AccessFirewall.Visibility = a.FirewallRule is null ? Visibility.Collapsed : Visibility.Visible;
         AllowAccessButton.Visibility = a.FirewallRule == false && ServerIsLocal && System.IO.File.Exists(ServerExe) ? Visibility.Visible : Visibility.Collapsed;
+
+        // Access from outside through Tailscale (no router change; ADR-0020).
+        var vpn = a.VpnAddresses ?? [];
+        RemoteList.ItemsSource = vpn.Select(x => new AccessRow(x.Url, x.Interface)).ToList();
+        RemoteHint.Text = vpn.Count > 0 ? Loc.T("access.remoteHint") : Loc.T("access.remoteNone");
+        RemoteFirewall.Text = vpn.Count == 0 ? "" : a.VpnFirewallRule switch
+        {
+            true => Loc.T("access.remoteFirewallOk") + "\n" + Loc.T("access.remote2fa"),
+            false => Loc.T("access.remoteFirewallMissing") + " " + (ServerIsLocal ? "" : Loc.T("admin.access.remote")),
+            null => Loc.T("access.remote2fa"),
+        };
+        RemoteFirewall.Visibility = RemoteFirewall.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        AllowRemoteButton.Visibility = vpn.Count > 0 && a.VpnFirewallRule == false && ServerIsLocal && System.IO.File.Exists(ServerExe) ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void CopyUrl_Click(object sender, RoutedEventArgs e)
@@ -186,24 +199,34 @@ public partial class MainWindow : Window
     /// Runs "kbcloud-server firewall add --yes --port N" elevated, after an
     /// explicit confirmation. The rule is Private-profile and local-subnet only.
     /// </summary>
-    private async void AllowAccess_Click(object sender, RoutedEventArgs e)
+    private async void AllowAccess_Click(object sender, RoutedEventArgs e) =>
+        await AddFirewallRule(AllowAccessButton, "admin.access.allow", "admin.access.allowConfirm", vpn: false);
+
+    /// <summary>
+    /// Same for "--vpn": the rule only accepts Tailscale's address ranges, so only
+    /// the user's own tailnet devices reach the server; nothing is opened on the router.
+    /// </summary>
+    private async void AllowRemote_Click(object sender, RoutedEventArgs e) =>
+        await AddFirewallRule(AllowRemoteButton, "admin.access.allowRemote", "admin.access.allowRemoteConfirm", vpn: true);
+
+    private async Task AddFirewallRule(System.Windows.Controls.Button button, string titleKey, string confirmKey, bool vpn)
     {
         if (_access is null)
         {
             return;
         }
         var port = _access.Port.ToString(CultureInfo.InvariantCulture);
-        var (choice, _) = PromptWindow.Ask(this, Loc.T("admin.access.allow"), Loc.T("admin.access.allowConfirm", ("port", port)), null,
-            Loc.T("admin.access.allow"), Loc.T("common.cancel"));
+        var (choice, _) = PromptWindow.Ask(this, Loc.T(titleKey), Loc.T(confirmKey, ("port", port)), null,
+            Loc.T(titleKey), Loc.T("common.cancel"));
         if (choice != 0)
         {
             return;
         }
-        AllowAccessButton.IsEnabled = false;
+        button.IsEnabled = false;
         try
         {
             var psi = new System.Diagnostics.ProcessStartInfo(ServerExe) { UseShellExecute = true, Verb = "runas", WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden };
-            foreach (var arg in new[] { "firewall", "add", "--yes", "--port", port })
+            foreach (var arg in vpn ? new[] { "firewall", "add", "--yes", "--vpn", "--port", port } : new[] { "firewall", "add", "--yes", "--port", port })
             {
                 psi.ArgumentList.Add(arg);
             }
@@ -226,7 +249,7 @@ public partial class MainWindow : Window
         }
         finally
         {
-            AllowAccessButton.IsEnabled = true;
+            button.IsEnabled = true;
         }
         await LoadAccess(true);
     }

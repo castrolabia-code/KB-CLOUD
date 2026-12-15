@@ -20,6 +20,7 @@ export interface Disk { totalBytes: number; freeBytes: number }
 export interface LanAccess {
   port: number; allAddresses: boolean; firewallRule: boolean | null;
   addresses: { interface: string; address: string; url: string; network: { name: string; category: "private" | "public" | "domain" } | null }[];
+  vpnAddresses: { interface: string; address: string; url: string }[]; vpnFirewallRule: boolean | null;
 }
 
 export interface SystemMetrics {

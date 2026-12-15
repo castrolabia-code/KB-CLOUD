@@ -8,6 +8,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - Identidad visual: paleta tomada del logo oficial (grafito, acero, plata, oro bronce), logo integrado en el inicio de sesión y en la cabecera del panel web y de la app WPF; etiquetas en versalitas espaciadas, cifras tabulares, oro sólo para la acción principal y la sección activa. Contraste AA verificado en tema oscuro y claro.
 - Licencia: el código pasa a Apache-2.0 (decisión de Castro Labs). Nombre y logo reservados como marcas (`NOTICE`, `TRADEMARKS.md`).
 
+### Added — Fase 08 (adelantada): acceso desde afuera
+- **Usar KB-CLOUD desde cualquier lugar** (datos móviles, trabajo) mediante **Tailscale**, sin abrir puertos en el router (ADR-0020, guía `acceso-remoto.md`). El Panel (web y app Admin) muestra la dirección de Tailscale y ofrece **Permitir acceso desde afuera**, que crea una regla de firewall aparte que sólo acepta direcciones de Tailscale (`kbcloud-server firewall add --vpn --yes`).
+- Android: cada servidor recuerda varias direcciones (casa y Tailscale) y usa la que responda, con la misma huella; las transferencias siguen al cambiar de red.
+- API: `GET /admin/system/access` agrega `vpnAddresses` y `vpnFirewallRule`.
+
 ### Added — Instalador de Windows
 - `KB-CLOUD-VALHALLA-<versión>-Setup-x64.exe` (≈6 MB, NSIS): instala en cualquier PC con Windows 10/11 de 64 bits la app **KB-CLOUD** y, opcionalmente, el **servidor** y la app de administración. Si falta el componente de Microsoft .NET 10 para escritorio, lo descarga de Microsoft y verifica su firma antes de instalarlo. Español, inglés y portugués. Al desinstalar sólo borra los programas: nunca los archivos, la base de datos ni la configuración. `OFFLINE=1 scripts/build-installer.sh` arma la variante sin descarga (≈55 MB). No está firmado digitalmente (Windows SmartScreen avisa).
 
