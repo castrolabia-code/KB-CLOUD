@@ -567,7 +567,30 @@
       "cancelConfirm": "Cancel \"{name}\"? A cancelled upload is discarded and has to start over.",
       "localError": "The file could not be read or written on this phone.",
       "sizeUnknown": "This file does not report its size and cannot be uploaded.",
-      "signInAgain": "Sign in again to continue."
+      "signInAgain": "Sign in again to continue.",
+      "open": "Open",
+      "noApp": "No app on this phone can open this type of file."
+    },
+    "share": {
+      "pick": "You received {n} file(s) to save. Open the folder where you want them and tap \"Upload here\".",
+      "here": "Upload here",
+      "preparing": "Preparing the files…",
+      "someFailed": "{n} file(s) could not be read, or there is not enough space on the phone to prepare them."
     }
+  },
+  "installer": {
+    "client": "KB-CLOUD for this PC",
+    "clientDesc": "Your cloud from this computer: browse, upload and download. Install it on every PC at home.",
+    "server": "KB-CLOUD server (only on the PC that stores the cloud)",
+    "serverDesc": "The server and the admin app. When finished, the setup wizard opens to configure it. If it was already installed, it is updated and everything is kept.",
+    "desktop": "Desktop shortcut",
+    "desktopDesc": "A KB-CLOUD icon on the desktop.",
+    "runClient": "Open KB-CLOUD",
+    "runSetup": "Set up the server now",
+    "keepData": "KB-CLOUD programs will be removed from this PC. None of your files are deleted: not the storage folders, not the server configuration (C:\\ProgramData\\KB-CLOUD), not the saved sessions. If the server was installed, its service and firewall rule are stopped and removed. Continue?",
+    "unsigned": "Installer without a digital signature: Windows may show \"Windows protected your PC\". Choose \"More info\" → \"Run anyway\" only if you downloaded it from your own server or from Castro Labs.",
+    "runtimeDownloading": "Downloading the Microsoft .NET 10 desktop component (about 60 MB, only this once)…",
+    "runtimeFailed": "The Microsoft .NET 10 desktop component that KB-CLOUD needs could not be installed. Check the Internet connection and run the installer again, or install \".NET Desktop Runtime 10\" from Microsoft's website.",
+    "runtimeBadSignature": "The downloaded file does not have a valid Microsoft signature and was not run. Try again later."
   }
 }

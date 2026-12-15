@@ -94,6 +94,18 @@ class KbApi(val endpoint: ServerEndpoint, private val tokens: TokenStore, http: 
         call<Unit>("POST", "files/trash", json(PathRequest.serializer(), PathRequest(area, path)), null)
     }
 
+    /** Renames in place; never overwrites (a clash fails with file.exists). */
+    fun rename(area: String, path: String, newName: String): FileEntry =
+        call("POST", "files/rename", json(RenameRequest.serializer(), RenameRequest(area, path, newName)), FileEntry.serializer())!!
+
+    /** Trash items of an area the caller may restore, newest first. */
+    fun listTrash(area: String): List<TrashItem> =
+        call("GET", "files/trash", null, ItemList.serializer(TrashItem.serializer()), query = mapOf("area" to area))!!.items
+
+    /** Restores to the original path; Rename keeps both when the name was taken meanwhile. */
+    fun restore(id: String, policy: ConflictPolicy? = null): FileEntry =
+        call("POST", "files/trash/$id/restore", json(RestoreRequest.serializer(), RestoreRequest(policy?.wire)), FileEntry.serializer())!!
+
     fun usage(): UserUsage = call("GET", "files/usage", null, UserUsage.serializer())!!
 
     // ---- uploads (ADR-0016) ----

@@ -1,12 +1,21 @@
 package com.castrolabs.kbcloud
 
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performScrollTo
+import androidx.work.WorkManager
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertTrue
+import org.robolectric.Robolectric
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -41,8 +50,14 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "es-rAR-w411dp-h891dp-xxhdpi")
+// Default Robolectric screen size: with an explicit w…dp-h…dp qualifier, a dialog holding a text field
+// never settles under Robolectric (a simulator artefact, reproduced with a bare AlertDialog + TextField).
+@Config(sdk = [36], qualifiers = "es-rAR-xxhdpi")
 class ScreensTest {
+    private companion object {
+        val SHARED = ByteArray(300_000) { (it * 7 % 256).toByte() }
+    }
+
     @get:Rule val compose = createEmptyComposeRule()
 
     private var server: TestServer? = null
@@ -76,7 +91,7 @@ class ScreensTest {
             fields[1].performTextReplacement(TestServer.PASSWORD)
             click(t("android.connect.remember")) // memory-only session: Robolectric has no Android Keystore
             snap("android-login")
-            compose.onAllNodes(hasText(t("auth.signIn")) and hasClickAction()).onLast().performClick()
+            compose.onAllNodes(hasText(t("auth.signIn")) and hasClickAction()).onLast().apply { runCatching { performScrollTo() } }.performClick()
 
             waitText("Fotos")
             snap("android-locations")
@@ -92,7 +107,57 @@ class ScreensTest {
             click(t("admin.files.transfers") + " (1)")
             waitText("↓ informe.pdf")
             snap("android-transfers")
+            compose.onAllNodesWithText("←").onFirst().performClick()
+
+            // Rename and trash from the long-press menu, then restore from the trash.
+            click("notas.txt") // a tap opens the file menu (long-press does too, for folders)
+            click(t("web.files.rename"))
+            compose.onAllNodes(hasSetTextAction()).onLast().performTextReplacement("notas 2026.txt")
+            click(t("common.ok"))
+            waitText("notas 2026.txt")
+            longClick("notas 2026.txt")
+            click(t("web.files.toTrash"))
+            compose.onAllNodes(hasText(t("web.files.toTrash")) and hasClickAction()).onLast().performClick()
+            waitText(t("web.files.trashed"))
+            click(t("web.files.trash"))
+            waitText("notas 2026.txt")
+            snap("android-trash")
+            click(t("web.files.restore"))
+            waitText(t("web.files.restored"))
+            compose.onAllNodesWithText("←").onFirst().performClick()
+
+            // "Share → KB-CLOUD" from another app: pick the folder, upload, and the file reaches the server.
+            it.onActivity { a -> a.handleShare(shareIntent()) }
+            waitText(t("android.share.here"))
+            snap("android-share")
+            click(t("android.share.here"))
+            waitText("↑ playa.jpg")
+            val wm = WorkManager.getInstance(ApplicationProvider.getApplicationContext())
+            val driver = WorkManagerTestInitHelper.getTestDriver(ApplicationProvider.getApplicationContext())!!
+            // The synchronous test executor runs the worker on the calling thread: keep the main thread free for it.
+            val pending = wm.getWorkInfosByTag("transfer").get().filter { w -> !w.state.isFinished }
+            Thread { pending.forEach { w -> driver.setAllConstraintsMet(w.id) } }.start()
+            compose.waitUntil(30_000) { File(s.dir, "area/playa.jpg").let { f -> f.exists() && f.length() == SHARED.size.toLong() } }
+            assertArrayEquals(SHARED, File(s.dir, "area/playa.jpg").readBytes())
+            assertTrue(File(s.dir, "area/notas 2026.txt").exists()) // restored
         }
+    }
+
+    private fun shareIntent(): Intent {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val f = File(ctx.cacheDir, "playa.jpg").apply { writeBytes(SHARED) }
+        SharedFileProvider.file = f
+        Robolectric.setupContentProvider(SharedFileProvider::class.java, SharedFileProvider.AUTHORITY)
+        return Intent(Intent.ACTION_SEND_MULTIPLE).setType("image/jpeg")
+            .putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayListOf(Uri.parse("content://${SharedFileProvider.AUTHORITY}/playa.jpg")))
+    }
+
+    private fun longClick(text: String) {
+        waitText(text)
+        // The long-press action itself (a simulated touch leaves the press ripple running under Robolectric).
+        compose.onAllNodes(hasText(text) and hasClickAction(), useUnmergedTree = false).onFirst()
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick)
+        compose.waitForIdle()
     }
 
     /** An area with a folder and two files, created through the API like a user would. */
@@ -120,7 +185,13 @@ class ScreensTest {
 
     private fun click(text: String) {
         waitText(text)
-        compose.onAllNodesWithText(text).onFirst().performClick()
+        // Buttons are disabled while the app is busy: wait for an enabled one (clickable rows have no enabled state).
+        compose.waitUntil(20_000) {
+            compose.onAllNodes(hasText(text) and isNotEnabled(), useUnmergedTree = false).fetchSemanticsNodes().isEmpty()
+        }
+        val node = compose.onAllNodesWithText(text).onFirst()
+        runCatching { node.performScrollTo() } // small screen: bring it into view first
+        node.performClick()
         compose.waitForIdle()
     }
 

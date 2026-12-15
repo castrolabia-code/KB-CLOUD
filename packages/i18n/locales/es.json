@@ -567,7 +567,30 @@
       "cancelConfirm": "¿Cancelar «{name}»? Una subida cancelada se descarta y hay que empezarla de nuevo.",
       "localError": "No se pudo leer o escribir el archivo en este teléfono.",
       "sizeUnknown": "Este archivo no informa su tamaño y no se puede subir.",
-      "signInAgain": "Iniciá sesión de nuevo para continuar."
+      "signInAgain": "Iniciá sesión de nuevo para continuar.",
+      "open": "Abrir",
+      "noApp": "No hay ninguna app en el teléfono para abrir este tipo de archivo."
+    },
+    "share": {
+      "pick": "Recibiste {n} archivo(s) para guardar. Abrí la carpeta donde querés guardarlos y tocá «Subir aquí».",
+      "here": "Subir aquí",
+      "preparing": "Preparando los archivos…",
+      "someFailed": "{n} archivo(s) no se pudieron leer o no hay espacio en el teléfono para prepararlos."
     }
+  },
+  "installer": {
+    "client": "KB-CLOUD para esta PC",
+    "clientDesc": "Tu nube desde esta computadora: explorar, subir y descargar. Instalalo en todas las PCs de la casa.",
+    "server": "Servidor KB-CLOUD (sólo en la PC que guarda la nube)",
+    "serverDesc": "El servidor y la app de administración. Al terminar se abre el asistente para configurarlo. Si ya estaba instalado, se actualiza y se conserva todo.",
+    "desktop": "Acceso directo en el escritorio",
+    "desktopDesc": "Un ícono de KB-CLOUD en el escritorio.",
+    "runClient": "Abrir KB-CLOUD",
+    "runSetup": "Configurar el servidor ahora",
+    "keepData": "Se quitan los programas de KB-CLOUD de esta PC. No se borra ninguno de tus archivos: ni las carpetas de almacenamiento, ni la configuración del servidor (C:\\ProgramData\\KB-CLOUD), ni las sesiones guardadas. Si el servidor estaba instalado, se detiene y se quita su servicio y la regla del firewall. ¿Continuar?",
+    "unsigned": "Instalador sin firma digital: Windows puede mostrar «Windows protegió tu PC». Elegí «Más información» → «Ejecutar de todas formas» sólo si lo descargaste de tu propio servidor o de Castro Labs.",
+    "runtimeDownloading": "Descargando el componente de Microsoft .NET 10 para escritorio (unos 60 MB, sólo esta vez)…",
+    "runtimeFailed": "No se pudo instalar el componente de Microsoft .NET 10 para escritorio, que KB-CLOUD necesita. Revisá la conexión a Internet y volvé a ejecutar el instalador, o instalá «.NET Desktop Runtime 10» desde el sitio de Microsoft.",
+    "runtimeBadSignature": "El archivo descargado no tiene una firma válida de Microsoft y no se ejecutó. Volvé a intentar más tarde."
   }
 }

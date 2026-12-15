@@ -1,6 +1,9 @@
 package com.castrolabs.kbcloud
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import androidx.core.content.IntentCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -21,6 +24,7 @@ import com.castrolabs.kbcloud.ui.KbTheme
 import com.castrolabs.kbcloud.ui.LoginScreen
 import com.castrolabs.kbcloud.ui.Screen
 import com.castrolabs.kbcloud.ui.TransfersScreen
+import com.castrolabs.kbcloud.ui.TrashScreen
 import com.castrolabs.kbcloud.ui.TrustScreen
 
 class MainActivity : ComponentActivity() {
@@ -29,6 +33,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         (application as KbApp).refreshCatalog() // the phone's language may have changed
+        if (savedInstanceState == null) handleShare(intent)
         enableEdgeToEdge()
         setContent {
             KbTheme {
@@ -44,9 +49,25 @@ class MainActivity : ComponentActivity() {
                         is Screen.Login -> LoginScreen(m, s)
                         Screen.Files -> FilesScreen(m)
                         Screen.Transfers -> TransfersScreen(m)
+                        Screen.Trash -> TrashScreen(m)
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleShare(intent)
+    }
+
+    /** "Share → KB-CLOUD" from the gallery or any app: one or several files. */
+    internal fun handleShare(intent: Intent?) {
+        val uris: List<Uri> = when (intent?.action) {
+            Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+            else -> return
+        }
+        model.receiveShared(uris)
     }
 }

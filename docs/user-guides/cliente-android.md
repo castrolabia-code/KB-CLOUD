@@ -4,7 +4,7 @@ App para entrar a tu nube desde el teléfono: ver tus carpetas, subir fotos y do
 Funciona en Android 10 o posterior.
 
 ## Instalar (versión de prueba)
-1. Pasá el archivo `KB-CLOUD-...-android-debug.apk` al teléfono (por cable, o descargalo desde tu PC).
+1. Pasá el archivo `KB-CLOUD-...-android-preview.apk` (unos 3 MB) al teléfono (por cable, o descargalo desde tu PC).
 2. Abrilo. Android va a pedir permitir "instalar apps desconocidas" para la app con la que lo abriste: aceptá
    sólo para esta instalación.
 3. Esta versión de prueba **no está firmada para publicación** (usa la clave de depuración). Para actualizarla
@@ -22,12 +22,23 @@ Funciona en Android 10 o posterior.
 Podés agregar más servidores desde el nombre del servidor arriba a la izquierda.
 
 ## Archivos
-- Tocá una ubicación para entrar; tocá una carpeta para abrirla y un archivo para **Descargar** o enviarlo
-  **A la papelera** (si tenés permiso de escritura).
+- Tocá una ubicación para entrar (abajo de «Ubicaciones» ves cuánto espacio usás); tocá una carpeta para abrirla.
+- Tocá un archivo (o mantené apretada una carpeta) para **Descargar**, **Renombrar** o enviarlo **A la papelera**
+  (renombrar y papelera, si tenés permiso de escritura).
+- **Papelera** (arriba) muestra lo que se envió a la papelera en esa ubicación; **Restaurar** lo devuelve a su lugar.
+  Si ya hay algo con ese nombre, te ofrece conservar ambos. Desde el teléfono no se borra nada definitivamente.
 - **Subir archivos** abre el selector del teléfono; podés elegir varios.
 - **Transferencias** muestra el progreso. Siguen aunque salgas de la app (verás una notificación); si se corta
   el Wi-Fi esperan y continúan solas desde donde quedaron.
-- Las descargas se guardan en **Descargas/KB-CLOUD**.
+- Las descargas se guardan en **Descargas/KB-CLOUD**; cuando terminan, **Abrir** las muestra con la app que corresponda.
+
+## Guardar desde otras apps (menú Compartir)
+1. En la Galería, Archivos, WhatsApp u otra app, elegí una o varias fotos o archivos y tocá **Compartir**.
+2. Elegí **KB-CLOUD** en la lista. Se abre la app con el aviso «Recibiste N archivo(s)…».
+3. Entrá a la carpeta donde querés guardarlos y tocá **Subir aquí**. La subida sigue en **Transferencias**,
+   aunque cierres la app.
+- Si la otra app no permite leer el archivo más tarde, KB-CLOUD guarda una copia temporal en el teléfono hasta que
+  termina la subida (se borra sola al terminar o al cancelar).
 - Si ya existe un archivo con el mismo nombre, elegís **Conservar ambos** o **Reemplazar** (el anterior va a la
   papelera del servidor; no se borra).
 - **Cancelar** una subida la descarta: para continuarla habría que empezar de nuevo.

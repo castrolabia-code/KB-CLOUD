@@ -32,6 +32,7 @@ sealed interface Screen {
     data class Login(val server: SavedServer, val needsCode: Boolean = false) : Screen
     data object Files : Screen
     data object Transfers : Screen
+    data object Trash : Screen
 }
 
 /** All screen state. API calls are blocking and run on Dispatchers.IO; state changes on the main thread. */
@@ -58,6 +59,16 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         private set
     /** Set when the current server could not be reached: the files screen offers to retry. */
     var offline by mutableStateOf(false)
+        private set
+
+    /** Files shared to the app from another app, waiting for the user to pick a folder. */
+    var shared by mutableStateOf<List<Uri>>(emptyList())
+        private set
+    var usage by mutableStateOf<com.castrolabs.kbcloud.core.UserUsage?>(null)
+        private set
+    /** A restore that found its name taken: the trash screen offers "keep both". */
+    var restoreConflict by mutableStateOf<com.castrolabs.kbcloud.core.TrashItem?>(null)
+    var trashItems by mutableStateOf<List<com.castrolabs.kbcloud.core.TrashItem>?>(null)
         private set
 
     private var api: KbApi? = null
@@ -146,6 +157,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     /** Back from the connect / trust / login screens. Returns false when there is nowhere to go. */
     fun back(): Boolean = when (val sc = screen) {
         is Screen.Transfers -> { screen = Screen.Files; true }
+        is Screen.Trash -> { screen = Screen.Files; true }
         is Screen.Files -> up()
         is Screen.Trust -> { screen = Screen.Connect; true }
         is Screen.Login -> { screen = Screen.Connect; true }
@@ -180,6 +192,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         screen = Screen.Files
         val a = api ?: return
         roots = io { a.roots() }
+        usage = runCatching { io { a.usage() } }.getOrNull()
         root?.let { r -> roots?.firstOrNull { it.areaId == r.areaId && it.path == r.path }?.let { load(it, listing?.path ?: it.path) } }
     }
 
@@ -246,6 +259,86 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         io { api!!.trash(r.areaId, e.path) }
         message = t("web.files.trashed")
         load(r, listing?.path ?: r.path)
+    }
+
+    fun rename(e: FileEntry, newName: String) = op {
+        val r = root ?: return@op
+        io { api!!.rename(r.areaId, e.path, newName.trim()) }
+        message = t("web.files.renamed")
+        load(r, listing?.path ?: r.path)
+    }
+
+    // ---- trash ----
+
+    fun showTrash() = op {
+        val r = root ?: return@op
+        trashItems = null
+        screen = Screen.Trash
+        trashItems = io { api!!.listTrash(r.areaId) }
+    }
+
+    /** Restores to the original place; [keepBoth] renames when the name was taken meanwhile. */
+    fun restore(item: com.castrolabs.kbcloud.core.TrashItem, keepBoth: Boolean = false) = op {
+        val r = root ?: return@op
+        try {
+            io { api!!.restore(item.id, if (keepBoth) com.castrolabs.kbcloud.core.ConflictPolicy.Rename else null) }
+        } catch (e: ApiException) {
+            if (e.code != "file.exists" || keepBoth) throw e
+            restoreConflict = item
+            return@op
+        }
+        message = t("web.files.restored")
+        trashItems = io { api!!.listTrash(r.areaId) }
+    }
+
+    // ---- sharing from other apps ----
+
+    /** Called with what another app shared ("Share → KB-CLOUD"). The user then picks the folder. */
+    fun receiveShared(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        shared = uris
+        if (screen is Screen.Transfers || screen is Screen.Trash) screen = Screen.Files
+    }
+
+    fun cancelShare() { shared = emptyList() }
+
+    /**
+     * Uploads the shared files into the open folder. The other app's read grant
+     * ends with the share, so each file is first copied into the app's private
+     * outbox (deleted when its upload ends).
+     */
+    fun uploadShared() = op {
+        val s = server ?: return@op
+        val r = root ?: return@op
+        val dir = listing?.path ?: return@op
+        val uris = shared
+        var unknown = 0
+        var failed = 0
+        message = t("android.share.preparing")
+        for (u in uris) {
+            try {
+                val spec = io {
+                    val src = ContentSource(app.contentResolver, u)
+                    val persisted = runCatching {
+                        app.contentResolver.takePersistableUriPermission(u, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }.isSuccess
+                    val uri = if (persisted) u else com.castrolabs.kbcloud.transfer.Outbox.copy(app, app.contentResolver, u, src.name, src.size)
+                    TransferSpec(TransferSpec.UPLOAD, s.serverId, r.areaId, dir, src.name, uri = uri.toString(), size = src.size, modified = src.modified)
+                }
+                transfers.enqueue(spec)
+            } catch (e: SizeUnknownException) {
+                unknown++
+            } catch (e: Exception) {
+                failed++
+            }
+        }
+        shared = emptyList()
+        message = when {
+            unknown > 0 -> t("android.transfers.sizeUnknown")
+            failed > 0 -> t("android.share.someFailed", "n" to failed)
+            else -> null
+        }
+        if (uris.size > unknown + failed) screen = Screen.Transfers
     }
 
     // ---- transfers ----

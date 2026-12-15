@@ -54,6 +54,8 @@ data class TransferItem(
     val error: String?,
     /** Name it was saved as (may differ when renamed to avoid a clash). */
     val savedAs: String?,
+    /** Download: where it was saved (content:// in Downloads), to open it. */
+    val savedUri: String? = null,
 ) {
     val finished get() = state.isFinished
     val conflict get() = state == WorkInfo.State.FAILED && error == "file.exists"
@@ -72,7 +74,7 @@ class Transfers(private val context: Context) {
     private val codec = Json { ignoreUnknownKeys = true }
 
     fun enqueue(spec: TransferSpec): UUID {
-        if (spec.uri != null && spec.isUpload) {
+        if (spec.uri != null && spec.isUpload && !spec.uri.startsWith("file:")) {
             // Keep read access across restarts until the upload ends.
             runCatching { context.contentResolver.takePersistableUriPermission(Uri.parse(spec.uri), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         }
@@ -103,6 +105,7 @@ class Transfers(private val context: Context) {
                 total = p.getLong(TransferWorker.TOTAL, spec.size ?: 0),
                 error = out.getString(TransferWorker.ERROR),
                 savedAs = out.getString(TransferWorker.SAVED_AS),
+                savedUri = out.getString(TransferWorker.URI),
             )
         }
     } }
@@ -111,6 +114,8 @@ class Transfers(private val context: Context) {
     fun cancel(item: TransferItem) {
         markCancelled(item.id)
         wm.cancelWorkById(item.id)
+        // A queued upload never runs again: discard its server session and its private copy now.
+        if (item.spec.isUpload) DiscardWorker.enqueue(context, item.spec)
     }
 
     /** Re-runs a failed transfer, optionally with a conflict policy (Rename or Replace). */

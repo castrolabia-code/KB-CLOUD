@@ -44,7 +44,8 @@ class TransferWorker(context: Context, params: WorkerParameters) : Worker(contex
 
     override fun doWork(): Result {
         ensureChannel(applicationContext)
-        runCatching { setForegroundAsync(foregroundInfo(0, spec.size ?: 0, "")).get() } // not allowed in some background states: keep going
+        // Not allowed in some background states, and never worth blocking the transfer for: keep going.
+        runCatching { setForegroundAsync(foregroundInfo(0, spec.size ?: 0, "")).get(10, java.util.concurrent.TimeUnit.SECONDS) }
         val api = app.api(spec.serverId) ?: return fail("unauthorized")
         return try {
             if (api.currentUser == null && !api.resume()) return fail("unauthorized")
@@ -73,7 +74,8 @@ class TransferWorker(context: Context, params: WorkerParameters) : Worker(contex
     }
 
     private fun upload(api: KbApi): Result {
-        val src = ContentSource(applicationContext.contentResolver, Uri.parse(spec.uri))
+        val uri = Uri.parse(spec.uri)
+        val src = if (Outbox.isOutbox(applicationContext, uri)) java.io.File(uri.path!!).let { f -> spec.modified?.let { m -> FileUploadSource(f, m) } ?: FileUploadSource(f) } else ContentSource(applicationContext.contentResolver, uri)
         val r = api.upload(src, spec.area, spec.path, ConflictPolicy.valueOf(spec.policy), ::report) { isStopped }
         finishUri()
         notifyDone(t("client.tray.uploaded", "name" to r.entry.name))
@@ -115,7 +117,7 @@ class TransferWorker(context: Context, params: WorkerParameters) : Worker(contex
             if (c.moveToFirst()) c.getString(0) else null
         } ?: spec.name
         notifyDone(t("client.tray.downloaded", "name" to saved))
-        return Result.success(workDataOf(SAVED_AS to saved))
+        return Result.success(workDataOf(SAVED_AS to saved, URI to target.toString()))
     }
 
     private fun createPending(name: String): Uri {
@@ -140,9 +142,7 @@ class TransferWorker(context: Context, params: WorkerParameters) : Worker(contex
     }
 
     private fun finishUri() {
-        if (spec.isUpload && spec.uri != null) {
-            runCatching { applicationContext.contentResolver.releasePersistableUriPermission(Uri.parse(spec.uri), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-        }
+        if (spec.isUpload && spec.uri != null) releaseSource(applicationContext, spec.uri)
     }
 
     private fun report(p: TransferProgress) {
@@ -207,6 +207,7 @@ class TransferWorker(context: Context, params: WorkerParameters) : Worker(contex
         const val TOTAL = "total"
         const val ERROR = "error"
         const val SAVED_AS = "savedAs"
+        const val URI = "uri"
         const val CHANNEL = "transfers"
         private const val MAX_ATTEMPTS = 30
 
@@ -225,6 +226,13 @@ class TransferWorker(context: Context, params: WorkerParameters) : Worker(contex
     }
 }
 
+/** The upload no longer needs its source: drop the read grant, or delete the private copy. */
+internal fun releaseSource(ctx: Context, uriText: String) {
+    val uri = Uri.parse(uriText)
+    if (Outbox.isOutbox(ctx, uri)) Outbox.delete(ctx, uri)
+    else runCatching { ctx.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+}
+
 /** Discards server-side sessions of an upload the user gave up on (so no partial data lingers). */
 internal fun discardUpload(api: KbApi, spec: TransferSpec) {
     runCatching {
@@ -237,11 +245,11 @@ internal fun discardUpload(api: KbApi, spec: TransferSpec) {
 class DiscardWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
         val spec = Transfers.CODEC.decodeFromString(TransferSpec.serializer(), inputData.getString(TransferWorker.SPEC)!!)
+        if (runAttemptCount == 0) spec.uri?.let { releaseSource(applicationContext, it) }
         val api = (applicationContext as KbApp).api(spec.serverId) ?: return Result.success()
         return try {
             if (api.currentUser == null && !api.resume()) return Result.success()
             discardUpload(api, spec)
-            spec.uri?.let { runCatching { applicationContext.contentResolver.releasePersistableUriPermission(Uri.parse(it), Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
             Result.success()
         } catch (e: ApiException) {
             if (e.transient && runAttemptCount < 10) Result.retry() else Result.success()

@@ -96,6 +96,10 @@ private fun TransferRow(it: TransferItem, onCancel: () -> Unit, onReplace: () ->
                 TextButton(onClick = { m.transfers.retry(it) }) { Text(t("web.upload.retry")) }
             }
             if (it.state == WorkInfo.State.FAILED) TextButton(onClick = { m.transfers.dismiss(it) }) { Text(t("common.close")) }
+            if (it.state == WorkInfo.State.SUCCEEDED && !it.spec.isUpload && it.savedUri != null) {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                TextButton(onClick = { openFile(ctx, it.savedUri, m) }) { Text(t("android.transfers.open")) }
+            }
         }
     }
 }
@@ -119,5 +123,20 @@ private fun status(it: TransferItem): String = when (it.state) {
         "size_unknown" -> t("android.transfers.sizeUnknown")
         null -> t("web.upload.failed")
         else -> L.catalog.error(it.error)
+    }
+}
+
+/** Opens a downloaded file with whatever app the phone has for its type. */
+private fun openFile(ctx: android.content.Context, uri: String, m: AppModel) {
+    val u = android.net.Uri.parse(uri)
+    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
+        .setDataAndType(u, ctx.contentResolver.getType(u) ?: "*/*")
+        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        ctx.startActivity(intent)
+    } catch (e: android.content.ActivityNotFoundException) {
+        m.message = t("android.transfers.noApp")
+    } catch (e: SecurityException) {
+        m.message = t("android.transfers.noApp")
     }
 }

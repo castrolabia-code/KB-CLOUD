@@ -113,3 +113,20 @@ enum class ConflictPolicy(val wire: String) { Fail("fail"), Rename("rename"), Re
 
 @Serializable
 internal data class AreaCreate(val name: String, val path: String, val kind: String)
+
+@Serializable
+data class TrashItem(
+    val id: String,
+    val areaId: String,
+    val originalPath: String,
+    val name: String,
+    val isDir: Boolean,
+    val size: Long? = null,
+    val deletedAt: String,
+)
+
+@Serializable
+internal data class RenameRequest(val area: String, val path: String, val newName: String, val onConflict: String = "fail")
+
+@Serializable
+internal data class RestoreRequest(val onConflict: String? = null)

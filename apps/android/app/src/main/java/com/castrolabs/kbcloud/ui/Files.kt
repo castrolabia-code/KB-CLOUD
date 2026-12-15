@@ -60,6 +60,7 @@ fun FilesScreen(m: AppModel) {
     var newFolder by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<FileEntry?>(null) }
     var confirmTrash by remember { mutableStateOf<FileEntry?>(null) }
+    var renaming by remember { mutableStateOf<FileEntry?>(null) }
     val askNotify = rememberNotificationPermission()
 
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -92,6 +93,7 @@ fun FilesScreen(m: AppModel) {
                     }
                 },
                 actions = {
+                    if (m.root != null) TextButton(onClick = { m.showTrash() }, enabled = !m.busy) { Text(t("web.files.trash")) }
                     TextButton(onClick = { m.showTransfers() }) {
                         Text(t("admin.files.transfers") + if (active > 0) " ($active)" else "")
                     }
@@ -101,7 +103,10 @@ fun FilesScreen(m: AppModel) {
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
             if (m.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            Column(Modifier.padding(horizontal = 16.dp)) { Feedback(m) }
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                Feedback(m)
+                if (m.shared.isNotEmpty()) ShareBanner(m) { askNotify(); m.uploadShared() }
+            }
             when {
                 m.offline -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(t("errors.service_unavailable"))
@@ -125,19 +130,33 @@ fun FilesScreen(m: AppModel) {
     }
 
     selected?.let { e ->
+        val canWrite = m.listing?.canWrite == true
         AlertDialog(
             onDismissRequest = { selected = null },
             title = { Text(e.name) },
-            text = { Text(listOfNotNull(bytes(e.size), dateTime(e.modified)).joinToString(" · ")) },
-            confirmButton = {
-                TextButton(onClick = { selected = null; askNotify(); m.download(e) }) { Text(t("web.files.download")) }
-            },
-            dismissButton = {
-                Row {
-                    if (m.listing?.canWrite == true) TextButton(onClick = { selected = null; confirmTrash = e }) { Text(t("web.files.toTrash")) }
-                    TextButton(onClick = { selected = null }) { Text(t("common.close")) }
+            text = {
+                Column {
+                    Text(listOfNotNull(if (e.isDir) null else bytes(e.size), dateTime(e.modified)).joinToString(" · "))
+                    if (!e.isDir) TextButton(onClick = { selected = null; askNotify(); m.download(e) }) { Text(t("web.files.download")) }
+                    if (canWrite) {
+                        TextButton(onClick = { selected = null; renaming = e }) { Text(t("web.files.rename")) }
+                        TextButton(onClick = { selected = null; confirmTrash = e }) { Text(t("web.files.toTrash")) }
+                    }
                 }
             },
+            confirmButton = { TextButton(onClick = { selected = null }) { Text(t("common.close")) } },
+        )
+    }
+    renaming?.let { e ->
+        var name by remember(e) { mutableStateOf(e.name) }
+        AlertDialog(
+            onDismissRequest = { renaming = null },
+            title = { Text(t("web.files.rename")) },
+            text = { OutlinedTextField(name, { name = it }, label = { Text(t("web.files.newName")) }, singleLine = true) },
+            confirmButton = {
+                TextButton(onClick = { renaming = null; m.rename(e, name) }, enabled = name.isNotBlank() && name.trim() != e.name) { Text(t("common.ok")) }
+            },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text(t("common.cancel")) } },
         )
     }
     confirmTrash?.let { e ->
@@ -175,6 +194,15 @@ private fun Roots(m: AppModel) {
     val roots = m.roots ?: return
     LazyColumn(Modifier.fillMaxSize()) {
         item { Header(t("web.files.locations")) }
+        m.usage?.let { u ->
+            item {
+                Text(
+                    t("web.quota.mine", "used" to bytes(u.usedBytes), "quota" to (bytes(u.quotaBytes) ?: t("web.quota.noLimit"))),
+                    Modifier.padding(horizontal = 16.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
         if (roots.isEmpty()) item { Text(t("web.files.noAccess"), Modifier.padding(16.dp)) }
         items(roots, key = { it.areaId + "/" + it.path }) { r ->
             Row(
@@ -213,7 +241,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.Folder(m: AppModel, o
         items(l.entries, key = { it.path }) { e ->
             Row(
                 Modifier.fillMaxWidth()
-                    .combinedClickableCompat(enabled = !m.busy && !e.link) { if (e.isDir) m.open(e) else onSelect(e) }
+                    .combinedClickable(enabled = !m.busy && !e.link, onClick = { if (e.isDir) m.open(e) else onSelect(e) }, onLongClick = { onSelect(e) })
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -239,12 +267,26 @@ private fun androidx.compose.foundation.layout.ColumnScope.Folder(m: AppModel, o
     }
 }
 
+/** Shown while files shared from another app wait for a destination folder. */
+@Composable
+private fun ShareBanner(m: AppModel, onUpload: () -> Unit) {
+    val canHere = m.root != null && m.listing?.canWrite == true
+    androidx.compose.material3.Card(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(t("android.share.pick", "n" to m.shared.size))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onUpload, enabled = canHere && !m.busy) { Text(t("android.share.here")) }
+                OutlinedButton(onClick = { m.cancelShare() }) { Text(t("common.cancel")) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun Header(text: String) {
     Text(text, Modifier.padding(16.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 private fun Modifier.combinedClickableCompat(enabled: Boolean, onClick: () -> Unit) =
     combinedClickable(enabled = enabled, onClick = onClick, onLongClick = onClick)
 
