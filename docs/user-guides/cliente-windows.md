@@ -4,7 +4,9 @@ La app para todos los de la casa: cada persona entra con su propio usuario (no h
 
 ## Primera vez
 1. Abrí `KbCloud.exe`. Escribí la dirección del servidor, la que aparece en el **Panel** del servidor en
-   "Acceso desde otras PCs de la casa" (por ejemplo `https://192.168.1.110:8443`).
+   "Acceso desde otras PCs de la casa" (por ejemplo `https://192.168.1.110:8443`), o pegá el enlace `kbcloud://…`
+   de Panel web → Conectividad remota: así la app guarda también la dirección de Tailscale (y el dominio, si hay)
+   y usa la que responda, también fuera de casa. Arriba a la derecha muestra En casa / Fuera de casa / Sin conexión.
 2. La app muestra la **huella** del servidor. Compará con la del Panel: si coincide, tocá "Confiar".
    Si alguna vez la app avisa que la clave cambió, no sigas y avisale al administrador.
 3. Usuario y contraseña (y el código de verificación si lo activaste). Con "Recordarme" no vuelve a pedirla

@@ -8,6 +8,16 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - Identidad visual: paleta tomada del logo oficial (grafito, acero, plata, oro bronce), logo integrado en el inicio de sesión y en la cabecera del panel web y de la app WPF; etiquetas en versalitas espaciadas, cifras tabulares, oro sólo para la acción principal y la sección activa. Contraste AA verificado en tema oscuro y claro.
 - Licencia: el código pasa a Apache-2.0 (decisión de Castro Labs). Nombre y logo reservados como marcas (`NOTICE`, `TRADEMARKS.md`).
 
+### Added — Conectividad remota (corrección prioritaria)
+- **Panel web → Conectividad remota**: estado del servidor, dirección local, dirección de Tailscale, dominio remoto con botón **Comprobar**, diagnóstico de errores, dispositivos conectados (por dónde entran, con **Cerrar sesión**), **código QR** para sumar el teléfono y asistente paso a paso. La app Admin tiene un botón que abre esta sección.
+- **Android y Windows eligen solos la mejor conexión** (casa → Tailscale → dominio) y vuelven a elegir al cambiar de Wi-Fi a datos móviles o de red. Indicador **En casa / Fuera de casa / Sin conexión**.
+- Android: sin conexión muestra los archivos ya descargados y las transferencias pendientes. Escanear el QR del Panel con la cámara abre KB-CLOUD con todas las direcciones del servidor (el QR no lleva contraseñas). Windows: la ventana de conexión acepta el enlace `kbcloud://…`.
+- **Dominio HTTPS opcional** (por ejemplo Cloudflare Tunnel, ADR-0021): los clientes sólo lo usan si el certificado es válido y el servidor demuestra su identidad firmando un desafío (`GET /server/proof`). `kbcloud-server identity export-cert` exporta el certificado para el túnel.
+- API: `GET /server/proof`, `GET /admin/connectivity`, `PUT /admin/connectivity/public-url`, `POST /admin/connectivity/check`.
+
+### Fixed — Conectividad remota
+- Windows: reintentar un pedido (sesión renovada o cambio de dirección) podía fallar porque se reutilizaba un contenido ya descartado.
+
 ### Added — Fase 08 (adelantada): acceso desde afuera
 - **Usar KB-CLOUD desde cualquier lugar** (datos móviles, trabajo) mediante **Tailscale**, sin abrir puertos en el router (ADR-0020, guía `acceso-remoto.md`). El Panel (web y app Admin) muestra la dirección de Tailscale y ofrece **Permitir acceso desde afuera**, que crea una regla de firewall aparte que sólo acepta direcciones de Tailscale (`kbcloud-server firewall add --vpn --yes`).
 - Android: cada servidor recuerda varias direcciones (casa y Tailscale) y usa la que responda, con la misma huella; las transferencias siguen al cambiar de red.

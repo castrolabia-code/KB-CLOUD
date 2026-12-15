@@ -45,8 +45,10 @@ Podés agregar más servidores desde el nombre del servidor arriba a la izquierd
 
 ## Desde afuera de casa
 Con **Tailscale** en el teléfono y en el servidor podés usar KB-CLOUD con datos móviles o desde cualquier Wi-Fi.
-Ver la guía [Acceso desde afuera](acceso-remoto.md). La app recuerda la dirección de casa y la de Tailscale y usa la
-que responda.
+Ver la guía [Acceso desde afuera](acceso-remoto.md). La forma más fácil de sumar el servidor es escanear con la cámara el
+**código QR** del Panel web (Conectividad remota). La app recuerda todas las direcciones, elige la mejor (casa primero,
+después Tailscale, después un dominio si lo configuraste) y vuelve a elegir al cambiar de Wi-Fi a datos. Arriba muestra
+**En casa**, **Fuera de casa** o **Sin conexión**; sin conexión podés abrir los archivos que ya descargaste.
 
 ## Si no conecta
 - Revisá que el teléfono no esté con datos móviles y que esté en el mismo Wi-Fi.
