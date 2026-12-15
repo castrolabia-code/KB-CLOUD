@@ -547,14 +547,15 @@
   "android": {
     "connect": {
       "title": "Conecte seu servidor",
-      "addressHint": "O endereço aparece no Painel do servidor, em “Acesso de outros PCs da casa” (por exemplo https://192.168.1.110:8443). O celular precisa estar no mesmo Wi-Fi.",
+      "addressHint": "Escaneie com a câmera o código QR da seção «Conectividade remota» do Painel, cole aqui o link (kbcloud://…) ou digite um endereço: o de casa (https://192.168.1.110:8443), o do Tailscale (https://100.x.x.x:8443) ou um domínio https.",
       "remember": "Manter a sessão iniciada neste celular (protegida pelo armazenamento de chaves do Android)",
       "detail": "Detalhe técnico: {detail}"
     },
     "trust": {
       "title": "É o seu servidor?",
       "compare": "Primeira conexão com este servidor. Compare esta impressão digital com a que aparece no Painel do servidor, em Início («Impressão digital do servidor»):",
-      "server": "{name} · versão {version}"
+      "server": "{name} · versão {version}",
+      "viaProxy": "Conectado por um domínio público: o telefone verificou com a assinatura do servidor que esta impressão digital é dele."
     },
     "files": {
       "savedTo": "Salvo em Downloads/KB-CLOUD.",
@@ -586,6 +587,23 @@
       "here": "Enviar aqui",
       "preparing": "Preparando os arquivos…",
       "someFailed": "{n} arquivo(s) não puderam ser lidos ou não há espaço no telefone para prepará-los."
+    },
+    "mode": {
+      "lan": "Em casa · rede local",
+      "wanVpn": "Fora de casa · Tailscale",
+      "wanPublic": "Fora de casa · domínio remoto",
+      "offline": "Sem conexão com o servidor"
+    },
+    "offline": {
+      "title": "Sem conexão com o servidor",
+      "hint": "Nenhum endereço do servidor responde (casa, Tailscale ou domínio). Os arquivos que você baixou continuam disponíveis abaixo e as transferências pendentes continuam sozinhas quando a conexão voltar.",
+      "pending": "Transferências pendentes: {n}",
+      "downloaded": "Baixados neste telefone",
+      "none": "Você ainda não baixou arquivos neste telefone."
+    },
+    "link": {
+      "invalid": "O link ou código QR não é válido.",
+      "mismatch": "O servidor que responde não tem a impressão digital indicada pelo código QR. Nada foi salvo."
     }
   },
   "installer": {

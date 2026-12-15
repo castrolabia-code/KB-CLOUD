@@ -547,14 +547,15 @@
   "android": {
     "connect": {
       "title": "Conectá tu servidor",
-      "addressHint": "La dirección aparece en el Panel del servidor, en «Acceso desde otras PCs de la casa» (por ejemplo https://192.168.1.110:8443). El teléfono tiene que estar en el mismo Wi-Fi.",
+      "addressHint": "Escaneá con la cámara el código QR de la sección «Conectividad remota» del Panel, pegá aquí su enlace (kbcloud://…) o escribí una dirección: la de casa (https://192.168.1.110:8443), la de Tailscale (https://100.x.x.x:8443) o un dominio https.",
       "remember": "Mantener la sesión iniciada en este teléfono (protegida por el almacén de claves de Android)",
       "detail": "Detalle técnico: {detail}"
     },
     "trust": {
       "title": "¿Es tu servidor?",
       "compare": "Primera conexión con este servidor. Compará esta huella con la que muestra el Panel del servidor en Inicio («Huella del servidor»):",
-      "server": "{name} · versión {version}"
+      "server": "{name} · versión {version}",
+      "viaProxy": "Conexión a través de un dominio público: el teléfono comprobó con la firma del servidor que esta huella es la suya."
     },
     "files": {
       "savedTo": "Se guarda en Descargas/KB-CLOUD.",
@@ -586,6 +587,23 @@
       "here": "Subir aquí",
       "preparing": "Preparando los archivos…",
       "someFailed": "{n} archivo(s) no se pudieron leer o no hay espacio en el teléfono para prepararlos."
+    },
+    "mode": {
+      "lan": "En casa · red local",
+      "wanVpn": "Fuera de casa · Tailscale",
+      "wanPublic": "Fuera de casa · dominio remoto",
+      "offline": "Sin conexión con el servidor"
+    },
+    "offline": {
+      "title": "Sin conexión con el servidor",
+      "hint": "Ninguna dirección del servidor responde (casa, Tailscale ni dominio). Los archivos que descargaste siguen disponibles abajo y las transferencias pendientes continúan solas cuando vuelve la conexión.",
+      "pending": "Transferencias pendientes: {n}",
+      "downloaded": "Descargados en este teléfono",
+      "none": "Todavía no descargaste archivos en este teléfono."
+    },
+    "link": {
+      "invalid": "El enlace o código QR no es válido.",
+      "mismatch": "El servidor que responde no tiene la huella que indica el código QR. No se guardó nada."
     }
   },
   "installer": {

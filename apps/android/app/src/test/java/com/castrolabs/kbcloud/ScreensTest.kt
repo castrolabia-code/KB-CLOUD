@@ -19,7 +19,9 @@ import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -110,6 +112,7 @@ class ScreensTest {
             compose.onAllNodesWithText("←").onFirst().performClick()
 
             // Rename and trash from the long-press menu, then restore from the trash.
+            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(4) // header, up, folder, informe, notas: below the fold on a small screen
             click("notas.txt") // a tap opens the file menu (long-press does too, for folders)
             click(t("web.files.rename"))
             compose.onAllNodes(hasSetTextAction()).onLast().performTextReplacement("notas 2026.txt")

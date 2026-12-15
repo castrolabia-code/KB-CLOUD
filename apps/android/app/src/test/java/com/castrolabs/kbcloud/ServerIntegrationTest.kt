@@ -5,7 +5,11 @@ import com.castrolabs.kbcloud.core.ConflictPolicy
 import com.castrolabs.kbcloud.core.Fingerprint
 import com.castrolabs.kbcloud.core.InMemoryTokenStore
 import com.castrolabs.kbcloud.core.KbApi
+import com.castrolabs.kbcloud.core.PinnedTrustManager
+import com.castrolabs.kbcloud.core.Proof
+import com.castrolabs.kbcloud.core.Route
 import com.castrolabs.kbcloud.core.ServerEndpoint
+import com.castrolabs.kbcloud.core.ServerProof
 import com.castrolabs.kbcloud.core.UploadSource
 import java.io.File
 import java.io.FileInputStream
@@ -15,6 +19,8 @@ import kotlin.random.Random
 import org.junit.AfterClass
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -67,6 +73,35 @@ class ServerIntegrationTest {
         // The other address is held to the same pinned key: an impostor there gets nothing.
         val pinned = KbApi(ServerEndpoint(unreachable, "0".repeat(64), probe.info.serverId, listOf(probe.baseUrl)), InMemoryTokenStore())
         try { pinned.login(ADMIN, PASSWORD, "x"); fail("wrong pin accepted on the other address") } catch (e: ApiException) { assertEquals(0, e.status) }
+    }
+
+    @Test
+    fun selectsAnAddressThatProvesTheServerIdentity() {
+        requireServer()
+        val probe = KbApi.probe(base)
+        val unreachable = java.net.ServerSocket(0).use { "https://127.0.0.1:${it.localPort}/" }
+        val api = KbApi(ServerEndpoint(unreachable, probe.observedSpkiSha256, probe.info.serverId, listOf(probe.baseUrl)), InMemoryTokenStore())
+        assertEquals(probe.baseUrl, api.selectBest(timeoutSeconds = 3))
+        assertEquals(probe.baseUrl, api.baseUrl)
+        assertEquals(Route.LAN, api.route)
+
+        // Another key at the only address: not this server, so nothing is selected (offline).
+        val other = KbApi(ServerEndpoint(probe.baseUrl, "ab".repeat(32), probe.info.serverId), InMemoryTokenStore())
+        assertNull(other.selectBest(timeoutSeconds = 3))
+    }
+
+    @Test
+    fun serverProofVerifiesWithThePinnedKey() {
+        requireServer()
+        val probe = KbApi.probe(base)
+        val client = com.castrolabs.kbcloud.core.httpClient(PinnedTrustManager(probe.observedSpkiSha256))
+        val nonce = Proof.nonce()
+        val body = client.newCall(okhttp3.Request.Builder().url(probe.baseUrl + "api/v1/server/proof?nonce=$nonce").build()).execute().use { it.body.string() }
+        val proof = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString(ServerProof.serializer(), body)
+        assertTrue(Proof.verify(proof, probe.observedSpkiSha256, probe.info.serverId, nonce))
+        assertFalse(Proof.verify(proof, probe.observedSpkiSha256, probe.info.serverId, Proof.nonce())) // replayed for another nonce
+        assertFalse(Proof.verify(proof, "ab".repeat(32), probe.info.serverId, nonce)) // another pinned key
+        assertFalse(Proof.verify(proof, probe.observedSpkiSha256, "other-server", nonce))
     }
 
     @Test

@@ -61,8 +61,12 @@ class MainActivity : ComponentActivity() {
         handleShare(intent)
     }
 
-    /** "Share → KB-CLOUD" from the gallery or any app: one or several files. */
+    /** "Share → KB-CLOUD" from the gallery or any app (one or several files), or a pairing link from the QR. */
     internal fun handleShare(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_VIEW && intent.data?.scheme == "kbcloud") {
+            model.openLink(intent.data.toString())
+            return
+        }
         val uris: List<Uri> = when (intent?.action) {
             Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
             Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()

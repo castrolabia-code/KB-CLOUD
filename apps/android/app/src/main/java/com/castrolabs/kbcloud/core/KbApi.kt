@@ -22,7 +22,11 @@ import okio.BufferedSink
  */
 data class ServerEndpoint(val baseUrl: String, val spkiSha256: String, val serverId: String, val altUrls: List<String> = emptyList())
 
-data class ProbeResult(val baseUrl: String, val observedSpkiSha256: String, val info: ServerInfo)
+/**
+ * First contact. [observedSpkiSha256] is the server's own key: seen directly on the connection, or, behind a public
+ * domain ([viaProxy]), proven by the server's signature over a fresh nonce.
+ */
+data class ProbeResult(val baseUrl: String, val observedSpkiSha256: String, val info: ServerInfo, val viaProxy: Boolean = false)
 
 /** Something to upload: a file in tests, a content:// document in the app. */
 interface UploadSource {
@@ -44,6 +48,11 @@ class KbApi(val endpoint: ServerEndpoint, private val tokens: TokenStore, http: 
     private val bases: List<HttpUrl> = (listOf(endpoint.baseUrl) + endpoint.altUrls).map { normalize(it).toHttpUrl() }.distinct()
     @Volatile private var base: HttpUrl = bases.first()
     private val lock = Any()
+    /** Addresses where the server's identity was confirmed in this process (pinned key or signed proof). */
+    private val verified: MutableSet<HttpUrl> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** How the address in use reaches the server. */
+    val route: Route get() = Routes.classify(base)
 
     /** The address in use; it changes when the current one cannot be reached and another one answers. */
     val baseUrl: String get() = base.toString()
@@ -299,6 +308,7 @@ class KbApi(val endpoint: ServerEndpoint, private val tokens: TokenStore, http: 
             val b = build().header("Accept", "application/json")
             if (authenticated) accessToken?.let { b.header("Authorization", "Bearer $it") }
             val res = try {
+                ensureVerified(base)
                 http.newCall(b.build()).execute()
             } catch (e: IOException) {
                 failover(e, authenticated, build) ?: throw ApiException.unreachable(e)
@@ -328,6 +338,11 @@ class KbApi(val endpoint: ServerEndpoint, private val tokens: TokenStore, http: 
             val b = build().header("Accept", "application/json")
             if (authenticated) accessToken?.let { b.header("Authorization", "Bearer $it") }
             try {
+                try {
+                    ensureVerified(candidate)
+                } catch (notThisServer: ApiException) {
+                    continue // answers, but is not this server: never send it the request
+                }
                 val res = http.newCall(b.build()).execute()
                 onBaseChanged?.invoke(candidate.toString())
                 return res
@@ -340,6 +355,54 @@ class KbApi(val endpoint: ServerEndpoint, private val tokens: TokenStore, http: 
         }
         base = failed
         return null
+    }
+
+    /**
+     * Confirms, once per address, that the server answering there is the pinned one before anything else is
+     * sent to it: either the connection presented the pinned key, or (behind a public domain whose certificate
+     * the system CAs trust) the server signed a fresh nonce with that key. Throws ApiException when it is not
+     * this server, IOException when the address cannot be reached.
+     */
+    private fun ensureVerified(b: HttpUrl) {
+        if (b in verified) return
+        if (!identityAt(http, b, endpoint.spkiSha256, endpoint.serverId)) {
+            throw ApiException(0, "service_unavailable", "the server at ${b.host} could not prove it is ${endpoint.serverId}")
+        }
+        verified += b
+    }
+
+    /**
+     * Probes every known address in parallel and switches to the preferred one that answers and proves its
+     * identity: the home network first, then the VPN, then a public domain. Returns the address now in use,
+     * or null when none answered (offline). Nothing but the public proof endpoint is contacted.
+     */
+    fun selectBest(timeoutSeconds: Long = 5): String? {
+        val quick = http.newBuilder()
+            .connectTimeout(timeoutSeconds, java.util.concurrent.TimeUnit.SECONDS)
+            .callTimeout(timeoutSeconds + 3, java.util.concurrent.TimeUnit.SECONDS)
+            .build()
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(bases.size)
+        try {
+            val tasks = bases.associateWith { b ->
+                pool.submit<Boolean> { runCatching { identityAt(quick, b, endpoint.spkiSha256, endpoint.serverId) }.getOrDefault(false) }
+            }
+            val ok = Routes.ordered(bases) { it }.firstOrNull { b ->
+                runCatching { tasks.getValue(b).get(timeoutSeconds + 4, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(false)
+            } ?: return null
+            verified += ok
+            if (ok != base) {
+                base = ok
+                onBaseChanged?.invoke(ok.toString())
+            }
+            return ok.toString()
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    /** The phone changed networks (Wi-Fi ↔ mobile data): drop connections made on the previous one. */
+    fun networkChanged() {
+        http.connectionPool.evictAll()
     }
 
     private fun url(path: String, query: Map<String, String>): HttpUrl {
@@ -403,11 +466,33 @@ class KbApi(val endpoint: ServerEndpoint, private val tokens: TokenStore, http: 
                 throw ApiException.unreachable(e)
             }
             val observed = tm.observed
-            if (observed == null || !Fingerprint.matches(info.spkiSha256, observed)) {
-                // The key on the wire must be the one the server says it has.
-                throw ApiException(0, "service_unavailable", "presented key does not match the server identity")
+            if (observed != null && Fingerprint.matches(info.spkiSha256, observed)) return ProbeResult(norm, observed, info)
+            // Another key on the wire: only acceptable for a public domain in front of the server, with a
+            // certificate the system CAs trust for that name, and if the server proves it holds the key it claims.
+            val proved = try {
+                identityAt(httpClient(PinnedTrustManager(info.spkiSha256), readTimeoutSeconds = 15), norm.toHttpUrl(), info.spkiSha256, info.serverId)
+            } catch (e: IOException) {
+                throw ApiException(0, "service_unavailable", "presented key does not match the server identity", e)
             }
-            return ProbeResult(norm, observed, info)
+            if (!proved) throw ApiException(0, "service_unavailable", "presented key does not match the server identity")
+            return ProbeResult(norm, info.spkiSha256, info, viaProxy = true)
+        }
+
+        /**
+         * True when the server at [base] is the one with key [pin]: the connection presented that key, or the
+         * server signed a fresh nonce with it (GET /server/proof, public). False when it answered but is not;
+         * IOException when it could not be reached or its certificate is not trusted.
+         */
+        internal fun identityAt(client: OkHttpClient, base: HttpUrl, pin: String, serverId: String): Boolean {
+            val nonce = Proof.nonce()
+            val url = base.newBuilder().addPathSegments("api/v1/server/proof").addQueryParameter("nonce", nonce).build()
+            client.newCall(Request.Builder().url(url).header("Accept", "application/json").build()).execute().use { res ->
+                val leaf = res.handshake?.peerCertificates?.firstOrNull() as? java.security.cert.X509Certificate
+                if (leaf != null && Fingerprint.matches(pin, Fingerprint.compute(leaf))) return true
+                if (!res.isSuccessful) return false
+                val p = try { JSON_CODEC.decodeFromString(ServerProof.serializer(), res.body.string()) } catch (e: Exception) { return false }
+                return Proof.verify(p, pin, serverId, nonce)
+            }
         }
     }
 }

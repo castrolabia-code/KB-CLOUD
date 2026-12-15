@@ -14,6 +14,12 @@ import com.castrolabs.kbcloud.core.FileListing
 import com.castrolabs.kbcloud.core.FileRoot
 import com.castrolabs.kbcloud.core.Fingerprint
 import com.castrolabs.kbcloud.core.KbApi
+import com.castrolabs.kbcloud.core.LinkMode
+import com.castrolabs.kbcloud.core.PairingLink
+import com.castrolabs.kbcloud.core.Route
+import com.castrolabs.kbcloud.core.Routes
+import com.castrolabs.kbcloud.data.Downloaded
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import com.castrolabs.kbcloud.core.ProbeResult
 import com.castrolabs.kbcloud.data.SavedServer
 import com.castrolabs.kbcloud.errorText
@@ -28,7 +34,8 @@ import kotlinx.coroutines.withContext
 sealed interface Screen {
     data object Start : Screen
     data object Connect : Screen
-    data class Trust(val probe: ProbeResult, val changed: Boolean) : Screen
+    /** [alt]: further verified addresses of the same server (from a pairing link). */
+    data class Trust(val probe: ProbeResult, val changed: Boolean, val alt: List<String> = emptyList()) : Screen
     data class Login(val server: SavedServer, val needsCode: Boolean = false) : Screen
     data object Files : Screen
     data object Transfers : Screen
@@ -60,6 +67,15 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     /** Set when the current server could not be reached: the files screen offers to retry. */
     var offline by mutableStateOf(false)
         private set
+    /** At home (LAN), away (WAN: VPN or public domain) or no server reachable (OFFLINE); null before the first check. */
+    var link by mutableStateOf<LinkMode?>(null)
+        private set
+    /** How the address in use reaches the server, while online. */
+    var route by mutableStateOf<Route?>(null)
+        private set
+    /** Files this phone downloaded (Downloads/KB-CLOUD), shown while offline. */
+    var downloaded by mutableStateOf<List<Downloaded>>(emptyList())
+        private set
 
     /** Files shared to the app from another app, waiting for the user to pick a folder. */
     var shared by mutableStateOf<List<Uri>>(emptyList())
@@ -73,17 +89,25 @@ class AppModel(application: Application) : AndroidViewModel(application) {
 
     private var api: KbApi? = null
 
+    private val onNetwork: () -> Unit = { viewModelScope.launch { reconnect() } }
+
     init {
+        app.networkListeners += onNetwork
         op {
             val last = app.servers.last?.let(app.servers::find) ?: app.servers.all().lastOrNull()
             if (last == null) screen = Screen.Connect else openServer(last)
         }
     }
 
+    override fun onCleared() {
+        app.networkListeners -= onNetwork
+    }
+
     // ---- servers and sessions ----
 
     fun connect(address: String) = op {
         val a = address.trim()
+        if (PairingLink.parse(a) != null) return@op pair(a)
         if (a.isEmpty() || ("://" in a && !a.startsWith("https://", ignoreCase = true))) {
             message = t("admin.connect.invalidAddress")
             return@op
@@ -99,9 +123,46 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** The user compared the fingerprint and confirmed it. */
-    fun trust(p: ProbeResult) = op {
-        val s = SavedServer(p.info.serverId, p.info.serverName, p.baseUrl, p.observedSpkiSha256)
+    fun trust(p: ProbeResult, alt: List<String> = emptyList()) = op {
+        val s = SavedServer(p.info.serverId, p.info.serverName, p.baseUrl, p.observedSpkiSha256,
+            alt.filter { it != p.baseUrl }.distinct().take(SavedServer.MAX_ADDRESSES - 1))
         openServer(remember(s, sameKey = false))
+    }
+
+    /** Opened from the pairing QR / link (kbcloud://add?…) of the server panel. */
+    fun openLink(link: String) = op { pair(link) }
+
+    /**
+     * Tries every address in the link; keeps those where the server proves the fingerprint the link
+     * names. The link can come from anywhere (a web page, a message), so a new server still needs the
+     * user's confirmation on the trust screen; only addresses that proved the key are kept.
+     */
+    private suspend fun pair(text: String) {
+        val l = PairingLink.parse(text) ?: run { message = t("android.link.invalid"); return }
+        val results = io {
+            val pool = java.util.concurrent.Executors.newFixedThreadPool(l.urls.size)
+            try {
+                l.urls.map { u -> pool.submit<Result<ProbeResult>> { runCatching { KbApi.probe(u) } } }.map { it.get() }
+            } finally {
+                pool.shutdownNow()
+            }
+        }
+        val answered = results.mapNotNull { it.getOrNull() }
+        val good = answered.filter { it.info.serverId == l.serverId && Fingerprint.matches(l.spkiSha256, it.observedSpkiSha256) }
+            .let { list -> Routes.ordered(list) { it.baseUrl.toHttpUrl() } }
+        if (good.isEmpty()) {
+            if (answered.isNotEmpty()) message = t("android.link.mismatch")
+            else throw results.firstNotNullOf { it.exceptionOrNull() as? ApiException ?: it.exceptionOrNull()?.let(ApiException::unreachable) }
+            return
+        }
+        val urls = good.map { it.baseUrl }
+        val known = app.servers.find(l.serverId)
+        if (known != null && Fingerprint.matches(known.spkiSha256, l.spkiSha256)) {
+            val merged = urls.reversed().fold(known) { acc, u -> acc.withPreferred(u) }
+            openServer(remember(merged.copy(name = good.first().info.serverName), sameKey = true))
+        } else {
+            screen = Screen.Trust(good.first(), changed = known != null, alt = urls.drop(1))
+        }
     }
 
     private fun remember(s: SavedServer, sameKey: Boolean): SavedServer {
@@ -123,6 +184,12 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         val a = app.api(s.serverId) ?: return run { screen = Screen.Connect }
         api = a
         a.onSessionLost = { viewModelScope.launch { screen = Screen.Login(s) } }
+        if (io { a.selectBest() } == null) {
+            goOffline()
+            if (a.currentUser == null && !a.hasStoredSession) screen = Screen.Login(s)
+            return
+        }
+        online(a.route)
         when {
             a.currentUser != null -> showFiles()
             !a.hasStoredSession -> screen = Screen.Login(s)
@@ -130,10 +197,38 @@ class AppModel(application: Application) : AndroidViewModel(application) {
                 if (io { a.resume() }) showFiles() else screen = Screen.Login(s)
             } catch (e: ApiException) {
                 if (!e.transient) throw e
-                offline = true // keep the session; the files screen offers to retry
-                screen = Screen.Files
+                goOffline() // keep the session; the files screen offers to retry
             }
         }
+    }
+
+    private fun online(r: Route) {
+        route = r
+        link = Routes.mode(r)
+    }
+
+    /** No address of the server answers: show what is on the phone and the pending transfers. */
+    private suspend fun goOffline() {
+        offline = true
+        link = LinkMode.OFFLINE
+        screen = Screen.Files
+        downloaded = runCatching { io { Downloaded.list(app) } }.getOrDefault(emptyList())
+    }
+
+    /**
+     * The phone changed networks: pick the best address again (home Wi-Fi, VPN or domain) and, if the
+     * server was unreachable, come back online. Silent: no error message for a network that is still settling.
+     */
+    private suspend fun reconnect() {
+        val a = api ?: return
+        if (screen !is Screen.Files && screen !is Screen.Transfers && screen !is Screen.Trash) return
+        val best = runCatching { io { a.selectBest() } }.getOrNull()
+        if (best == null) {
+            if (!offline) link = LinkMode.OFFLINE
+            return
+        }
+        online(a.route)
+        if (offline) runCatching { retryNow() }
     }
 
     fun login(username: String, password: String, code: String, recovery: String, remember: Boolean) = op {
@@ -192,6 +287,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         offline = false
         screen = Screen.Files
         val a = api ?: return
+        online(a.route)
         roots = io { a.roots() }
         usage = runCatching { io { a.usage() } }.getOrNull()
         root?.let { r -> roots?.firstOrNull { it.areaId == r.areaId && it.path == r.path }?.let { load(it, listing?.path ?: it.path) } }
@@ -203,10 +299,14 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         listing = null
     }
 
-    fun retry() = op {
-        val a = api ?: return@op
+    fun retry() = op { retryNow() }
+
+    private suspend fun retryNow() {
+        val a = api ?: return
+        if (io { a.selectBest() } == null) return goOffline().also { message = t("errors.service_unavailable") }
+        online(a.route)
         if (a.currentUser == null) {
-            if (!io { a.resume() }) { server?.let { screen = Screen.Login(it) }; return@op }
+            if (!io { a.resume() }) { server?.let { screen = Screen.Login(it) }; return }
         }
         showFiles()
     }
@@ -379,6 +479,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         } catch (e: ApiException) {
             message = errorText(e)
             if (e.code == "unauthorized") server?.let { screen = Screen.Login(it) }
+            if (e.status == 0) reconnect() // the address in use stopped answering: try the others
         } catch (e: java.io.IOException) {
             message = errorText(e)
         } catch (e: SecurityException) {

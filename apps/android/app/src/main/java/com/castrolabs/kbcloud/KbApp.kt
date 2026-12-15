@@ -28,6 +28,34 @@ class KbApp : Application() {
         tokens = KeystoreTokenStore(this)
         transfers = Transfers(this)
         refreshCatalog()
+        watchNetwork()
+    }
+
+    /** Listeners told when the phone's default network changes (Wi-Fi ↔ mobile data, or none). */
+    val networkListeners = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
+
+    private fun watchNetwork() {
+        val cm = getSystemService(android.net.ConnectivityManager::class.java) ?: return
+        runCatching {
+            cm.registerDefaultNetworkCallback(object : android.net.ConnectivityManager.NetworkCallback() {
+                private var current: android.net.Network? = null
+                override fun onAvailable(network: android.net.Network) {
+                    if (network == current) return
+                    current = network
+                    changed()
+                }
+                override fun onLost(network: android.net.Network) {
+                    if (network != current) return
+                    current = null
+                    changed()
+                }
+            })
+        }
+    }
+
+    private fun changed() {
+        synchronized(this) { apis.values.toList() }.forEach { it.networkChanged() }
+        networkListeners.forEach { it() }
     }
 
     /** Loads the catalog for the phone's current language (called again when it changes). */

@@ -88,7 +88,8 @@ fun TrustScreen(m: AppModel, s: Screen.Trust) {
             }
         }
         Text(t("android.trust.server", "name" to s.probe.info.serverName, "version" to s.probe.info.version), style = MaterialTheme.typography.titleMedium)
-        Text(s.probe.baseUrl, style = MaterialTheme.typography.bodySmall)
+        (listOf(s.probe.baseUrl) + s.alt).forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        if (s.probe.viaProxy) Text(t("android.trust.viaProxy"), style = MaterialTheme.typography.bodySmall)
         Text(t("android.trust.compare"))
         Card(Modifier.fillMaxWidth()) {
             Text(
@@ -99,7 +100,7 @@ fun TrustScreen(m: AppModel, s: Screen.Trust) {
             )
         }
         Text(t("admin.connect.compareHint"), style = MaterialTheme.typography.bodySmall)
-        Button(onClick = { m.trust(s.probe) }, enabled = !m.busy, modifier = Modifier.fillMaxWidth()) { Text(t("admin.connect.trust")) }
+        Button(onClick = { m.trust(s.probe, s.alt) }, enabled = !m.busy, modifier = Modifier.fillMaxWidth()) { Text(t("admin.connect.trust")) }
         OutlinedButton(onClick = { m.back() }, modifier = Modifier.fillMaxWidth()) { Text(t("common.cancel")) }
         Feedback(m)
     }

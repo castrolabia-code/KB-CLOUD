@@ -547,14 +547,15 @@
   "android": {
     "connect": {
       "title": "Connect your server",
-      "addressHint": "The address is shown on the server's Dashboard, under “Access from other PCs at home” (for example https://192.168.1.110:8443). The phone must be on the same Wi-Fi.",
+      "addressHint": "Scan the QR code in the panel's \"Remote connectivity\" section with the camera, paste its link (kbcloud://…) here, or type an address: the home one (https://192.168.1.110:8443), the Tailscale one (https://100.x.x.x:8443) or an https domain.",
       "remember": "Keep me signed in on this phone (protected by the Android keystore)",
       "detail": "Technical detail: {detail}"
     },
     "trust": {
       "title": "Is this your server?",
       "compare": "First connection to this server. Compare this fingerprint with the one shown in the server Panel, on Home (\"Server fingerprint\"):",
-      "server": "{name} · version {version}"
+      "server": "{name} · version {version}",
+      "viaProxy": "Connected through a public domain: the phone checked the server's signature to confirm this fingerprint is its own."
     },
     "files": {
       "savedTo": "Saved to Downloads/KB-CLOUD.",
@@ -586,6 +587,23 @@
       "here": "Upload here",
       "preparing": "Preparing the files…",
       "someFailed": "{n} file(s) could not be read, or there is not enough space on the phone to prepare them."
+    },
+    "mode": {
+      "lan": "At home · local network",
+      "wanVpn": "Away · Tailscale",
+      "wanPublic": "Away · remote domain",
+      "offline": "No connection to the server"
+    },
+    "offline": {
+      "title": "No connection to the server",
+      "hint": "No address of the server answers (home, Tailscale or domain). Files you downloaded are still available below, and pending transfers continue by themselves when the connection returns.",
+      "pending": "Pending transfers: {n}",
+      "downloaded": "Downloaded to this phone",
+      "none": "You have not downloaded files to this phone yet."
+    },
+    "link": {
+      "invalid": "The link or QR code is not valid.",
+      "mismatch": "The server that answers does not have the fingerprint the QR code names. Nothing was saved."
     }
   },
   "installer": {

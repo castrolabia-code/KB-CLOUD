@@ -44,6 +44,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.castrolabs.kbcloud.core.FileEntry
+import com.castrolabs.kbcloud.core.LinkMode
+import com.castrolabs.kbcloud.core.Route
 import com.castrolabs.kbcloud.t
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -104,14 +106,12 @@ fun FilesScreen(m: AppModel) {
         Column(Modifier.padding(pad).fillMaxSize()) {
             if (m.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             Column(Modifier.padding(horizontal = 16.dp)) {
+                ModeBadge(m)
                 Feedback(m)
                 if (m.shared.isNotEmpty()) ShareBanner(m) { askNotify(); m.uploadShared() }
             }
             when {
-                m.offline -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(t("errors.service_unavailable"))
-                    Button(onClick = { m.retry() }) { Text(t("common.retry")) }
-                }
+                m.offline -> Offline(m, pending = active)
                 m.root == null -> Roots(m)
                 else -> Folder(m, onSelect = { selected = it })
             }
@@ -263,6 +263,56 @@ private fun androidx.compose.foundation.layout.ColumnScope.Folder(m: AppModel, o
                     Text(t("web.files.loadMore", "shown" to l.entries.size, "total" to l.total))
                 }
             }
+        }
+    }
+}
+
+/** Where the server is reached from: home network, away (VPN / domain) or not at all. */
+@Composable
+private fun ModeBadge(m: AppModel) {
+    val mode = m.link ?: return
+    val (text, color) = when (mode) {
+        LinkMode.LAN -> t("android.mode.lan") to MaterialTheme.colorScheme.primary
+        LinkMode.WAN -> t(if (m.route == Route.PUBLIC) "android.mode.wanPublic" else "android.mode.wanVpn") to MaterialTheme.colorScheme.tertiary
+        LinkMode.OFFLINE -> t("android.mode.offline") to MaterialTheme.colorScheme.error
+    }
+    Text("● $text", Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.labelMedium, color = color)
+}
+
+/** No server address answers: what is on the phone stays usable; transfers wait and resume by themselves. */
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.Offline(m: AppModel, pending: Int) {
+    val ctx = LocalContext.current
+    LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+        item {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(t("android.offline.title"), style = MaterialTheme.typography.titleMedium)
+                Text(t("android.offline.hint"), style = MaterialTheme.typography.bodyMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { m.retry() }, enabled = !m.busy) { Text(t("common.retry")) }
+                    if (pending > 0) OutlinedButton(onClick = { m.showTransfers() }) { Text(t("android.offline.pending", "n" to pending)) }
+                }
+            }
+        }
+        item { Header(t("android.offline.downloaded")) }
+        if (m.downloaded.isEmpty()) item { Text(t("android.offline.none"), Modifier.padding(horizontal = 16.dp)) }
+        items(m.downloaded, key = { it.uri.toString() }) { d ->
+            Row(
+                Modifier.fillMaxWidth().combinedClickableCompat(enabled = true) { openFile(ctx, d.uri.toString(), m) }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("📄", Modifier.width(36.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(d.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        listOfNotNull(bytes(d.size), d.modifiedEpochSeconds?.let { java.time.Instant.ofEpochSecond(it).toString() }?.let(::dateTime)).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            HorizontalDivider()
         }
     }
 }

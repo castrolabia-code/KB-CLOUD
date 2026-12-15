@@ -28,6 +28,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Pairing QR of the server panel (kbcloud://add?…): carries no secret; a new server is still confirmed by the user. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="kbcloud" android:host="add" />
+            </intent-filter>
             <!-- "Share → KB-CLOUD" from the gallery, files or any app: one or several files of any type. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

@@ -127,7 +127,7 @@ private fun status(it: TransferItem): String = when (it.state) {
 }
 
 /** Opens a downloaded file with whatever app the phone has for its type. */
-private fun openFile(ctx: android.content.Context, uri: String, m: AppModel) {
+internal fun openFile(ctx: android.content.Context, uri: String, m: AppModel) {
     val u = android.net.Uri.parse(uri)
     val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
         .setDataAndType(u, ctx.contentResolver.getType(u) ?: "*/*")
