@@ -8,8 +8,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - Identidad visual: paleta tomada del logo oficial (grafito, acero, plata, oro bronce), logo integrado en el inicio de sesión y en la cabecera del panel web y de la app WPF; etiquetas en versalitas espaciadas, cifras tabulares, oro sólo para la acción principal y la sección activa. Contraste AA verificado en tema oscuro y claro.
 - Licencia: el código pasa a Apache-2.0 (decisión de Castro Labs). Nombre y logo reservados como marcas (`NOTICE`, `TRADEMARKS.md`).
 
+### Added — Instalador de Windows
+- `KB-CLOUD-VALHALLA-<versión>-Setup-x64.exe` (≈6 MB, NSIS): instala en cualquier PC con Windows 10/11 de 64 bits la app **KB-CLOUD** y, opcionalmente, el **servidor** y la app de administración. Si falta el componente de Microsoft .NET 10 para escritorio, lo descarga de Microsoft y verifica su firma antes de instalarlo. Español, inglés y portugués. Al desinstalar sólo borra los programas: nunca los archivos, la base de datos ni la configuración. `OFFLINE=1 scripts/build-installer.sh` arma la variante sin descarga (≈55 MB). No está firmado digitalmente (Windows SmartScreen avisa).
+
 ### Added — Fase 07 (en curso)
 - **KB CLOUD ANDROID**: app para el teléfono (Android 10+). Se conecta comparando la huella del servidor, recuerda varios servidores y guarda la sesión protegida por el almacén de claves del teléfono. Explorador con crear carpeta y papelera; subidas (varios archivos) y descargas a Descargas/KB-CLOUD que siguen con la app cerrada, esperan si se corta el Wi-Fi y continúan desde donde quedaron, con notificación de progreso. Mismos textos en español, inglés y portugués.
+- Android: **KB-CLOUD aparece en el menú Compartir** de otras apps (una o varias fotos/archivos → elegir carpeta → «Subir aquí»); renombrar, papelera con restaurar, **Abrir** una descarga terminada y espacio usado. APK de prueba reducido (≈3 MB, R8).
 
 ### Added — Fase 06 (en curso)
 - **KB CLOUD WINDOWS** (`KbCloud.exe`): cliente de escritorio para todos los usuarios de la familia, no sólo administradores. Recuerda varios servidores y se cambia desde la cabecera; explorador con subidas y descargas reanudables (archivos y carpetas, arrastrar y soltar, límite de velocidad); la sesión queda guardada cifrada para el usuario de Windows. Al cerrar la ventana con transferencias en curso, siguen desde el ícono de la bandeja y avisa al terminar. "Mi cuenta" abre el panel web para contraseña, verificación en dos pasos y dispositivos.

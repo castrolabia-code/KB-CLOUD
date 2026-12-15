@@ -70,14 +70,15 @@ Criterios: cliente de escritorio para todos los roles; varios servidores; transf
 ## FASE 07 — KB CLOUD ANDROID 🟡
 Criterios: app para todos los roles; varios servidores; conexión con huella; sesión protegida por el sistema; explorador; subidas y descargas en segundo plano, reanudables y con notificación; mismos textos y códigos de error.
 - ✅ App Kotlin + Compose (ADR-0018): huella SPKI, sesión cifrada con el Android Keystore, explorador, crear carpeta, papelera, subidas/descargas con WorkManager (reanudables, red requerida, notificación), conflicto conservar ambos / reemplazar, descargas a Descargas/KB-CLOUD. Probado en la JVM contra el motor real, con recorrido de pantallas y capturas (Robolectric); APK de depuración en CI.
-- ⏳ Prueba en un teléfono real. ⚪ Subida de carpetas, renombrar/mover, vinculación por QR (Fase 08), backup de fotos (Fase 10), APK firmado (Fase 14).
+- ⏳ Prueba en un teléfono real. ✅ Menú Compartir de Android, renombrar, papelera/restaurar, abrir descargas, espacio usado. ⚪ Subida de carpetas, mover, vinculación por QR (Fase 08), backup de fotos (Fase 10), APK firmado (Fase 14).
 ## FASE 08 — Descubrimiento mDNS, QR, múltiples servidores, VPN (Tailscale), diagnóstico de red ⚪
 ## FASE 09 — Sincronización, conflictos, modo offline ⚪
 ## FASE 10 — Backup de fotos/videos, galería, álbum familiar, música, documentos ⚪
 ## FASE 11 — Duplicados, papelera, versiones, caja fuerte, búsqueda, ZIP, buzón, descargas ⚪
 ## FASE 12 — Backups del servidor, restauración, migración (incl. FileBrowser Quantum), integraciones ⚪
 ## FASE 13 — Unidad virtual (Cloud Files API), auditoría integral, pruebas en dispositivos reales ⚪
-## FASE 14 — Instaladores, APK/AAB, documentación final, distribución ⚪
+## FASE 14 — Instaladores, APK/AAB, documentación final, distribución 🟡
+- ✅ (adelantado) Instalador NSIS de Windows: cliente + servidor opcional, descarga verificada del runtime .NET, desinstalación que conserva datos. ⏳ Prueba en Windows real. ⚪ Firma de código, AAB firmado.
 
 Los criterios completos de cada fase se detallan al iniciarla, a partir de la
 especificación maestra (§22–§23) y se registran aquí antes de implementar.

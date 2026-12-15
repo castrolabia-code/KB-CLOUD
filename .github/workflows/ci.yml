@@ -178,6 +178,31 @@ jobs:
           path: dist/admin/KbCloudAdmin.exe
           if-no-files-found: error
 
+  installer:
+    name: Windows installer — NSIS build (not run; not code-signed)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/server/go.mod
+          cache-dependency-path: apps/server/go.sum
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: sudo apt-get update -q && sudo apt-get install -y -q nsis
+      - run: bash scripts/build-installer.sh
+        env: { DOTNET_CLI_TELEMETRY_OPTOUT: "1" }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kbcloud-windows-installer-${{ github.sha }}
+          path: dist/KB-CLOUD-VALHALLA-*-Setup-x64.exe*
+
   android:
     name: Android — unit, server integration and screen tests, lint, debug APK
     runs-on: ubuntu-latest

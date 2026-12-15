@@ -58,6 +58,12 @@ Gradle 9.9.4 (Apache-2.0) mediante el wrapper; el wrapper se valida en CI.
 | Robolectric | 4.18.1 | MIT | sólo pruebas: pantallas reales en la JVM, con capturas |
 | Compose ui-test / work-testing | BOM / 2.12.0 | Apache-2.0 | sólo pruebas |
 
+## Instalador de Windows (packages/installer/windows)
+| Herramienta | Versión | Licencia | Motivo |
+|---|---|---|---|
+| NSIS (makensis) | 3.09 (paquete `nsis` de Ubuntu; en Windows, el instalador oficial) | zlib/libpng (plugins y stub incluidos en el instalador generado, sin obligación de aviso) | arma `KB-CLOUD-VALHALLA-<versión>-Setup-x64.exe`; sólo se usan los plugins que trae NSIS (nsExec, MUI2, LogicLib, Sections) |
+| .NET 10 Desktop Runtime | 10.x (lo descarga el instalador de `https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe`, el mismo enlace oficial que usa `dotnet-install.ps1`) | MIT | lo necesitan `KbCloud.exe` y `KbCloudAdmin.exe`; se descarga sólo si falta y sólo se ejecuta si su firma Authenticode es válida y de Microsoft. La variante `OFFLINE=1` lo incluye (≈55 MB) |
+
 ## Herramientas (no se distribuyen)
 Redocly CLI (MIT) para lint OpenAPI · govulncheck (BSD-3) · gitleaks (MIT) · Syft/anchore sbom-action (Apache-2.0).
 

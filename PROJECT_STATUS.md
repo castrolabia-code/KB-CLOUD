@@ -2,7 +2,7 @@
 
 > Fuente de continuidad entre sesiones. Actualizar al cerrar cada bloque de trabajo.
 
-**Última actualización:** 2026-12-13
+**Última actualización:** 2026-12-15
 **Fase actual:** 07 — **app Android** (ADR-0018, `apps/android`): conexión con huella, sesión en Android Keystore, explorador, transferencias WorkManager reanudables; probada en la JVM contra el motor real y con recorrido de pantallas (Robolectric); falta probar en un teléfono real. Antes: 06 — **cliente Windows `KbCloud.exe`** (ADR-0017) sobre la biblioteca compartida `KbCloud.Wpf`: varios servidores, explorador y transferencias reanudables, bandeja, sesión DPAPI, instancia única; pendiente de uso real en la PC del usuario. Fases 04–05 completas salvo validaciones reales (prueba >4 GB en KB-SERVER). Acceso LAN verificado por el usuario. Falta: cliente Android (Fase 07), SMART (Fase 03), sincronización (Fase 09).
 **Rama de trabajo:** `claude/kind-faraday-u62zmd`
 
@@ -32,6 +32,8 @@
 | Panel web en Windows real (Edge/Chrome, advertencia de certificado autofirmado) | Requiere prueba manual del usuario. |
 | App WPF y asistente `--setup` en uso interactivo | Compilan y pasan `--self-test` en CI (Windows real); requieren prueba manual: elevación UAC, alta del servicio, ACLs y firewall. |
 | Android en teléfono real | Sin emulador acelerado en el entorno (sin KVM): la app se prueba en la JVM (Robolectric + motor real). Pendiente de validación real: instalación del APK, notificaciones, transferencias en segundo plano, Keystore. |
+| Instalador de Windows (`scripts/build-installer.sh`) | Se compila con NSIS en Linux; falta ejecutarlo en un Windows real (descarga del runtime, alta del servicio, desinstalación). Sin firma de código. |
+| Menú Compartir de Android en teléfono real | Probado en la JVM (Robolectric, proveedor de contenido simulado como galería); falta probar con la Galería/WhatsApp reales. |
 | APK firmado | La clave de firma debe quedar fuera del repositorio; Fase 14. El CI genera sólo APK de depuración. |
 | `distributionSha256Sum` del wrapper de Gradle | downloads.gradle.org bloqueado en el entorno; el CI valida el `gradle-wrapper.jar`. |
 
@@ -60,7 +62,7 @@ Ver `docs/architecture/adr/`. Resumen: Go 1.26 + SQLite Go puro; archivos en dis
 
 ## Próximos pasos (Fase 07)
 1. ~~App Android~~ ✅ `apps/android` (compilar: `cd apps/android && ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`, con `ANDROID_HOME` y `KBCLOUD_SERVER_BIN`). Si Maven Central responde 429 en este entorno, usar un init script local con el espejo de Google (`maven-central.storage-download.googleapis.com`).
-2. Prueba del usuario en su teléfono (APK de depuración). Luego: subida de carpetas, renombrar/mover, inicio de la Fase 08 (mDNS, QR).
+2. ~~Prueba del usuario en su teléfono~~ ✅ (APK preview R8, conectó y subió fotos). Hecho después: menú Compartir, renombrar, papelera/restaurar, abrir descargas; instalador de Windows (`bash scripts/build-installer.sh`, necesita `makensis`; `OFFLINE=1` incluye el runtime). Luego: subida de carpetas, renombrar/mover, inicio de la Fase 08 (mDNS, QR).
 
 ## Próximos pasos (Fase 06 → 07, histórico)
 1. ~~Biblioteca WPF compartida~~ ✅ `packages/dotnet/KbCloud.Wpf` (`KbHost` configura cada app).
