@@ -122,7 +122,8 @@
       "users": "Usuários",
       "sessions": "Dispositivos",
       "activity": "Atividade",
-      "account": "Minha conta"
+      "account": "Minha conta",
+      "connectivity": "Conectividade remota"
     },
     "login": {
       "useRecovery": "Usar um código de recuperação",
@@ -601,5 +602,109 @@
     "runtimeDownloading": "Baixando o componente Microsoft .NET 10 para desktop (cerca de 60 MB, só desta vez)…",
     "runtimeFailed": "Não foi possível instalar o componente Microsoft .NET 10 para desktop, necessário para o KB-CLOUD. Verifique a conexão com a Internet e execute o instalador de novo, ou instale o «.NET Desktop Runtime 10» do site da Microsoft.",
     "runtimeBadSignature": "O arquivo baixado não tem uma assinatura válida da Microsoft e não foi executado. Tente novamente mais tarde."
+  },
+  "connectivity": {
+    "open": "Ver tudo em Conectividade remota →",
+    "status": {
+      "title": "Estado do servidor",
+      "online": "Online",
+      "version": "versão {version}",
+      "uptime": "ligado há {time}",
+      "fingerprint": "Impressão digital do servidor:"
+    },
+    "lan": {
+      "title": "Em casa (rede local)"
+    },
+    "vpn": {
+      "title": "De fora com Tailscale (VPN)",
+      "notInstalled": "O Tailscale não está instalado neste PC.",
+      "state": "Tailscale: {state}",
+      "name": "nome no Tailscale"
+    },
+    "remote": {
+      "title": "Domínio remoto (HTTPS)",
+      "hint": "Opcional e avançado: se você criou um túnel (por exemplo Cloudflare Tunnel) que publica este servidor em um domínio, informe-o aqui para que os dispositivos o usem. O KB-CLOUD não cria o túnel nem abre portas.",
+      "url": "Endereço público",
+      "save": "Salvar",
+      "saved": "Endereço salvo.",
+      "check": "Verificar",
+      "limits": "Com o Cloudflare, o conteúdo passa descriptografado pelos servidores dele e os termos limitam vídeos e arquivos grandes nos planos gratuitos: use o Tailscale para fotos e vídeos. Veja o guia.",
+      "state": {
+        "ok": "Acesso de fora pronto",
+        "warn": "Acesso de fora incompleto",
+        "off": "Sem acesso de fora",
+        "unknown": "Verificando…"
+      },
+      "stateHint": {
+        "ok": "Seus dispositivos podem entrar por dados móveis ou outras redes.",
+        "warn": "Falta um passo: veja o diagnóstico.",
+        "off": "Por enquanto só é possível entrar pela rede de casa. Siga o assistente abaixo."
+      }
+    },
+    "pair": {
+      "title": "Vincular um celular ou PC",
+      "qrLabel": "Código QR para vincular um dispositivo",
+      "copy": "Copiar link",
+      "hint": "Escaneie este código com a câmera do celular: o KB-CLOUD abre com todos os endereços deste servidor (casa, Tailscale e domínio) e a impressão digital já verificada. Em um PC, copie o link e cole em «Adicionar servidor».",
+      "noSecret": "O código não contém senhas: ainda é preciso entrar com usuário e senha."
+    },
+    "diag": {
+      "title": "Diagnóstico",
+      "listenerAll": "O servidor atende em todas as redes deste PC.",
+      "listenerLocal": "O servidor só atende em {detail}: nenhum outro dispositivo pode entrar.",
+      "firewallUnknown": "Não foi possível consultar o firewall do Windows.",
+      "lanFirewallOk": "Firewall: permitido a partir da rede de casa.",
+      "lanFirewallMissing": "Falta a regra do firewall para a rede de casa.",
+      "publicNetwork": "A rede «{detail}» está marcada como pública: o Windows bloqueia os outros dispositivos.",
+      "tailscaleMissing": "O Tailscale não está instalado: sem ele não há acesso de fora (exceto um domínio remoto).",
+      "tailscaleAddress": "O Tailscale tem endereço atribuído.",
+      "tailscaleUnknown": "O Tailscale está instalado, mas não foi possível ler o estado.",
+      "tailscaleRunning": "Tailscale conectado: {detail}",
+      "tailscaleLogin": "O Tailscale precisa que você entre neste PC ({detail}).",
+      "tailscaleStopped": "O Tailscale está parado ({detail}): abra-o e conecte.",
+      "vpnFirewallOk": "Firewall: permitido somente a partir dos seus dispositivos Tailscale.",
+      "vpnFirewallMissing": "Falta a regra do firewall para o Tailscale: use «Permitir acesso de fora» no KB-CLOUD Admin.",
+      "publicUrlNone": "Nenhum domínio remoto configurado (opcional).",
+      "publicUrlUnchecked": "Domínio remoto não verificado: toque em «Verificar».",
+      "publicUrlOk": "O domínio remoto chega a este servidor (identidade verificada).",
+      "publicUrl": {
+        "dns": "O domínio não existe ou não pode ser resolvido.",
+        "connect": "Não foi possível conectar ao domínio.",
+        "tls": "O certificado do domínio não é válido.",
+        "http": "O domínio respondeu com um erro ({detail}).",
+        "not_this_server": "O domínio responde, mas NÃO é este servidor: não o use.",
+        "invalid_response": "O domínio não respondeu como um servidor KB-CLOUD."
+      },
+      "noRemote": "Ainda não há nenhuma forma de entrar de fora de casa.",
+      "certExpiring": "O certificado do servidor vence em breve ({detail}); é renovado ao reiniciar."
+    },
+    "level": {
+      "ok": "OK",
+      "warn": "Atenção",
+      "error": "Erro",
+      "info": "Info"
+    },
+    "devices": {
+      "title": "Dispositivos conectados",
+      "via": "Conexão",
+      "active": "Ativo"
+    },
+    "via": {
+      "local": "Este PC",
+      "lan": "Rede de casa",
+      "vpn": "Tailscale (fora)",
+      "internet": "Internet (domínio)",
+      "unknown": "Desconhecida"
+    },
+    "wizard": {
+      "title": "Assistente: usar o KB-CLOUD de qualquer lugar",
+      "intro": "Recomendado: Tailscale. Gratuito para uso pessoal, não abre portas no roteador e funciona mesmo com CGNAT ou IP que muda.",
+      "s1": "Instale o Tailscale neste PC (tailscale.com/download).",
+      "s2": "Entre no Tailscale neste PC (por exemplo com sua conta Google).",
+      "s3": "No KB-CLOUD Admin, toque em «Permitir acesso de fora (Tailscale)» (porta {port}, só seus dispositivos).",
+      "s4": "No celular: instale o Tailscale com a mesma conta e escaneie o código QR acima.",
+      "s5": "Teste com o Wi-Fi desligado (dados móveis): abra seus arquivos.",
+      "cloudflare": "Alternativa avançada: Cloudflare Tunnel com domínio próprio (veja o guia «Acesso de fora»). Útil para documentos; não recomendado para fotos e vídeos."
+    }
   }
 }

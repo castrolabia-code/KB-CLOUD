@@ -106,6 +106,7 @@
         <p class="muted small">{t("access.certHint")}</p>
       {/if}
       <h3>{t("access.remoteTitle")}</h3>
+      <p class="small"><a href="#/connectivity">{t("connectivity.open")}</a></p>
       {#if access.vpnAddresses.length === 0}
         <p class="muted">{t("access.remoteNone")}</p>
       {:else}

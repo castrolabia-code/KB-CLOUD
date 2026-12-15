@@ -158,12 +158,22 @@ func sameOrigin(origin string, r *http.Request) bool {
 	return strings.EqualFold(origin, "https://"+r.Host)
 }
 
-// remoteIP returns the TCP peer address. X-Forwarded-For is deliberately
-// ignored: the server is not designed to sit behind a reverse proxy.
+// remoteIP returns the TCP peer address. X-Forwarded-For is never believed.
+// The one exception is a tunnel connector running on this same PC
+// (cloudflared, ADR-0021): when a public URL is configured and the peer is
+// loopback, CF-Connecting-IP carries the visitor's address. A remote client
+// cannot forge it: its own peer address is never loopback.
 func remoteIP(r *http.Request) string {
 	h, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
+	}
+	if trustTunnelHeader.Load() {
+		if ip := net.ParseIP(h); ip != nil && ip.IsLoopback() {
+			if v := net.ParseIP(strings.TrimSpace(r.Header.Get("CF-Connecting-IP"))); v != nil {
+				return v.String()
+			}
+		}
 	}
 	return h
 }

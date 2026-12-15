@@ -63,3 +63,17 @@ func TestTailscaleDetection(t *testing.T) {
 		}
 	}
 }
+
+func TestParseTailscale(t *testing.T) {
+	out := []byte(`{"Version":"1.80.0","BackendState":"Running","TailscaleIPs":["100.101.102.5","fd7a:115c:a1e0::5"],
+	  "Self":{"HostName":"KB-SERVER","DNSName":"kb-server.tail1234.ts.net.","Online":true},"Peer":null}`)
+	ts := parseTailscale(out, Tailscale{Installed: true, IPs: []string{}})
+	if ts.BackendState == nil || *ts.BackendState != "Running" || ts.DNSName == nil || *ts.DNSName != "kb-server.tail1234.ts.net" ||
+		len(ts.IPs) != 2 || ts.Online == nil || !*ts.Online {
+		t.Fatalf("%+v", ts)
+	}
+	empty := parseTailscale([]byte(`not json`), Tailscale{Installed: true, IPs: []string{}})
+	if empty.BackendState != nil || empty.DNSName != nil || !empty.Installed {
+		t.Fatalf("%+v", empty)
+	}
+}

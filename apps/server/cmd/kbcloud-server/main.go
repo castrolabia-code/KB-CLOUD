@@ -7,6 +7,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"flag"
 	"fmt"
@@ -43,6 +44,7 @@ Commands:
   firewall add|remove --yes [--port N] [--vpn]  Add/remove a Private-profile, local-subnet-only firewall rule;
                        --vpn adds instead the rule for remote access through Tailscale (its addresses only)
   identity show                 Show the server ID and certificate fingerprint
+  identity export-cert --out F  Write the public certificate (PEM) for a tunnel connector's caPool
   storage list|add|relocate|remove|check        Manage storage areas
   user list|add|passwd|disable|enable|remove|totp-reset   Manage user accounts
   db check|backup --out FILE    Verify or back up the metadata database
@@ -333,8 +335,9 @@ func cmdFirewall(args []string) error {
 
 func cmdIdentity(args []string) error {
 	fs, dd := newFlags("identity")
-	if len(args) == 0 || args[0] != "show" {
-		return errors.New("usage: identity show")
+	out := fs.String("out", "", "export-cert: file to write the certificate to (PEM)")
+	if len(args) == 0 || (args[0] != "show" && args[0] != "export-cert") {
+		return errors.New("usage: identity show | identity export-cert --out FILE")
 	}
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
@@ -346,6 +349,20 @@ func cmdIdentity(args []string) error {
 	id, _, err := identity.LoadOrCreate(*dd, c.ServerName)
 	if err != nil {
 		return err
+	}
+	if args[0] == "export-cert" {
+		// The public certificate only (never the key): lets a tunnel connector on
+		// this PC (cloudflared caPool, ADR-0021) verify the server instead of
+		// disabling TLS verification. Export again after the certificate renews.
+		if *out == "" {
+			return errors.New("identity export-cert needs --out FILE")
+		}
+		pemBytes := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: id.Cert.Raw})
+		if err := os.WriteFile(*out, pemBytes, 0o644); err != nil {
+			return err
+		}
+		fmt.Printf("Certificate written to %s (valid until %s). Export it again after it renews.\n", *out, id.Cert.NotAfter.Format(time.RFC3339))
+		return nil
 	}
 	fmt.Printf("Server ID:    %s\nSPKI SHA-256: %s\nCert expiry:  %s\n", id.ServerID, identity.FormatFingerprint(id.Fingerprint), id.Cert.NotAfter.Format(time.RFC3339))
 	return nil

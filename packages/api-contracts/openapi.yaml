@@ -90,6 +90,36 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ServerInfo" }
+  /server/proof:
+    get:
+      tags: [public]
+      operationId: getServerProof
+      security: []
+      summary: Proof that this server holds the pinned identity key
+      description: |
+        Signs `KBCLOUD-PROOF-1\n<serverId>\n<nonce>` (UTF-8) with the identity key
+        (ECDSA P-256, SHA-256, ASN.1 DER). A client that reached the server through a
+        proxy with its own public certificate (a Cloudflare Tunnel domain, ADR-0021)
+        checks that SHA-256(`spki`) equals the fingerprint it pinned and that the
+        signature verifies, before sending credentials. Use a fresh random nonce.
+      parameters:
+        - name: nonce
+          in: query
+          required: true
+          schema: { type: string, pattern: "^[A-Za-z0-9_-]{16,128}$" }
+      responses:
+        "200":
+          description: Signed proof
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [serverId, spki, signature]
+                properties:
+                  serverId: { type: string }
+                  spki: { type: string, format: byte, description: DER SubjectPublicKeyInfo of the identity key }
+                  signature: { type: string, format: byte }
+        "400": { $ref: "#/components/responses/BadRequest" }
   /auth/login:
     post:
       tags: [auth]
@@ -490,6 +520,75 @@ paths:
               schema: { $ref: "#/components/schemas/LanAccess" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/connectivity:
+    get:
+      tags: [admin-system]
+      operationId: getConnectivity
+      summary: Remote connectivity — status, addresses, public URL, devices, diagnosis
+      description: |
+        What the "Conectividad remota" section shows (ADR-0020, ADR-0021). Read-only.
+        `pairingLink` (`kbcloud://add?v=1&id=…&n=…&fp=…&u=…&u=…`) lists every address of the
+        server and its key fingerprint for a QR code; it holds no secret. Tailscale data comes
+        from `tailscale status --json` on this PC; `null` where it cannot be read.
+      parameters:
+        - name: refresh
+          in: query
+          required: false
+          schema: { type: string, enum: ["1"] }
+      responses:
+        "200":
+          description: Connectivity
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Connectivity" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/connectivity/public-url:
+    put:
+      tags: [admin-system]
+      operationId: setPublicUrl
+      summary: Record the public HTTPS address of a tunnel set up by the user
+      description: |
+        Only stores the address (config.json `remote.publicUrl`); it opens nothing. While one is
+        set, requests from a connector on this same PC (loopback peer) are attributed to the
+        address in `CF-Connecting-IP`. Empty string removes it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [publicUrl]
+              properties:
+                publicUrl: { type: string, example: "https://nube.example.com" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [publicUrl]
+                properties:
+                  publicUrl: { type: [string, "null"] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/connectivity/check:
+    post:
+      tags: [admin-system]
+      operationId: checkPublicUrl
+      summary: Reach the public URL from this PC and verify it leads to this server
+      description: Normal TLS validation with the system's certificate authorities, then `/server/proof` with a fresh nonce.
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RemoteCheck" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /admin/events:
     get:
       tags: [admin-system]
@@ -1456,6 +1555,85 @@ components:
         vpnFirewallRule:
           type: [boolean, "null"]
           description: The inbound rule created by `firewall add --vpn` (Tailscale sources only) exists; `null` when unknown.
+    RemoteCheck:
+      type: object
+      required: [status, error, detail, checkedAt]
+      properties:
+        status: { type: string, enum: [ok, error] }
+        error:
+          type: [string, "null"]
+          enum: [dns, connect, tls, http, not_this_server, invalid_response, null]
+        detail: { type: [string, "null"] }
+        checkedAt: { type: string, format: date-time }
+    Connectivity:
+      type: object
+      required: [server, lan, vpn, remote, devices, diagnostics, pairingLink]
+      properties:
+        server:
+          type: object
+          required: [serverId, serverName, version, uptimeS, port, fingerprint, certificateExpiry]
+          properties:
+            serverId: { type: string }
+            serverName: { type: string }
+            version: { type: string }
+            uptimeS: { type: integer }
+            port: { type: integer }
+            fingerprint: { type: string }
+            certificateExpiry: { type: string, format: date-time }
+        lan:
+          type: object
+          required: [addresses, allAddresses, firewallRule]
+          properties:
+            addresses: { type: array, items: { type: object } }
+            allAddresses: { type: boolean }
+            firewallRule: { type: [boolean, "null"] }
+        vpn:
+          type: object
+          required: [addresses, firewallRule, tailscale]
+          properties:
+            addresses: { type: array, items: { type: object } }
+            firewallRule: { type: [boolean, "null"] }
+            tailscale:
+              type: object
+              required: [installed, backendState, dnsName, ips, online]
+              properties:
+                installed: { type: boolean }
+                backendState: { type: [string, "null"], example: Running }
+                dnsName: { type: [string, "null"], example: kb-server.tail1234.ts.net }
+                ips: { type: array, items: { type: string } }
+                online: { type: [boolean, "null"] }
+        remote:
+          type: object
+          required: [publicUrl, lastCheck]
+          properties:
+            publicUrl: { type: [string, "null"] }
+            lastCheck:
+              oneOf: [{ $ref: "#/components/schemas/RemoteCheck" }, { type: "null" }]
+        devices:
+          type: array
+          items:
+            type: object
+            required: [sessionId, username, deviceName, deviceKind, lastUsedAt, lastIp, via, recent]
+            properties:
+              sessionId: { type: string }
+              username: { type: string }
+              deviceName: { type: string }
+              deviceKind: { type: string }
+              lastUsedAt: { type: string, format: date-time }
+              lastIp: { type: [string, "null"] }
+              via: { type: string, enum: [local, lan, vpn, internet, unknown] }
+              recent: { type: boolean, description: Used in the last 30 minutes. }
+        diagnostics:
+          type: array
+          items:
+            type: object
+            required: [id, status, key, detail]
+            properties:
+              id: { type: string }
+              status: { type: string, enum: [ok, warn, error, info] }
+              key: { type: string, description: i18n key of the message }
+              detail: { type: [string, "null"] }
+        pairingLink: { type: string, example: "kbcloud://add?v=1&id=…&n=Casa&fp=…&u=https%3A%2F%2F192.168.1.110%3A8443%2F" }
     SystemMetrics:
       type: object
       required: [collectedAt, cpuPercent, memory, process, dataDirDisk, dataDirIO, serverUptimeS, hostUptimeS, temperatureC, diskSmart, network]

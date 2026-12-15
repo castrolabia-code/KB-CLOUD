@@ -23,6 +23,21 @@ export interface LanAccess {
   vpnAddresses: { interface: string; address: string; url: string }[]; vpnFirewallRule: boolean | null;
 }
 
+// Remote connectivity (ADR-0020, ADR-0021)
+export interface RemoteCheck { status: "ok" | "error"; error: string | null; detail: string | null; checkedAt: string }
+export interface ConnAddress { interface: string; address: string; url: string }
+export interface Connectivity {
+  server: { serverId: string; serverName: string; version: string; uptimeS: number; port: number; fingerprint: string; certificateExpiry: string };
+  lan: { addresses: ConnAddress[]; allAddresses: boolean; firewallRule: boolean | null };
+  vpn: { addresses: ConnAddress[]; firewallRule: boolean | null;
+         tailscale: { installed: boolean; backendState: string | null; dnsName: string | null; ips: string[]; online: boolean | null } };
+  remote: { publicUrl: string | null; lastCheck: RemoteCheck | null };
+  devices: { sessionId: string; username: string; deviceName: string; deviceKind: string; lastUsedAt: string; lastIp: string | null;
+             via: "local" | "lan" | "vpn" | "internet" | "unknown"; recent: boolean }[];
+  diagnostics: { id: string; status: "ok" | "warn" | "error" | "info"; key: string; detail: string | null }[];
+  pairingLink: string;
+}
+
 export interface SystemMetrics {
   collectedAt: string; cpuPercent: number | null;
   memory: { totalBytes: number; availableBytes: number; usedBytes: number } | null;

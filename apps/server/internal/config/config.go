@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -55,8 +56,31 @@ type Config struct {
 
 	Log LogConfig `json:"log"`
 
+	// Remote describes how the server is reached from outside the home
+	// (ADR-0020/0021). Nothing here opens ports or changes the router.
+	Remote RemoteConfig `json:"remote"`
+
 	// dataDir is not serialised: it is where the file was loaded from.
 	dataDir string
+}
+
+// RemoteConfig holds the optional public HTTPS address of the server, served
+// by a tunnel the user set up (e.g. Cloudflare Tunnel). Empty = none.
+type RemoteConfig struct {
+	PublicURL string `json:"publicUrl,omitempty"`
+}
+
+// ValidatePublicURL accepts "" or an https URL with a host, an optional port
+// and no path, query or credentials.
+func ValidatePublicURL(s string) error {
+	if s == "" {
+		return nil
+	}
+	u, err := url.Parse(s)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" {
+		return fmt.Errorf("publicUrl %q must look like https://nube.example.com", s)
+	}
+	return nil
 }
 
 // LogConfig controls the activity/diagnostic log.
@@ -130,6 +154,9 @@ func (c *Config) Validate() error {
 	}
 	if c.ListenAddress != "" && net.ParseIP(c.ListenAddress) == nil {
 		errs = append(errs, fmt.Errorf("listenAddress %q is not an IP address", c.ListenAddress))
+	}
+	if err := ValidatePublicURL(c.Remote.PublicURL); err != nil {
+		errs = append(errs, err)
 	}
 	if c.Port < 1 || c.Port > 65535 {
 		errs = append(errs, fmt.Errorf("port %d out of range", c.Port))

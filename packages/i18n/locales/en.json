@@ -122,7 +122,8 @@
       "users": "Users",
       "sessions": "Devices",
       "activity": "Activity",
-      "account": "My account"
+      "account": "My account",
+      "connectivity": "Remote connectivity"
     },
     "login": {
       "useRecovery": "Use a recovery code",
@@ -601,5 +602,109 @@
     "runtimeDownloading": "Downloading the Microsoft .NET 10 desktop component (about 60 MB, only this once)…",
     "runtimeFailed": "The Microsoft .NET 10 desktop component that KB-CLOUD needs could not be installed. Check the Internet connection and run the installer again, or install \".NET Desktop Runtime 10\" from Microsoft's website.",
     "runtimeBadSignature": "The downloaded file does not have a valid Microsoft signature and was not run. Try again later."
+  },
+  "connectivity": {
+    "open": "See everything in Remote connectivity →",
+    "status": {
+      "title": "Server status",
+      "online": "Online",
+      "version": "version {version}",
+      "uptime": "up for {time}",
+      "fingerprint": "Server fingerprint:"
+    },
+    "lan": {
+      "title": "At home (local network)"
+    },
+    "vpn": {
+      "title": "From outside with Tailscale (VPN)",
+      "notInstalled": "Tailscale is not installed on this PC.",
+      "state": "Tailscale: {state}",
+      "name": "Tailscale name"
+    },
+    "remote": {
+      "title": "Remote domain (HTTPS)",
+      "hint": "Optional and advanced: if you created a tunnel (for example Cloudflare Tunnel) that publishes this server on a domain, enter it here so devices can use it. KB-CLOUD does not create the tunnel or open ports.",
+      "url": "Public address",
+      "save": "Save",
+      "saved": "Address saved.",
+      "check": "Check",
+      "limits": "With Cloudflare, content passes decrypted through its servers and its terms limit video and large files on free plans: use Tailscale for photos and videos. See the guide.",
+      "state": {
+        "ok": "Access from outside ready",
+        "warn": "Access from outside incomplete",
+        "off": "No access from outside",
+        "unknown": "Checking…"
+      },
+      "stateHint": {
+        "ok": "Your devices can connect from mobile data or other networks.",
+        "warn": "One step is missing: check the diagnosis.",
+        "off": "For now the server is only reachable from the home network. Follow the wizard below."
+      }
+    },
+    "pair": {
+      "title": "Pair a phone or PC",
+      "qrLabel": "QR code to pair a device",
+      "copy": "Copy link",
+      "hint": "Scan this code with the phone camera: KB-CLOUD opens with every address of this server (home, Tailscale and domain) and the fingerprint already checked. On a PC, copy the link and paste it into \"Add server\".",
+      "noSecret": "The code contains no password: signing in with user and password is still required."
+    },
+    "diag": {
+      "title": "Diagnosis",
+      "listenerAll": "The server listens on every network of this PC.",
+      "listenerLocal": "The server only listens on {detail}: no other device can connect.",
+      "firewallUnknown": "The Windows firewall could not be queried.",
+      "lanFirewallOk": "Firewall: allowed from the home network.",
+      "lanFirewallMissing": "The firewall rule for the home network is missing.",
+      "publicNetwork": "The network \"{detail}\" is marked as public: Windows blocks other devices.",
+      "tailscaleMissing": "Tailscale is not installed: without it there is no access from outside (unless a remote domain is set).",
+      "tailscaleAddress": "Tailscale has an address assigned.",
+      "tailscaleUnknown": "Tailscale is installed but its status could not be read.",
+      "tailscaleRunning": "Tailscale connected: {detail}",
+      "tailscaleLogin": "Tailscale needs you to sign in on this PC ({detail}).",
+      "tailscaleStopped": "Tailscale is stopped ({detail}): open it and connect.",
+      "vpnFirewallOk": "Firewall: allowed only from your Tailscale devices.",
+      "vpnFirewallMissing": "The firewall rule for Tailscale is missing: use \"Allow access from outside\" in KB-CLOUD Admin.",
+      "publicUrlNone": "No remote domain configured (optional).",
+      "publicUrlUnchecked": "Remote domain not checked yet: press \"Check\".",
+      "publicUrlOk": "The remote domain reaches this server (identity verified).",
+      "publicUrl": {
+        "dns": "The domain does not exist or cannot be resolved.",
+        "connect": "Could not connect to the domain.",
+        "tls": "The domain certificate is not valid.",
+        "http": "The domain answered with an error ({detail}).",
+        "not_this_server": "The domain answers, but it is NOT this server: do not use it.",
+        "invalid_response": "The domain did not answer like a KB-CLOUD server."
+      },
+      "noRemote": "There is no way in from outside the home yet.",
+      "certExpiring": "The server certificate expires soon ({detail}); it renews on restart."
+    },
+    "level": {
+      "ok": "OK",
+      "warn": "Attention",
+      "error": "Error",
+      "info": "Info"
+    },
+    "devices": {
+      "title": "Connected devices",
+      "via": "Connection",
+      "active": "Active"
+    },
+    "via": {
+      "local": "This PC",
+      "lan": "Home network",
+      "vpn": "Tailscale (outside)",
+      "internet": "Internet (domain)",
+      "unknown": "Unknown"
+    },
+    "wizard": {
+      "title": "Wizard: use KB-CLOUD from anywhere",
+      "intro": "Recommended: Tailscale. Free for personal use, opens no ports on the router and works even behind CGNAT or with a changing IP.",
+      "s1": "Install Tailscale on this PC (tailscale.com/download).",
+      "s2": "Sign in to Tailscale on this PC (for example with your Google account).",
+      "s3": "In KB-CLOUD Admin, press \"Allow access from outside (Tailscale)\" (port {port}, your devices only).",
+      "s4": "On the phone: install Tailscale with the same account and scan the QR code above.",
+      "s5": "Try with Wi-Fi off (mobile data): open your files.",
+      "cloudflare": "Advanced alternative: Cloudflare Tunnel with your own domain (see the \"Access from outside\" guide). Useful for documents; not recommended for photos and videos."
+    }
   }
 }

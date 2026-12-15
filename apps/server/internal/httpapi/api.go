@@ -42,6 +42,8 @@ type API struct {
 	Go func(func(ctx context.Context))
 	// StreamHeartbeat overrides the event-stream heartbeat (tests); zero = default.
 	StreamHeartbeat time.Duration
+
+	remote connState // public URL and last reachability check (connectivity.go)
 }
 
 // MetricsCache holds the latest CPU and network samples, refreshed by a
@@ -92,9 +94,11 @@ func (m *MetricsCache) CPU() *float64 {
 
 // Handler builds the HTTP handler tree.
 func (a *API) Handler() http.Handler {
+	a.SyncRemote()
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/health", a.health)
 	mux.HandleFunc("GET /api/v1/server/info", a.serverInfo)
+	mux.HandleFunc("GET /api/v1/server/proof", a.serverProof)
 
 	mux.HandleFunc("POST /api/v1/auth/login", a.login)
 	mux.HandleFunc("POST /api/v1/auth/refresh", a.refresh)
@@ -126,6 +130,9 @@ func (a *API) Handler() http.Handler {
 	admin.HandleFunc("GET /api/v1/admin/activity", a.activity)
 	admin.HandleFunc("GET /api/v1/admin/system/metrics", a.metrics)
 	admin.HandleFunc("GET /api/v1/admin/system/access", a.lanAccess)
+	admin.HandleFunc("GET /api/v1/admin/connectivity", a.connectivity)
+	admin.HandleFunc("PUT /api/v1/admin/connectivity/public-url", a.setPublicURL)
+	admin.HandleFunc("POST /api/v1/admin/connectivity/check", a.checkPublicURL)
 	admin.HandleFunc("GET /api/v1/admin/storage/areas", a.listAreas)
 	admin.HandleFunc("POST /api/v1/admin/storage/areas", a.createArea)
 	admin.HandleFunc("GET /api/v1/admin/storage/areas/{id}", a.getArea)

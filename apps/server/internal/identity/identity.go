@@ -231,3 +231,40 @@ func (id *Identity) Renew(serverName string) error {
 	id.TLS = tls.Certificate{Certificate: [][]byte{cert.Raw}, PrivateKey: id.Key, Leaf: cert}
 	return nil
 }
+
+// proofDomain separates identity proofs from any other use of the key.
+const proofDomain = "KBCLOUD-PROOF-1"
+
+// ProofMessage is what Prove signs: a fixed domain, the server id and the
+// client's random nonce. The nonce prevents replaying an old proof.
+func ProofMessage(serverID, nonce string) []byte {
+	return []byte(proofDomain + "\n" + serverID + "\n" + nonce)
+}
+
+// Prove signs ProofMessage(serverID, nonce) with the server's identity key
+// (ECDSA P-256, SHA-256, ASN.1 DER). It lets a client that reached the server
+// through a proxy with its own certificate (e.g. a Cloudflare Tunnel domain)
+// still confirm it is talking to the server whose key it pinned.
+func (id *Identity) Prove(nonce string) ([]byte, error) {
+	h := sha256.Sum256(ProofMessage(id.ServerID, nonce))
+	return ecdsa.SignASN1(rand.Reader, id.Key, h[:])
+}
+
+// VerifyProof checks a proof against a DER SubjectPublicKeyInfo whose SHA-256
+// must equal the pinned fingerprint (lowercase hex).
+func VerifyProof(spkiDER []byte, pinned, serverID, nonce string, sig []byte) bool {
+	sum := sha256.Sum256(spkiDER)
+	if fmt.Sprintf("%x", sum[:]) != strings.ToLower(pinned) {
+		return false
+	}
+	pub, err := x509.ParsePKIXPublicKey(spkiDER)
+	if err != nil {
+		return false
+	}
+	k, ok := pub.(*ecdsa.PublicKey)
+	if !ok {
+		return false
+	}
+	h := sha256.Sum256(ProofMessage(serverID, nonce))
+	return ecdsa.VerifyASN1(k, h[:], sig)
+}

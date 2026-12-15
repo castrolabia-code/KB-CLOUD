@@ -69,3 +69,5 @@ func firewallRuleExists(ctx context.Context, name string) *bool {
 	}
 	return nil
 }
+
+func hideWindow(cmd *exec.Cmd) { cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true} }
