@@ -373,7 +373,7 @@
     "title": "KB-CLOUD VALHALLA — Administration",
     "connect": {
       "address": "Server address",
-      "addressHint": "On the server itself: https://127.0.0.1:8443. From another computer: https://SERVER-IP:8443.",
+      "addressHint": "On the server itself: https://127.0.0.1:8443. From another computer: https://SERVER-IP:8443, the Tailscale address, an https domain or the kbcloud://… link from \"Remote connectivity\" in the web panel.",
       "connect": "Connect",
       "invalidAddress": "Enter a valid https:// address.",
       "compare": "First connection to this server. Compare this fingerprint with the one shown by “kbcloud-server identity show” on the server:",
@@ -390,7 +390,8 @@
       "toggleUser": "Enable / disable",
       "usersHint": "Create users, reset passwords and change roles in the web panel.",
       "selectOtherUser": "Select a user other than yourself.",
-      "selectOtherSession": "Select a device other than this one."
+      "selectOtherSession": "Select a device other than this one.",
+      "openConnectivity": "Remote connectivity"
     },
     "files": {
       "up": "Back",
@@ -723,6 +724,15 @@
       "s4": "On the phone: install Tailscale with the same account and scan the QR code above.",
       "s5": "Try with Wi-Fi off (mobile data): open your files.",
       "cloudflare": "Advanced alternative: Cloudflare Tunnel with your own domain (see the \"Access from outside\" guide). Useful for documents; not recommended for photos and videos."
+    },
+    "mode": {
+      "lan": "At home · local network",
+      "wanVpn": "Away · Tailscale",
+      "wanPublic": "Away · remote domain",
+      "offline": "No connection to the server"
+    },
+    "link": {
+      "mismatch": "The server that answers does not have the fingerprint the link names. Nothing was saved."
     }
   }
 }

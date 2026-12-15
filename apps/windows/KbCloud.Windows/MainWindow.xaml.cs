@@ -14,6 +14,15 @@ public partial class MainWindow : Window
 
     private readonly KbCloudClient _client;
     private readonly ServerProfile _profile;
+    private readonly IDisposable _watch;
+
+    /// <summary>At home, away (Tailscale / domain) or offline: shown next to the user name.</summary>
+    private void ShowMode(LinkMode m) => ModeText.Text = "● " + Loc.T(m switch
+    {
+        LinkMode.Lan => "connectivity.mode.lan",
+        LinkMode.Wan => _client.Route == Route.Public ? "connectivity.mode.wanPublic" : "connectivity.mode.wanVpn",
+        _ => "connectivity.mode.offline",
+    });
     private bool _leaving;
     private bool _hintShown;
 
@@ -24,6 +33,8 @@ public partial class MainWindow : Window
         _client = client;
         _profile = profile;
         UserText.Text = client.CurrentUser?.DisplayName ?? profile.Username;
+        ShowMode(Routes.Mode(client.Route));
+        _watch = KbHost.Watch(client, profile.ServerId, m => Dispatcher.BeginInvoke(() => ShowMode(m)));
         _client.SessionLost += (_, _) => Dispatcher.Invoke(() =>
         {
             App.ShowConnect(newServer: false);
@@ -37,6 +48,7 @@ public partial class MainWindow : Window
         Closing += OnClosing;
         Closed += (_, _) =>
         {
+            _watch.Dispose();
             if (!_leaving)
             {
                 _client.Dispose();

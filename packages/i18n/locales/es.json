@@ -373,7 +373,7 @@
     "title": "KB-CLOUD VALHALLA — Administración",
     "connect": {
       "address": "Dirección del servidor",
-      "addressHint": "En el propio servidor: https://127.0.0.1:8443. Desde otro equipo: https://IP-DEL-SERVIDOR:8443.",
+      "addressHint": "En el propio servidor: https://127.0.0.1:8443. Desde otro equipo: https://IP-DEL-SERVIDOR:8443, la dirección de Tailscale, un dominio https o el enlace kbcloud://… de «Conectividad remota» en el Panel web.",
       "connect": "Conectar",
       "invalidAddress": "Escribí una dirección https:// válida.",
       "compare": "Primera conexión con este servidor. Compará esta huella con la que muestra «kbcloud-server identity show» en el servidor:",
@@ -390,7 +390,8 @@
       "toggleUser": "Habilitar / deshabilitar",
       "usersHint": "Crear usuarios, restablecer contraseñas y cambiar roles: en el panel web.",
       "selectOtherUser": "Seleccioná un usuario que no seas vos.",
-      "selectOtherSession": "Seleccioná un dispositivo distinto del actual."
+      "selectOtherSession": "Seleccioná un dispositivo distinto del actual.",
+      "openConnectivity": "Conectividad remota"
     },
     "files": {
       "up": "Volver",
@@ -723,6 +724,15 @@
       "s4": "En el teléfono: instalá Tailscale con la misma cuenta y escaneá el código QR de arriba.",
       "s5": "Probá con el Wi-Fi apagado (datos móviles): abrí tus archivos.",
       "cloudflare": "Alternativa avanzada: Cloudflare Tunnel con un dominio propio (ver la guía «Acceso desde afuera»). Útil para documentos; no recomendado para fotos y videos."
+    },
+    "mode": {
+      "lan": "En casa · red local",
+      "wanVpn": "Fuera de casa · Tailscale",
+      "wanPublic": "Fuera de casa · dominio remoto",
+      "offline": "Sin conexión con el servidor"
+    },
+    "link": {
+      "mismatch": "El servidor que responde no tiene la huella que indica el enlace. No se guardó nada."
     }
   }
 }

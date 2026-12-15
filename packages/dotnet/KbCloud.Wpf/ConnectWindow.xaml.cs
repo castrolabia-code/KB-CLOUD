@@ -8,6 +8,8 @@ public partial class ConnectWindow : Window
     private static readonly Dictionary<string, string> LanguageNames = new() { ["es"] = "Español", ["en"] = "English", ["pt"] = "Português" };
     private ProbeResult? _probe;
     private ServerProfile? _known;
+    /// <summary>Further addresses of the same server that proved its key (from a pairing link).</summary>
+    private List<Uri> _alt = [];
 
     public ConnectWindow()
     {
@@ -57,6 +59,12 @@ public partial class ConnectWindow : Window
     {
         ShowError(null);
         var text = Address.Text.Trim();
+        _alt = [];
+        if (PairingLink.Parse(text) is { } link)
+        {
+            await PairAsync(link);
+            return;
+        }
         if (!text.Contains("://", StringComparison.Ordinal))
         {
             text = "https://" + text;
@@ -70,25 +78,70 @@ public partial class ConnectWindow : Window
         try
         {
             _probe = await KbCloudClient.ProbeAsync(uri);
-            _known = KbHost.Settings.Servers.FirstOrDefault(s => s.ServerId == _probe.Info.ServerId);
-            if (_known is not null && !Fingerprint.Matches(_known.SpkiSha256, _probe.ObservedSpkiSha256))
-            {
-                // Same server id, different key: possible impersonation. Never continue silently.
-                ShowError(Loc.T("admin.connect.keyChanged"));
-                _known = null;
-            }
-            if (_known is not null)
-            {
-                GoToLogin();
-                return;
-            }
-            ServerName.Text = _probe.Info.ServerName;
-            FingerprintText.Text = Fingerprint.Format(_probe.ObservedSpkiSha256);
-            ShowStep(StepTrust);
+            AfterProbe();
         }
         catch (ApiException ex)
         {
             ShowError(Loc.Error(ex));
+        }
+        finally
+        {
+            ProbeButton.IsEnabled = true;
+        }
+    }
+
+    private void AfterProbe()
+    {
+        _known = KbHost.Settings.Servers.FirstOrDefault(s => s.ServerId == _probe!.Info.ServerId);
+        if (_known is not null && !Fingerprint.Matches(_known.SpkiSha256, _probe!.ObservedSpkiSha256))
+        {
+            // Same server id, different key: possible impersonation. Never continue silently.
+            ShowError(Loc.T("admin.connect.keyChanged"));
+            _known = null;
+        }
+        if (_known is not null)
+        {
+            GoToLogin();
+            return;
+        }
+        ServerName.Text = _probe!.Info.ServerName;
+        FingerprintText.Text = Fingerprint.Format(_probe.ObservedSpkiSha256);
+        ShowStep(StepTrust);
+    }
+
+    /// <summary>
+    /// A pairing link (the panel's QR, kbcloud://add?…): tries every address in parallel and keeps those
+    /// where the server proves the link's fingerprint. The link may come from anywhere, so a new server is
+    /// still confirmed on the trust step; addresses that cannot prove the key are never kept.
+    /// </summary>
+    private async Task PairAsync(PairingLink link)
+    {
+        ProbeButton.IsEnabled = false;
+        try
+        {
+            var tasks = link.Uris.Select(async u =>
+            {
+                try
+                {
+                    return (Probe: await KbCloudClient.ProbeAsync(u), Error: (ApiException?)null);
+                }
+                catch (ApiException ex)
+                {
+                    return (Probe: (ProbeResult?)null, Error: ex);
+                }
+            }).ToList();
+            var results = await Task.WhenAll(tasks);
+            var answered = results.Where(r => r.Probe is not null).Select(r => r.Probe!).ToList();
+            var good = answered.Where(p => p.Info.ServerId == link.ServerId && Fingerprint.Matches(link.SpkiSha256, p.ObservedSpkiSha256)).ToList();
+            if (good.Count == 0)
+            {
+                ShowError(answered.Count > 0 ? Loc.T("connectivity.link.mismatch") : Loc.Error(results.First(r => r.Error is not null).Error!));
+                return;
+            }
+            var ordered = Routes.Ordered(good.Select(g => g.BaseUri));
+            _probe = good.First(g => g.BaseUri == ordered[0]);
+            _alt = ordered.Skip(1).ToList();
+            AfterProbe();
         }
         finally
         {
@@ -122,7 +175,11 @@ public partial class ConnectWindow : Window
         }
         ShowError(null);
         LoginButton.IsEnabled = false;
-        var endpoint = new ServerEndpoint(_probe.BaseUri, _probe.ObservedSpkiSha256, _probe.Info.ServerId);
+        // Every address known for this server: the one just used first, then the link's, then the saved ones.
+        var alt = _alt.Select(u => u.ToString())
+            .Concat(_known is null ? [] : new[] { _known.BaseUri }.Concat(_known.AltUris ?? []))
+            .Where(u => u != _probe.BaseUri.ToString()).Distinct().Take(ServerProfile.MaxAddresses - 1).ToList();
+        var endpoint = new ServerEndpoint(_probe.BaseUri, _probe.ObservedSpkiSha256, _probe.Info.ServerId, alt.Select(u => new Uri(u)).ToList());
         var client = new KbCloudClient(endpoint, KbHost.Tokens);
         try
         {
@@ -140,7 +197,7 @@ public partial class ConnectWindow : Window
                 ShowError(Loc.Error("forbidden"));
                 return;
             }
-            var profile = new ServerProfile(_probe.Info.ServerId, _probe.Info.ServerName, _probe.BaseUri.ToString(), _probe.ObservedSpkiSha256, user.Username);
+            var profile = new ServerProfile(_probe.Info.ServerId, _probe.Info.ServerName, _probe.BaseUri.ToString(), _probe.ObservedSpkiSha256, user.Username, alt);
             KbHost.Settings.Remember(profile);
             KbHost.Connected?.Invoke(client, profile);
             Close();

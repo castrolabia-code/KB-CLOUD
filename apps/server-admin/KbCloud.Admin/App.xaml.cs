@@ -48,10 +48,10 @@ public partial class App : Application
         // Resume the last trusted server if a remembered session is still valid.
         if (Settings.Servers.FirstOrDefault() is { } last)
         {
-            var client = new KbCloudClient(new ServerEndpoint(new Uri(last.BaseUri), last.SpkiSha256, last.ServerId), Tokens);
+            var client = new KbCloudClient(last.Endpoint, Tokens);
             try
             {
-                if (client.HasStoredSession && await client.ResumeAsync() && client.CurrentUser?.IsAdmin == true)
+                if (client.HasStoredSession && await client.SelectBestAsync() is not null && await client.ResumeAsync() && client.CurrentUser?.IsAdmin == true)
                 {
                     ShowMain(client, last);
                     return;

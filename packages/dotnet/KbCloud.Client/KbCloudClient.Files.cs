@@ -231,7 +231,7 @@ public sealed partial class KbCloudClient
             var content = new StreamContent(body, IoBuffer);
             content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
             content.Headers.ContentLength = len;
-            return new HttpRequestMessage(HttpMethod.Put, new Uri($"{ApiPrefix}files/uploads/{Uri.EscapeDataString(id)}?offset={offset}", UriKind.Relative))
+            return new HttpRequestMessage(HttpMethod.Put, Url($"files/uploads/{Uri.EscapeDataString(id)}?offset={offset}"))
             {
                 Content = content,
             };
@@ -320,7 +320,7 @@ public sealed partial class KbCloudClient
     {
         using var res = await SendRawAsync(() =>
         {
-            var req = new HttpRequestMessage(HttpMethod.Get, new Uri($"{ApiPrefix}files/download?{Q(area, path)}", UriKind.Relative));
+            var req = new HttpRequestMessage(HttpMethod.Get, Url($"files/download?{Q(area, path)}"));
             if (have > 0)
             {
                 req.Headers.Range = new RangeHeaderValue(have, null);
@@ -374,6 +374,7 @@ public sealed partial class KbCloudClient
     private async Task<HttpResponseMessage> SendRawAsync(Func<HttpRequestMessage> build, HttpCompletionOption completion,
         TimeSpan timeout, CancellationToken ct)
     {
+        var failedOver = false;
         for (var attempt = 0; ; attempt++)
         {
             using var req = build();
@@ -382,11 +383,18 @@ public sealed partial class KbCloudClient
                 req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
             }
             HttpResponseMessage res;
+            HttpRequestException? connectError = null;
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
             deadline.CancelAfter(timeout);
             try
             {
-                res = await _http.SendAsync(req, completion, deadline.Token).ConfigureAwait(false);
+                await EnsureVerifiedAsync(_base, ct).ConfigureAwait(false);
+                res = await Http(_base).SendAsync(req, completion, deadline.Token).ConfigureAwait(false);
+            }
+            catch (HttpRequestException e) when (ConnectFailure(e) && !failedOver)
+            {
+                connectError = e;
+                res = null!;
             }
             catch (HttpRequestException e)
             {
@@ -399,6 +407,16 @@ public sealed partial class KbCloudClient
             catch (IOException e)
             {
                 throw new ApiException("server unreachable", e);
+            }
+            if (connectError is not null)
+            {
+                failedOver = true; // nothing was sent: try the server's other addresses once
+                if (await FailoverAsync(ct).ConfigureAwait(false))
+                {
+                    attempt--;
+                    continue;
+                }
+                throw new ApiException("server unreachable", connectError);
             }
             if (res.StatusCode == HttpStatusCode.Unauthorized && attempt == 0)
             {

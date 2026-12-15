@@ -68,6 +68,7 @@ internal sealed record RefreshRequest(string RefreshToken);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(ServerInfo))]
+[JsonSerializable(typeof(ServerProof))]
 [JsonSerializable(typeof(Tokens))]
 [JsonSerializable(typeof(SystemMetrics))]
 [JsonSerializable(typeof(LanAccess))]

@@ -107,10 +107,10 @@ public partial class App : Application
     {
         if (KbHost.Settings.Servers.FirstOrDefault() is { } last)
         {
-            var client = new KbCloudClient(new ServerEndpoint(new Uri(last.BaseUri), last.SpkiSha256, last.ServerId), KbHost.Tokens);
+            var client = new KbCloudClient(last.Endpoint, KbHost.Tokens);
             try
             {
-                if (client.HasStoredSession && await client.ResumeAsync())
+                if (client.HasStoredSession && await client.SelectBestAsync() is not null && await client.ResumeAsync())
                 {
                     ShowMain(client, last);
                     return;

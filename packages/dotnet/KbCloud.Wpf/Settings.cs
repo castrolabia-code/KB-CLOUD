@@ -1,11 +1,28 @@
 using System.IO;
 using System.Text.Json;
+using KbCloud.Client;
 
 namespace KbCloud.Wpf;
 
 /// <summary>A trusted server. Contains no secrets: the refresh token is kept
 /// separately, encrypted with DPAPI (<see cref="DpapiTokenStore"/>).</summary>
-public sealed record ServerProfile(string ServerId, string Name, string BaseUri, string SpkiSha256, string Username);
+/// <param name="AltUris">Other addresses of the same server (home network, Tailscale, a public domain);
+/// all of them prove the same pinned key.</param>
+public sealed record ServerProfile(string ServerId, string Name, string BaseUri, string SpkiSha256, string Username,
+    IReadOnlyList<string>? AltUris = null)
+{
+    public const int MaxAddresses = 4;
+
+    public ServerEndpoint Endpoint => new(new Uri(BaseUri), SpkiSha256, ServerId,
+        (AltUris ?? []).Select(u => Uri.TryCreate(u, UriKind.Absolute, out var x) ? x : null).OfType<Uri>().ToList());
+
+    /// <summary>All known addresses, <paramref name="preferred"/> first.</summary>
+    public ServerProfile WithPreferred(string preferred) => this with
+    {
+        BaseUri = preferred,
+        AltUris = new[] { BaseUri }.Concat(AltUris ?? []).Where(u => u != preferred).Distinct().Take(MaxAddresses - 1).ToList(),
+    };
+}
 
 public sealed class Settings
 {
@@ -48,6 +65,17 @@ public sealed class Settings
         var tmp = FilePath + ".tmp";
         File.WriteAllText(tmp, JsonSerializer.Serialize(this, Options));
         File.Move(tmp, FilePath, overwrite: true);
+    }
+
+    /// <summary>Remembers which address answered, keeping the server's place in the list.</summary>
+    public void PreferAddress(string serverId, string baseUri)
+    {
+        var i = Servers.FindIndex(s => s.ServerId == serverId);
+        if (i >= 0 && Servers[i].BaseUri != baseUri)
+        {
+            Servers[i] = Servers[i].WithPreferred(baseUri);
+            Save();
+        }
     }
 
     public void Remember(ServerProfile p)

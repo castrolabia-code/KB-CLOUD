@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private Dictionary<string, string> _usernames = [];
     private readonly List<ActivityRow> _activity = [];
     private bool _signingOut;
+    private readonly IDisposable _watch;
 
     public MainWindow(KbCloudClient client, ServerProfile profile)
     {
@@ -28,6 +29,7 @@ public partial class MainWindow : Window
         _client.SessionLost += (_, _) => Dispatcher.Invoke(() => BackToConnect(Loc.Error("unauthorized")));
         ServerText.Text = $"{profile.Name} — {profile.BaseUri}";
         UserText.Text = client.CurrentUser?.DisplayName ?? profile.Username;
+        _watch = KbHost.Watch(client, profile.ServerId);
         _timer.Tick += async (_, _) => await RefreshMetrics();
         Explorer.Attach(client, Status);
         Closing += (_, e) =>
@@ -42,6 +44,7 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _timer.Stop();
+            _watch.Dispose();
             if (!_signingOut)
             {
                 _client.Dispose();
@@ -432,6 +435,10 @@ public partial class MainWindow : Window
     private void OpenWeb_Click(object sender, RoutedEventArgs e) =>
         // The default browser verifies the certificate itself (the user compares the same fingerprint).
         Process.Start(new ProcessStartInfo(_profile.BaseUri) { UseShellExecute = true });
+
+    /// <summary>Remote connectivity (pairing QR, public domain, diagnosis) lives in the web panel.</summary>
+    private void OpenConnectivity_Click(object sender, RoutedEventArgs e) =>
+        Process.Start(new ProcessStartInfo(_client.BaseUri + "#/connectivity") { UseShellExecute = true });
 
     private async void SignOut_Click(object sender, RoutedEventArgs e)
     {
