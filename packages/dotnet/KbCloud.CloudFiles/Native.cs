@@ -155,14 +155,15 @@ internal static class Native
         using var h = Open(path, write: true);
         var meta = Metadata(false, e.Modified, e.Size);
         Check(PInvoke.CfUpdatePlaceholder(h, meta, e.Identity.ToBytes(), default,
-            CF_UPDATE_FLAGS.CF_UPDATE_FLAG_MARK_IN_SYNC | CF_UPDATE_FLAGS.CF_UPDATE_FLAG_DEHYDRATE), "CfUpdatePlaceholder");
+            CF_UPDATE_FLAGS.CF_UPDATE_FLAG_VERIFY_IN_SYNC | CF_UPDATE_FLAGS.CF_UPDATE_FLAG_MARK_IN_SYNC | CF_UPDATE_FLAGS.CF_UPDATE_FLAG_DEHYDRATE), "CfUpdatePlaceholder");
     }
 
     /// <summary>Drops the local data of an in-sync file; it is downloaded again when opened.</summary>
     public static void Dehydrate(string path)
     {
         using var h = Open(path, write: true);
-        Check(PInvoke.CfUpdatePlaceholder(h, null, default, default, CF_UPDATE_FLAGS.CF_UPDATE_FLAG_DEHYDRATE), "CfUpdatePlaceholder");
+        // VERIFY_IN_SYNC: Windows refuses if the file was edited after it was checked, so no edit is dropped.
+        Check(PInvoke.CfUpdatePlaceholder(h, null, default, default, CF_UPDATE_FLAGS.CF_UPDATE_FLAG_VERIFY_IN_SYNC | CF_UPDATE_FLAGS.CF_UPDATE_FLAG_DEHYDRATE), "CfUpdatePlaceholder");
     }
 
     /// <summary>Creates placeholders in <paramref name="dir"/>; existing names are left as they are.</summary>

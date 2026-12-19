@@ -866,20 +866,36 @@ public sealed class CloudDrive : IDisposable
         return skipped;
     }
 
+    /// <summary>
+    /// Removes a placeholder that is gone from the server. A folder is emptied item by item, deepest first,
+    /// touching only in-sync placeholders; it is removed only if it ends up empty, so a file saved into it
+    /// meanwhile survives (and is uploaded on the next refresh).
+    /// </summary>
     private void RemoveLocal(string path, bool dir)
     {
-        _self[path] = 0;
-        if (dir)
+        if (!dir)
         {
-            foreach (var p in Directory.EnumerateFileSystemEntries(path, "*", SearchOption.AllDirectories))
-            {
-                _self[p] = 0;
-            }
-            Directory.Delete(path, recursive: true);
-        }
-        else
-        {
+            _self[path] = 0;
             File.Delete(path);
+            return;
+        }
+        foreach (var sub in Directory.EnumerateDirectories(path))
+        {
+            RemoveLocal(sub, dir: true);
+        }
+        foreach (var file in Directory.EnumerateFiles(path))
+        {
+            var st = Native.State(file);
+            if (st.IsPlaceholder && st.InSync)
+            {
+                _self[file] = 0;
+                File.Delete(file);
+            }
+        }
+        if (!Directory.EnumerateFileSystemEntries(path).Any())
+        {
+            _self[path] = 0;
+            Directory.Delete(path);
         }
     }
 
