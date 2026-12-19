@@ -173,7 +173,7 @@ public partial class MainWindow : Window
     /// <summary>CI snapshot of the sync window with sample folders.</summary>
     internal SyncWindow SyncWindowForSnapshot()
     {
-        var w = new SyncWindow(_sync, _profile.ServerId, () => null) { Owner = this };
+        var w = new SyncWindow(_sync, _profile.ServerId, () => null); // no owner: the main window is never shown here
         w.ShowSampleForSnapshot();
         return w;
     }
