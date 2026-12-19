@@ -12,6 +12,8 @@
   import Activity from "./views/Activity.svelte";
   import Account from "./views/Account.svelte";
   import Connectivity from "./views/Connectivity.svelte";
+  import Player from "./views/Player.svelte";
+  import { stop } from "./lib/player.svelte";
   import logo from "$packages/design-system/assets/brand/kb-cloud-mark.svg";
 
   let phase = $state<"loading" | "login" | "app">("loading");
@@ -39,6 +41,7 @@
   async function signOut() {
     try { await post("/auth/logout"); } catch { /* cookies are cleared server-side when possible */ }
     me = null;
+    stop();
     phase = "login";
   }
 
@@ -98,6 +101,7 @@
       {:else if current === "activity"}<Activity />
       {:else}<Account bind:me />{/if}
     </main>
+    <Player />
   </div>
 {/if}
 

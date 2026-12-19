@@ -382,6 +382,21 @@
       "openFolder": "Abrir a pasta",
       "prev": "Anterior",
       "next": "Próxima"
+    },
+    "viewer": {
+      "open": "Ver",
+      "failed": "Não foi possível mostrar este arquivo. Tente baixá-lo.",
+      "tooBig": "Este texto é grande demais para ver aqui (mais de 2 MB). Baixe-o para abrir.",
+      "newTab": "Abrir em outra aba"
+    },
+    "player": {
+      "title": "Player de música",
+      "play": "Reproduzir",
+      "prev": "Faixa anterior",
+      "next": "Próxima faixa",
+      "close": "Fechar o player",
+      "position": "Faixa {n} de {total}",
+      "error": "Este navegador não consegue reproduzir este arquivo."
     }
   },
   "admin": {

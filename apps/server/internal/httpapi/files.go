@@ -7,7 +7,9 @@ import (
 	"mime"
 	"net/http"
 	"os"
+	"path"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/apierr"
@@ -23,6 +25,7 @@ func (a *API) fileRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/files/list", a.fileList)
 	mux.HandleFunc("GET /api/v1/files/stat", a.fileStat)
 	mux.HandleFunc("GET /api/v1/files/download", a.fileDownload)
+	mux.HandleFunc("GET /api/v1/files/view", a.fileView)
 	mux.HandleFunc("GET /api/v1/files/thumbnail", a.fileThumbnail)
 	mux.HandleFunc("GET /api/v1/files/media", a.fileMedia)
 	mux.HandleFunc("POST /api/v1/files/mkdir", a.fileMkdir)
@@ -227,6 +230,68 @@ func (a *API) fileDownload(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": fi.Name()}))
 	h.Set("Cache-Control", "private, no-store")
 	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	http.ServeContent(w, r, "", fi.ModTime(), f)
+}
+
+// viewTypes are the only types served inline (ADR-0025): documents the browser
+// shows by itself and audio for the player. Text of any kind is plain text, so
+// HTML or SVG are never rendered; anything else is downloaded instead.
+var viewTypes = map[string]string{
+	".pdf":  "application/pdf",
+	".jpg":  "image/jpeg",
+	".jpeg": "image/jpeg",
+	".png":  "image/png",
+	".gif":  "image/gif",
+	".webp": "image/webp",
+	".txt":  "text/plain; charset=utf-8",
+	".md":   "text/plain; charset=utf-8",
+	".csv":  "text/plain; charset=utf-8",
+	".log":  "text/plain; charset=utf-8",
+	".json": "text/plain; charset=utf-8",
+	".xml":  "text/plain; charset=utf-8",
+	".ini":  "text/plain; charset=utf-8",
+	".yaml": "text/plain; charset=utf-8",
+	".yml":  "text/plain; charset=utf-8",
+	".mp3":  "audio/mpeg",
+	".m4a":  "audio/mp4",
+	".aac":  "audio/aac",
+	".ogg":  "audio/ogg",
+	".oga":  "audio/ogg",
+	".opus": "audio/ogg",
+	".flac": "audio/flac",
+	".wav":  "audio/wav",
+}
+
+// viewType is the inline content type for a file name, or "" when it is only downloadable.
+func viewType(name string) string { return viewTypes[strings.ToLower(path.Ext(name))] }
+
+// fileView serves a file inline for the panel's viewer and music player: same
+// permission checks as a download, a fixed type from the allow-list (never
+// sniffed), framable only by the panel itself, and sandboxed except for PDF,
+// which the browser's own viewer cannot show inside a sandbox.
+func (a *API) fileView(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	f, fi, err := a.Files.Open(r.Context(), actor(r), q.Get("area"), q.Get("path"))
+	if err != nil {
+		fileError(w, r, err)
+		return
+	}
+	defer f.Close()
+	ct := viewType(fi.Name())
+	if ct == "" {
+		noPreview(w, r)
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Type", ct)
+	h.Set("Content-Disposition", mime.FormatMediaType("inline", map[string]string{"filename": fi.Name()}))
+	h.Set("Cache-Control", "private, no-store")
+	h.Set("X-Frame-Options", "SAMEORIGIN")
+	if ct == "application/pdf" {
+		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'self'")
+	} else {
+		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'self'; sandbox")
+	}
 	http.ServeContent(w, r, "", fi.ModTime(), f)
 }
 

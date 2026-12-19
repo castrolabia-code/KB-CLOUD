@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -145,5 +146,80 @@ func TestGalleryAndThumbnails(t *testing.T) {
 	}
 	if code, _ = r.do(t, "GET", "/api/v1/files/media?"+q(""), nil, nil); code != 404 {
 		t.Fatalf("media without access: %d", code)
+	}
+}
+
+func TestViewInline(t *testing.T) {
+	dir := initDir(t)
+	r := start(t, dir)
+	r.loginAs(t, "admin", adminPW)
+	disk := t.TempDir()
+	files := map[string]string{
+		"Docs/manual.pdf":   "%PDF-1.4\n%fake but enough\n",
+		"Docs/notas.txt":    "hola, mundo",
+		"Docs/pagina.html":  "<script>alert(1)</script>",
+		"Docs/dibujo.svg":   "<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>",
+		"Música/tema.mp3":   string(make([]byte, 4096)),
+		"Docs/sin tipo.bin": "x",
+	}
+	for p, c := range files {
+		_ = os.MkdirAll(filepath.Dir(filepath.Join(disk, p)), 0o755)
+		if err := os.WriteFile(filepath.Join(disk, p), []byte(c), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	code, body := r.do(t, "POST", "/api/v1/admin/storage/areas", map[string]string{"name": "Datos", "path": disk, "kind": "folder"}, nil)
+	if code != 201 {
+		t.Fatalf("create area: %d %v", code, body)
+	}
+	area := body["id"].(string)
+	view := func(p, rng string) (*http.Response, []byte) {
+		req, _ := http.NewRequest("GET", r.base+"/api/v1/files/view?area="+area+"&path="+url.QueryEscape(p), nil)
+		req.Header.Set("Authorization", "Bearer "+r.token)
+		if rng != "" {
+			req.Header.Set("Range", rng)
+		}
+		resp, err := r.client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		var b bytes.Buffer
+		_, _ = b.ReadFrom(resp.Body)
+		return resp, b.Bytes()
+	}
+	for p, ct := range map[string]string{"Docs/manual.pdf": "application/pdf", "Docs/notas.txt": "text/plain; charset=utf-8", "Música/tema.mp3": "audio/mpeg"} {
+		resp, b := view(p, "")
+		if resp.StatusCode != 200 || resp.Header.Get("Content-Type") != ct || string(b) != files[p] {
+			t.Fatalf("%s: %d %q", p, resp.StatusCode, resp.Header.Get("Content-Type"))
+		}
+		if !strings.HasPrefix(resp.Header.Get("Content-Disposition"), "inline") || resp.Header.Get("X-Frame-Options") != "SAMEORIGIN" ||
+			resp.Header.Get("X-Content-Type-Options") != "nosniff" {
+			t.Fatalf("%s headers: %v", p, resp.Header)
+		}
+		csp := resp.Header.Get("Content-Security-Policy")
+		if !strings.Contains(csp, "frame-ancestors 'self'") || strings.Contains(csp, "sandbox") != (ct != "application/pdf") {
+			t.Fatalf("%s csp: %q", p, csp)
+		}
+	}
+	// Audio can be seeked (the player asks for ranges).
+	if resp, b := view("Música/tema.mp3", "bytes=1000-1999"); resp.StatusCode != 206 || len(b) != 1000 {
+		t.Fatalf("range: %d %d", resp.StatusCode, len(b))
+	}
+	// Active content and unknown types are never shown inline: download only.
+	for _, p := range []string{"Docs/pagina.html", "Docs/dibujo.svg", "Docs/sin tipo.bin"} {
+		if resp, b := view(p, ""); resp.StatusCode != 415 || !bytes.Contains(b, []byte("file.no_preview")) {
+			t.Fatalf("%s: %d %s", p, resp.StatusCode, b)
+		}
+	}
+	if resp, _ := view("Docs", ""); resp.StatusCode != 422 {
+		t.Fatalf("folder: %d", resp.StatusCode)
+	}
+	if code, _ = r.do(t, "POST", "/api/v1/admin/users", map[string]any{"username": "ana", "password": "otra clave muy segura", "role": "standard"}, nil); code != 201 {
+		t.Fatalf("create user: %d", code)
+	}
+	r.loginAs(t, "ana", "otra clave muy segura")
+	if resp, _ := view("Docs/notas.txt", ""); resp.StatusCode != 404 {
+		t.Fatalf("without access: %d", resp.StatusCode)
 	}
 }

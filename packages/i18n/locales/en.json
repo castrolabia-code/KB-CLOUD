@@ -382,6 +382,21 @@
       "openFolder": "Open its folder",
       "prev": "Previous",
       "next": "Next"
+    },
+    "viewer": {
+      "open": "View",
+      "failed": "This file could not be shown. Try downloading it.",
+      "tooBig": "This text is too large to view here (over 2 MB). Download it to open it.",
+      "newTab": "Open in a new tab"
+    },
+    "player": {
+      "title": "Music player",
+      "play": "Play",
+      "prev": "Previous track",
+      "next": "Next track",
+      "close": "Close the player",
+      "position": "Track {n} of {total}",
+      "error": "This browser cannot play this file."
     }
   },
   "admin": {

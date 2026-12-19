@@ -8,6 +8,9 @@
   import { bytes, dateTime } from "../lib/format";
   import { uploads, type UploadItem } from "../lib/uploads.svelte";
   import Gallery from "./Gallery.svelte";
+  import DocViewer from "./DocViewer.svelte";
+  import { isCover, viewKind } from "../lib/viewer";
+  import { playQueue } from "../lib/player.svelte";
 
   let { me }: { me: User } = $props();
 
@@ -28,6 +31,7 @@
   let newFolder = $state<string | null>(null);
   let renaming = $state<string | null>(null);
   let newName = $state("");
+  let viewing = $state<FileEntry | null>(null);
   let clip = $state<{ op: "copy" | "move"; area: string; entry: FileEntry } | null>(null);
 
   let mine = $state<UserUsage | null>(null);
@@ -137,6 +141,22 @@
       await get(`/files/stat?${q}`);
       location.assign(`/api/v1/files/download?${q}`);
     } catch (e) { error = tError(e); }
+  }
+
+  /** Music plays in the panel's player (with the folder as queue), PDF/images/text open in the viewer, the rest downloads. */
+  function openFile(f: FileEntry) {
+    if (!root) return;
+    const kind = viewKind(f.name);
+    if (kind === "audio") {
+      const tracks = entries.filter((e) => !e.isDir && !e.link && viewKind(e.name) === "audio");
+      const cover = entries.find((e) => !e.isDir && !e.link && isCover(e.name))?.path ?? null;
+      const area = root.areaId;
+      playQueue(tracks.map((e) => ({ area, path: e.path, name: e.name, cover })), tracks.findIndex((e) => e.path === f.path));
+    } else if (kind) {
+      viewing = f;
+    } else {
+      download(f);
+    }
   }
 
   async function showTrash(keepNotice = false) {
@@ -404,12 +424,13 @@
                     {:else if f.isDir}
                       <span class="kind dir" aria-hidden="true">▸</span><button class="link" onclick={() => root && open(root, f.path)}>{f.name}</button>
                     {:else}
-                      <span class="kind" aria-hidden="true"></span><button class="link file" onclick={() => download(f)} title={t("web.files.download")}>{f.name}</button>
+                      <span class="kind" aria-hidden="true"></span><button class="link file" onclick={() => openFile(f)} title={viewKind(f.name) === "audio" ? t("web.player.play") : viewKind(f.name) ? t("web.viewer.open") : t("web.files.download")}>{f.name}</button>
                     {/if}
                   </td>
                   <td class="num">{f.isDir || f.link ? "" : bytes(f.size)}</td>
                   <td class="mod">{dateTime(f.modified)}</td>
                   <td class="act"><div class="row end">
+                    {#if !f.link && !f.isDir}<button class="small" onclick={() => download(f)}>{t("web.files.download")}</button>{/if}
                     {#if !f.link}
                       <button class="small" disabled={busy} onclick={() => root && (clip = { op: "copy", area: root.areaId, entry: f })}>{t("web.files.copy")}</button>
                       {#if canWrite}
@@ -430,6 +451,10 @@
       {/if}
     </div>
   </div>
+{/if}
+
+{#if viewing && root}
+  <DocViewer area={root.areaId} entry={viewing} onDownload={() => viewing && download(viewing)} onClose={() => (viewing = null)} />
 {/if}
 
 <style>

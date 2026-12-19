@@ -382,6 +382,21 @@
       "openFolder": "Abrir su carpeta",
       "prev": "Anterior",
       "next": "Siguiente"
+    },
+    "viewer": {
+      "open": "Ver",
+      "failed": "No se pudo mostrar este archivo. Probá descargarlo.",
+      "tooBig": "Este texto es muy grande para verlo acá (más de 2 MB). Descargalo para abrirlo.",
+      "newTab": "Abrir en otra pestaña"
+    },
+    "player": {
+      "title": "Reproductor de música",
+      "play": "Reproducir",
+      "prev": "Tema anterior",
+      "next": "Tema siguiente",
+      "close": "Cerrar el reproductor",
+      "position": "Tema {n} de {total}",
+      "error": "Este navegador no puede reproducir este archivo."
     }
   },
   "admin": {

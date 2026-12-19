@@ -844,6 +844,41 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Unprocessable" }
         "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /files/view:
+    get:
+      tags: [files]
+      operationId: viewFile
+      summary: A file served inline for the panel's viewer and music player (ADR-0025)
+      description: >-
+        Only PDF, JPEG/PNG/GIF/WebP, plain-text formats (always as text/plain) and audio (MP3, M4A, AAC, Ogg/Opus,
+        FLAC, WAV) are served inline, with a fixed type, framable only by the panel and sandboxed except for PDF.
+        HTML, SVG and every other type answer 415 and must be downloaded. Supports Range for seeking.
+      parameters:
+        - $ref: "#/components/parameters/FileArea"
+        - $ref: "#/components/parameters/FilePath"
+      responses:
+        "200":
+          description: The file, inline
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+            image/*:
+              schema: { type: string, format: binary }
+            text/plain:
+              schema: { type: string }
+            audio/*:
+              schema: { type: string, format: binary }
+        "206": { description: Partial content (Range) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "415":
+          description: This type is not shown in the browser; download it instead — file.no_preview
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
   /files/thumbnail:
     get:
       tags: [files]
