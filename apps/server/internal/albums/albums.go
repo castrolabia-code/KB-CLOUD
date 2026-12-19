@@ -118,7 +118,7 @@ func (s *Service) role(ctx context.Context, albumID, userID string) (string, err
 const albumCols = `a.id, a.name, o.id, o.username, o.display_name,
 	CASE WHEN a.owner_id = ?1 THEN 'owner' ELSE (SELECT role FROM album_members WHERE album_id = a.id AND user_id = ?1) END,
 	(SELECT count(*) FROM album_items WHERE album_id = a.id),
-	(SELECT id FROM album_items WHERE album_id = a.id ORDER BY added_at DESC, id LIMIT 1),
+	(SELECT id FROM album_items WHERE album_id = a.id ORDER BY added_at DESC, rowid DESC LIMIT 1),
 	a.created_at, a.updated_at`
 
 func scanAlbum(sc interface{ Scan(...any) error }) (*Album, error) {
@@ -204,7 +204,7 @@ func (s *Service) Get(ctx context.Context, u files.Actor, id string) (*Detail, e
 	}
 	rows.Close()
 	rows, err = s.DB.QueryContext(ctx, `SELECT i.id, i.area_id, i.path, u.id, u.username, u.display_name, i.added_at
-		FROM album_items i JOIN users u ON u.id = i.added_by WHERE i.album_id = ? ORDER BY i.added_at DESC, i.id`, id)
+		FROM album_items i JOIN users u ON u.id = i.added_by WHERE i.album_id = ? ORDER BY i.added_at DESC, i.rowid DESC`, id)
 	if err != nil {
 		return nil, err
 	}
