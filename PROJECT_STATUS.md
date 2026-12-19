@@ -14,6 +14,7 @@
 - **Fase 02**: cuentas, roles, Argon2id, sesiones por dispositivo, refresh rotativo, TOTP + recuperación, limitación de intentos, API `/auth` y `/admin/users|sessions|activity`, CLI `user`.
 
 ## CI (GitHub Actions) — resultados observados
+- Commit `25bd950` (Fase 10: backup Android, miniaturas, galería web y Android, visor de documentos, música, álbumes familiares): **todos los jobs en verde**. El commit anterior `f15a722` falló en la prueba de álbumes por un orden no determinista de fotos agregadas juntas (corregido: orden de inserción). Compilación r14: instalador 6,1 MB, APK 3,3 MB. Visor de PDF y reproducción en navegadores reales: pendiente de validación real.
 - Commit `c2cdb59` (Fase 09: sincronización de carpetas): **todos los jobs en verde**, incluido el self-test del cliente Windows con la ventana nueva (el commit anterior `6541ae6` falló ahí por una ventana sin mostrar usada como dueña; corregido). Compilación r13: instalador 5,9 MB (el APK no cambió desde r12).
 - Commit `84ca3b8` (conectividad remota: servidor, panel, Android, Windows, docs): **todos los jobs en verde**, incluidos tests en Windows real, self-test WPF, Android (unitarias, integración con el motor, pantallas) e instalador NSIS. Compilación r12 entregada (instalador 5,8 MB, APK 3,2 MB).
 - Commit `35fcc5b` (app WPF): todos los jobs en verde, incluido el self-test WPF en `windows-latest`.
