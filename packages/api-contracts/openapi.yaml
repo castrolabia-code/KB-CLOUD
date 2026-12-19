@@ -58,6 +58,13 @@ tags:
       disconnected area answers `storage.area_unavailable`, never an empty
       folder. There is no overwrite: on a name clash `onConflict` is `fail`
       (default) or `rename` ("name (2).ext").
+  - name: integrations
+    description: |
+      Integration credentials for other Castro Labs programs (ADR-0036, spec §20): API version v1, one folder each,
+      read-only or read-write, optional expiry, revoked at once, never administrators. Preventive protection: a
+      device or integration that makes more than 200 destructive changes (trash, move, rename, delete for good)
+      within 10 minutes is paused (423 `protect.paused`) until an administrator resumes it; browser sessions are not
+      watched.
   - name: admin-import
     description: |
       Bringing folders over from FileBrowser Quantum (ADR-0035). Detection only reads FileBrowser's config.yaml
@@ -917,6 +924,148 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /integration:
+    get:
+      tags: [integrations]
+      operationId: integrationWhoAmI
+      summary: What the integration credential in use may reach
+      responses:
+        "200":
+          description: The credential
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, name, areaId, path, write, apiVersion]
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+                  areaId: { type: string }
+                  path: { type: string }
+                  write: { type: boolean }
+                  apiVersion: { type: string, enum: [v1] }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: Not an integration credential (`integration.not_found`)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /admin/integrations:
+    get:
+      tags: [integrations]
+      operationId: listIntegrations
+      summary: List integration credentials (tokens are never shown again)
+      responses:
+        "200":
+          description: Credentials, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/IntegrationCredential" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [integrations]
+      operationId: createIntegration
+      summary: Create a credential for one folder; the token is returned only here
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, areaId]
+              properties:
+                name: { type: string, maxLength: 80 }
+                areaId: { type: string }
+                path: { type: string, description: folder inside the area; empty = the whole area }
+                write: { type: boolean, default: false }
+                expiresDays: { type: integer, minimum: 0, maximum: 3650, description: 0 = no expiry }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [credential, token]
+                properties:
+                  credential: { $ref: "#/components/schemas/IntegrationCredential" }
+                  token: { type: string, description: "kbi_…; shown once, only its SHA-256 is stored" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/integrations/{id}/revoke:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [integrations]
+      operationId: revokeIntegration
+      summary: Revoke a credential at once
+      responses:
+        "204": { description: Revoked }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown credential (`integration.not_found`)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /admin/integrations/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [integrations]
+      operationId: deleteIntegration
+      summary: Remove a revoked or expired credential from the list
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown, or still active (`integration.not_found`)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /admin/protection:
+    get:
+      tags: [integrations]
+      operationId: listProtectionPauses
+      summary: Devices and integrations paused by preventive protection
+      responses:
+        "200":
+          description: Paused clients and the rule
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  limit: { type: integer }
+                  windowMinutes: { type: integer }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        key: { type: string, description: "session:<id> or integration:<id>" }
+                        label: { type: string }
+                        userId: { type: [string, "null"] }
+                        items: { type: integer, description: changes counted when it was paused }
+                        pausedAt: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/protection/resume:
+    post:
+      tags: [integrations]
+      operationId: resumeProtectionPause
+      summary: Let a paused device or integration continue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [key], properties: { key: { type: string } } }
+      responses:
+        "204": { description: Resumed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /admin/import/filebrowser:
     get:
       tags: [admin-import]
@@ -2838,7 +2987,12 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
-      description: Opaque access token (`kba_…`) from /auth/login or /auth/refresh.
+      description: |
+        Opaque access token (`kba_…`) from /auth/login or /auth/refresh, or an integration credential
+        (`kbi_…`, ADR-0036) created by an administrator. An integration credential reaches only its folder and only
+        these operations: GET /integration, GET /files/roots|list|stat|download|view|thumbnail|media,
+        POST /files/mkdir|rename|copy|move|trash and /files/uploads…; anything else answers 403
+        `integration.forbidden`.
     cookieAuth:
       type: apiKey
       in: cookie
@@ -3012,6 +3166,9 @@ components:
         - import.not_found
         - import.invalid_source
         - import.busy
+        - protect.paused
+        - integration.not_found
+        - integration.forbidden
         - album.not_found
         - album.item_not_found
         - album.user_not_found
@@ -3595,6 +3752,20 @@ components:
         openUntil: { type: [string, "null"], format: date-time }
         pausedUntil: { type: [string, "null"], format: date-time }
         createdAt: { type: [string, "null"], format: date-time }
+    IntegrationCredential:
+      type: object
+      required: [id, name, createdBy, areaId, path, write, createdAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        createdBy: { type: string, description: administrator whose account it uses for quotas and history }
+        areaId: { type: string }
+        path: { type: string }
+        write: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: [string, "null"], format: date-time }
+        lastUsedAt: { type: [string, "null"], format: date-time }
+        revokedAt: { type: [string, "null"], format: date-time }
     FileBrowserReport:
       type: object
       required: [dir, configFile, port, kbPort, conflict, sources, notes]

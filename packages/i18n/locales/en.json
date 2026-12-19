@@ -108,7 +108,10 @@
     "backup.snapshot_not_found": "That backup was not found (or a newer KB-CLOUD version made it).",
     "import.not_found": "No FileBrowser configuration (config.yaml) was found in that folder.",
     "import.invalid_source": "That folder is not one FileBrowser serves, or it overlaps the destination.",
-    "import.busy": "A copy from FileBrowser is already running. Wait until it finishes."
+    "import.busy": "A copy from FileBrowser is already running. Wait until it finishes.",
+    "protect.paused": "This device was paused because it deleted, moved or renamed many files in a short time. An administrator must review it and let it continue (Integrations and protection).",
+    "integration.not_found": "That integration credential does not exist (or is still active).",
+    "integration.forbidden": "Integration credentials cannot use this feature."
   },
   "storage": {
     "status": {
@@ -164,7 +167,8 @@
       "albums": "Albums",
       "downloads": "Downloads",
       "vault": "Vault",
-      "backups": "Backups"
+      "backups": "Backups",
+      "integrations": "Integrations and protection"
     },
     "login": {
       "useRecovery": "Use a recovery code",
@@ -903,6 +907,52 @@
       "copyDone": "Copy finished: “{name}” with {files} files.",
       "copyFailed": "The copy failed.",
       "skipped": "{n} items were skipped (shortcuts or invalid names)."
+    },
+    "protect": {
+      "title": "Preventive protection",
+      "intro": "If a PC, phone or integration deletes, moves or renames more than {limit} files within {minutes} minutes — as ransomware or a broken sync would — it is paused: it can still view and upload, but not delete or move, until you review it. What you do in this web panel is not counted.",
+      "none": "No devices are paused.",
+      "warning": "Before letting it continue, check Activity and the trash to see what changed. If you do not recognize it, sign that device out or revoke the integration.",
+      "pausedAt": "Paused since {when}: {n} changes in {minutes} minutes.",
+      "resume": "Let it continue",
+      "resumed": "“{name}” may continue."
+    },
+    "integrations": {
+      "title": "Integration credentials",
+      "intro": "So other programs (KB Musiquero, CHIPI, KB ZONA…) can use a folder without your password. Each credential sees only its folder, can never administer, and you can revoke it at any time.",
+      "name": "Name",
+      "area": "Area",
+      "folder": "Folder",
+      "folderHint": "Empty = the whole area",
+      "expires": "Expires",
+      "days": {
+        "0": "Never",
+        "30": "In 30 days",
+        "90": "In 90 days",
+        "365": "In a year"
+      },
+      "write": "Can create, move and delete (otherwise read-only)",
+      "create": "Create credential",
+      "created": "Credential “{name}” created. Copy it now: it is not shown again.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "done": "Done, I saved it",
+      "empty": "No credentials yet.",
+      "reach": "Access",
+      "lastUsed": "Last used",
+      "state": "Status",
+      "never": "Never",
+      "rw": "read and write",
+      "ro": "read-only",
+      "isActive": "Active",
+      "isRevoked": "Revoked",
+      "isExpired": "Expired",
+      "until": "until {when}",
+      "revoke": "Revoke",
+      "remove": "Remove from list",
+      "revoked": "Credential revoked: it no longer works.",
+      "confirmRevoke": "Revoke “{name}”? The program using it loses access immediately.",
+      "howto": "The program sends it as “Authorization: Bearer kbi_…” to API v1 (see docs/user-guides/integraciones.md)."
     }
   },
   "admin": {

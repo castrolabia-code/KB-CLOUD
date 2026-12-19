@@ -14,6 +14,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 
 - **Traer desde FileBrowser** (Almacenamiento): encuentra la instalación de FileBrowser Quantum, muestra sus carpetas y su puerto, y permite usarlas como áreas sin copiar o copiarlas; FileBrowser no se modifica (ADR-0035).
 
+- **Credenciales de integración** para otros programas de Castro Labs: una carpeta cada una, solo lectura o escritura, vencimiento y revocación inmediata (ADR-0036).
+- **Protección preventiva**: un dispositivo o integración que borra, mueve o renombra cientos de archivos en pocos minutos queda en pausa hasta que un administrador lo revise; la app de Windows detiene la sincronización.
+
 ### Fixed
 - Panel web: las acciones que el servidor acepta con «202» sin contenido ya no muestran un error falso.
 

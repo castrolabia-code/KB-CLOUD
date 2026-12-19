@@ -10,6 +10,7 @@ import (
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/events"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/fbimport"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/files"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/protect"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -52,6 +53,7 @@ type API struct {
 	Vault     *vault.Service     // encrypted vault (ADR-0033)
 	Backups   *backup.Service    // server backups (ADR-0034)
 	Import    *fbimport.Importer // copies from FileBrowser Quantum (ADR-0035)
+	Guard     *protect.Guard     // preventive protection (ADR-0036)
 	// Go runs long background work bound to the server's lifetime (cancelled
 	// and awaited on shutdown). Nil runs it with a background context.
 	Go func(func(ctx context.Context))
@@ -138,7 +140,8 @@ func (a *API) Handler() http.Handler {
 	a.dropOwnerRoutes(user)
 	a.downloadRoutes(user)
 	a.vaultRoutes(user)
-	for _, p := range []string{"/api/v1/files/", "/api/v1/vault", "/api/v1/vault/", "/api/v1/albums", "/api/v1/albums/", "/api/v1/auth/logout", "/api/v1/auth/me", "/api/v1/auth/password", "/api/v1/auth/sessions", "/api/v1/auth/sessions/", "/api/v1/auth/totp/"} {
+	user.HandleFunc("GET /api/v1/integration", a.whoAmI)
+	for _, p := range []string{"/api/v1/integration", "/api/v1/files/", "/api/v1/vault", "/api/v1/vault/", "/api/v1/albums", "/api/v1/albums/", "/api/v1/auth/logout", "/api/v1/auth/me", "/api/v1/auth/password", "/api/v1/auth/sessions", "/api/v1/auth/sessions/", "/api/v1/auth/totp/"} {
 		mux.Handle(p, a.requireAuth(user))
 	}
 
@@ -160,6 +163,7 @@ func (a *API) Handler() http.Handler {
 	admin.HandleFunc("POST /api/v1/admin/connectivity/check", a.checkPublicURL)
 	a.backupRoutes(admin)
 	a.importRoutes(admin)
+	a.integrationAdminRoutes(admin)
 	admin.HandleFunc("GET /api/v1/admin/storage/areas", a.listAreas)
 	admin.HandleFunc("POST /api/v1/admin/storage/areas", a.createArea)
 	admin.HandleFunc("GET /api/v1/admin/storage/areas/{id}", a.getArea)

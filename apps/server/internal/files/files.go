@@ -45,9 +45,43 @@ const (
 type Actor struct {
 	ID   string
 	Role string
+	// Client identifies the device or integration for preventive protection
+	// (ADR-0036): "" for browser sessions and server tasks, which are not watched.
+	Client      string
+	ClientLabel string
+	// Scope, when set, replaces every other permission: the actor (an
+	// integration credential, ADR-0036) reaches only that folder, with that
+	// access, whatever the user's role or grants.
+	Scope *Scope
 }
 
-func (a Actor) admin() bool { return a.Role == RoleAdmin }
+// guard records a destructive change by the actor's client.
+func (s *Service) guard(ctx context.Context, a Actor) error {
+	if s.Guard == nil || a.Client == "" {
+		return nil
+	}
+	return s.Guard.Hit(ctx, a.Client, a.ClientLabel, a.ID)
+}
+
+// inScope reports whether a folder is inside the actor's scope (always true
+// without one). An integration shares its creator's account, so this keeps it
+// from seeing the creator's own upload sessions elsewhere.
+func (a Actor) inScope(areaID, dir string) bool {
+	if a.Scope == nil {
+		return true
+	}
+	parts, err := clean(dir)
+	return err == nil && areaID == a.Scope.AreaID && within(a.Scope.Parts, parts)
+}
+
+// Scope is the one folder an integration credential may reach.
+type Scope struct {
+	AreaID string
+	Parts  []string
+	Access Access
+}
+
+func (a Actor) admin() bool { return a.Scope == nil && a.Role == RoleAdmin }
 
 // Access level on a path.
 type Access int
@@ -123,6 +157,12 @@ type Service struct {
 
 	// MaxTransfers caps concurrent chunk writes (limits.maxConcurrentTransfers).
 	MaxTransfers int
+
+	// Guard counts destructive changes per client and refuses them once the
+	// client is paused (ADR-0036); nil disables it.
+	Guard interface {
+		Hit(ctx context.Context, key, label, userID string) error
+	}
 
 	locks   sync.Map // area id -> *sync.Mutex
 	q       quotaState
@@ -284,6 +324,18 @@ func (s *Service) Roots(ctx context.Context, a Actor) ([]Root, error) {
 		return nil, err
 	}
 	out := []Root{}
+	if a.Scope != nil {
+		for _, ar := range areas {
+			if ar.ID == a.Scope.AreaID {
+				name := ar.Name
+				if n := len(a.Scope.Parts); n > 0 {
+					name = a.Scope.Parts[n-1]
+				}
+				out = append(out, Root{AreaID: ar.ID, AreaName: ar.Name, Path: apiPath(a.Scope.Parts), Name: name, Access: a.Scope.Access.String(), Status: ar.Status})
+			}
+		}
+		return out, nil
+	}
 	for _, ar := range areas {
 		if a.admin() {
 			out = append(out, Root{AreaID: ar.ID, AreaName: ar.Name, Name: ar.Name, Access: Write.String(), Status: ar.Status})
@@ -582,6 +634,9 @@ func (s *Service) Rename(ctx context.Context, a Actor, areaID, rel, newName stri
 	}
 	if len(parts) == 0 {
 		return nil, ErrInvalidMove
+	}
+	if err := s.guard(ctx, a); err != nil {
+		return nil, err
 	}
 	if err := storage.ValidateName(newName); err != nil {
 		return nil, err

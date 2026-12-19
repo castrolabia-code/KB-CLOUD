@@ -59,7 +59,7 @@ func setup(t *testing.T) *fixture {
 			t.Fatal(err)
 		}
 	}
-	f.admin, f.user, f.guest = Actor{"u-admin", "admin"}, Actor{"u-std", "standard"}, Actor{"u-guest", "guest"}
+	f.admin, f.user, f.guest = Actor{ID: "u-admin", Role: "admin"}, Actor{ID: "u-std", Role: "standard"}, Actor{ID: "u-guest", Role: "guest"}
 	f.svc = &Service{DB: d.DB, Storage: m}
 	return f
 }

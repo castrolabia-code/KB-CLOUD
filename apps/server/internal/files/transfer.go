@@ -226,6 +226,9 @@ func (s *Service) Move(ctx context.Context, a Actor, srcArea, srcRel, dstArea, d
 	if err != nil {
 		return nil, err
 	}
+	if err := s.guard(ctx, a); err != nil {
+		return nil, err
+	}
 	name := src.parts[len(src.parts)-1]
 	if _, err := s.need(ctx, a, src.area, src.parts, Write); err != nil {
 		return nil, err

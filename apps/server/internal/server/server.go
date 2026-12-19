@@ -10,6 +10,7 @@ import (
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/events"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/fbimport"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/files"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/protect"
 	"log/slog"
 	"net"
 	"net/http"
@@ -158,6 +159,8 @@ func Run(ctx context.Context, opts Options) (err error) {
 		ServerName: func() string { return cfg.ServerName }, Version: bi.Version, Log: log,
 		Notify: func(typ string, v any) { _ = hub.Publish(typ, v) }}
 
+	api.Guard = &protect.Guard{DB: database.DB, Limit: 200, Window: 10 * time.Minute, Notify: func(typ string, v any) { _ = hub.Publish(typ, v) }}
+	api.Files.Guard = api.Guard
 	api.Import = &fbimport.Importer{Files: api.Files, Notify: func(typ string, v any) { _ = hub.Publish(typ, v) }}
 
 	// Align partial uploads with what the database confirmed (ADR-0016).

@@ -48,6 +48,12 @@ func (s *Service) grantsFor(ctx context.Context, userID, areaID string) ([]grant
 // access returns the actor's level on a path: admins write everywhere;
 // others get the longest covering grant; guests are capped at Read.
 func (s *Service) access(ctx context.Context, a Actor, areaID string, parts []string) (Access, error) {
+	if a.Scope != nil {
+		if areaID != a.Scope.AreaID || !within(a.Scope.Parts, parts) {
+			return None, nil
+		}
+		return a.Scope.Access, nil
+	}
 	if a.admin() {
 		return Write, nil
 	}

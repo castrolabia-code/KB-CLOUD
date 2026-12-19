@@ -36,6 +36,9 @@ servidor · base de metadatos · registros · contenido de la caja fuerte (Fase 
 | ZIP Slip / bombas de descompresión | `CleanRelative` por entrada + límites de tamaño/ratio (ADR-0029) | ✅ |
 | SO sin parches (Windows 10/X-Lite) | Diagnóstico advierte; recomendación de no exponer | ✅ |
 | Actualizaciones maliciosas | Manifiesto firmado + SHA-256 | ⚪ Fase 14 |
+| Ransomware o sincronización rota que borra/renombra en masa desde un dispositivo | Pausa automática por cliente tras >200 cambios destructivos en 10 min, papelera, copias del servidor (ADR-0034, ADR-0036) | ✅ |
+| Programa integrado comprometido | Credencial `kbi_` limitada a una carpeta y a una lista cerrada de operaciones, nunca administradora, revocable, solo hash guardado (ADR-0036) | ✅ |
+| Pérdida del servidor o del disco de datos | Copias programadas a otro disco, identidad cifrada, restauración probada (ADR-0034) | ✅ ⏳ prueba real |
 
 ## Caja fuerte (Fase 11, ADR-0033)
 El servidor descifra con la contraseña de la bóveda en memoria durante la

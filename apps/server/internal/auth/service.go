@@ -636,12 +636,30 @@ func (s *Service) Refresh(ctx context.Context, refreshToken, ip string) (*Tokens
 
 // Principal is an authenticated caller.
 type Principal struct {
-	User      User
-	SessionID string
+	User       User
+	SessionID  string
+	DeviceName string
+	DeviceKind string
+	// Integration is set when the request uses an integration credential
+	// (ADR-0036) instead of a user session: it is never an administrator and
+	// reaches only its folder.
+	Integration *Integration
 }
 
-// IsAdmin reports whether the principal has the admin role.
-func (p *Principal) IsAdmin() bool { return p != nil && p.User.Role == RoleAdmin }
+// Integration describes the credential behind a request.
+type Integration struct {
+	ID     string
+	Name   string
+	AreaID string
+	Path   string
+	Write  bool
+}
+
+// IsAdmin reports whether the principal has the admin role. An integration
+// credential never has it, whoever created it.
+func (p *Principal) IsAdmin() bool {
+	return p != nil && p.Integration == nil && p.User.Role == RoleAdmin
+}
 
 // Authenticate resolves a bearer access token.
 func (s *Service) Authenticate(ctx context.Context, accessToken string) (*Principal, error) {
@@ -649,14 +667,14 @@ func (s *Service) Authenticate(ctx context.Context, accessToken string) (*Princi
 		return nil, ErrInvalidToken
 	}
 	now := ts(s.now())
-	row := s.DB.QueryRowContext(ctx, `SELECT s.id, s.last_used_at, `+prefixed("u.", userCols)+`
+	row := s.DB.QueryRowContext(ctx, `SELECT s.id, s.last_used_at, s.device_name, s.device_kind, `+prefixed("u.", userCols)+`
 		FROM access_tokens a JOIN sessions s ON s.id=a.session_id JOIN users u ON u.id=s.user_id
 		WHERE a.token_hash=? AND a.expires_at>? AND s.revoked_at IS NULL AND u.status='active'`, hashToken(accessToken), now)
-	var sid, lastUsed string
+	var sid, lastUsed, devName, devKind string
 	var u User
 	var totp int
 	var q sql.NullInt64
-	err := row.Scan(&sid, &lastUsed, &u.ID, &u.Username, &u.DisplayName, &u.Role, &u.Status, &totp, &q, &u.FailedLogins, &u.PasswordChangedAt, &u.CreatedAt, &u.UpdatedAt)
+	err := row.Scan(&sid, &lastUsed, &devName, &devKind, &u.ID, &u.Username, &u.DisplayName, &u.Role, &u.Status, &totp, &q, &u.FailedLogins, &u.PasswordChangedAt, &u.CreatedAt, &u.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrInvalidToken
 	} else if err != nil {
@@ -670,7 +688,7 @@ func (s *Service) Authenticate(ctx context.Context, accessToken string) (*Princi
 	if lastUsed < ts(s.now().Add(-time.Minute)) {
 		_, _ = s.DB.ExecContext(ctx, `UPDATE sessions SET last_used_at=? WHERE id=?`, now, sid)
 	}
-	return &Principal{User: u, SessionID: sid}, nil
+	return &Principal{User: u, SessionID: sid, DeviceName: devName, DeviceKind: devKind}, nil
 }
 
 func prefixed(p, cols string) string {

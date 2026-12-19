@@ -137,7 +137,9 @@ public sealed class SyncEngine(KbCloudClient client, SyncPair pair, string state
                 {
                     issues.Add(new SyncIssue(a.Path, e.Code));
                 }
-                catch (ApiException e) when (e.Code is not ("unauthorized" or "service_unavailable" or "storage.area_unavailable"))
+                // These stop the whole run instead of being repeated for every file; protect.paused means the server
+                // paused this device after many deletions or moves (ADR-0036) until an administrator reviews it.
+                catch (ApiException e) when (e.Code is not ("unauthorized" or "service_unavailable" or "storage.area_unavailable" or "protect.paused"))
                 {
                     issues.Add(new SyncIssue(a.Path, e.Code));
                 }

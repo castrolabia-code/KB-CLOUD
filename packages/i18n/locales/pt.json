@@ -108,7 +108,10 @@
     "backup.snapshot_not_found": "Esse backup não foi encontrado (ou foi feito por uma versão mais nova do KB-CLOUD).",
     "import.not_found": "Nenhuma configuração do FileBrowser (config.yaml) foi encontrada nessa pasta.",
     "import.invalid_source": "Essa pasta não é uma das servidas pelo FileBrowser, ou se sobrepõe ao destino.",
-    "import.busy": "Já há uma cópia do FileBrowser em andamento. Aguarde terminar."
+    "import.busy": "Já há uma cópia do FileBrowser em andamento. Aguarde terminar.",
+    "protect.paused": "Este dispositivo foi pausado porque apagou, moveu ou renomeou muitos arquivos em pouco tempo. Um administrador precisa revisá-lo e deixá-lo continuar (Integrações e proteção).",
+    "integration.not_found": "Essa credencial de integração não existe (ou ainda está ativa).",
+    "integration.forbidden": "Credenciais de integração não podem usar esta função."
   },
   "storage": {
     "status": {
@@ -164,7 +167,8 @@
       "albums": "Álbuns",
       "downloads": "Downloads",
       "vault": "Cofre",
-      "backups": "Backups"
+      "backups": "Backups",
+      "integrations": "Integrações e proteção"
     },
     "login": {
       "useRecovery": "Usar um código de recuperação",
@@ -903,6 +907,52 @@
       "copyDone": "Cópia concluída: “{name}” com {files} arquivos.",
       "copyFailed": "A cópia falhou.",
       "skipped": "{n} itens foram ignorados (atalhos ou nomes inválidos)."
+    },
+    "protect": {
+      "title": "Proteção preventiva",
+      "intro": "Se um PC, telefone ou integração apagar, mover ou renomear mais de {limit} arquivos em {minutes} minutos — como faria um vírus que criptografa arquivos ou uma sincronização com defeito —, ele é pausado: pode continuar vendo e enviando, mas não apagar nem mover, até você revisar. O que você faz neste painel web não é contado.",
+      "none": "Nenhum dispositivo pausado.",
+      "warning": "Antes de deixá-lo continuar, veja em Atividade e na lixeira o que mudou. Se não reconhecer, encerre a sessão desse dispositivo ou revogue a integração.",
+      "pausedAt": "Pausado desde {when}: {n} alterações em {minutes} minutos.",
+      "resume": "Deixar continuar",
+      "resumed": "“{name}” pode continuar."
+    },
+    "integrations": {
+      "title": "Credenciais de integração",
+      "intro": "Para que outros programas (KB Musiquero, CHIPI, KB ZONA…) usem uma pasta sem sua senha. Cada credencial vê só a sua pasta, nunca pode administrar, e você pode revogá-la quando quiser.",
+      "name": "Nome",
+      "area": "Área",
+      "folder": "Pasta",
+      "folderHint": "Vazio = a área inteira",
+      "expires": "Expira",
+      "days": {
+        "0": "Nunca",
+        "30": "Em 30 dias",
+        "90": "Em 90 dias",
+        "365": "Em um ano"
+      },
+      "write": "Pode criar, mover e apagar (senão, somente leitura)",
+      "create": "Criar credencial",
+      "created": "Credencial “{name}” criada. Copie agora: ela não é mostrada de novo.",
+      "copy": "Copiar",
+      "copied": "Copiada",
+      "done": "Pronto, já guardei",
+      "empty": "Ainda não há credenciais.",
+      "reach": "Acesso",
+      "lastUsed": "Último uso",
+      "state": "Estado",
+      "never": "Nunca",
+      "rw": "leitura e escrita",
+      "ro": "somente leitura",
+      "isActive": "Ativa",
+      "isRevoked": "Revogada",
+      "isExpired": "Expirada",
+      "until": "até {when}",
+      "revoke": "Revogar",
+      "remove": "Remover da lista",
+      "revoked": "Credencial revogada: deixou de funcionar.",
+      "confirmRevoke": "Revogar “{name}”? O programa que a usa perde o acesso na hora.",
+      "howto": "O programa a envia como “Authorization: Bearer kbi_…” para a API v1 (veja docs/user-guides/integraciones.md)."
     }
   },
   "admin": {

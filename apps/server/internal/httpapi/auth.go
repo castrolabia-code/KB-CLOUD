@@ -43,7 +43,13 @@ func (a *API) requireAuth(next http.Handler) http.Handler {
 			apierr.Write(w, r, http.StatusUnauthorized, apierr.Unauthorized, "authentication required")
 			return
 		}
-		p, err := a.Auth.Authenticate(r.Context(), tok)
+		var p *auth.Principal
+		var err error
+		if auth.IsIntegrationToken(tok) && !viaCookie {
+			p, err = a.Auth.AuthenticateIntegration(r.Context(), tok)
+		} else {
+			p, err = a.Auth.Authenticate(r.Context(), tok)
+		}
 		if err != nil {
 			if errors.Is(err, auth.ErrInvalidToken) {
 				w.Header().Set("WWW-Authenticate", `Bearer realm="kbcloud", error="invalid_token"`)
@@ -55,6 +61,10 @@ func (a *API) requireAuth(next http.Handler) http.Handler {
 			return
 		}
 		if viaCookie && !checkBrowserCSRF(w, r) {
+			return
+		}
+		if p.Integration != nil && !integrationAllowed(r) {
+			apierr.Write(w, r, http.StatusForbidden, apierr.IntegrationForbidden, "not available to integration credentials")
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), principalKey, p)))

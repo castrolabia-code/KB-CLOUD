@@ -17,6 +17,7 @@ import (
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/audit"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/config"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/files"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/protect"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/storage"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/thumbs"
 )
@@ -131,8 +132,7 @@ func (a *API) setAreaQuota(w http.ResponseWriter, r *http.Request) {
 }
 
 func actor(r *http.Request) files.Actor {
-	p := principal(r)
-	return files.Actor{ID: p.User.ID, Role: p.User.Role}
+	return actorFor(principal(r))
 }
 
 type fileErrMap struct {
@@ -143,6 +143,7 @@ type fileErrMap struct {
 
 // fileErrors maps service errors to HTTP status and stable codes.
 var fileErrors = []fileErrMap{
+	{protect.ErrPaused, http.StatusLocked, apierr.ProtectPaused},
 	{files.ErrNotFound, http.StatusNotFound, apierr.FileNotFound},
 	{files.ErrExists, http.StatusConflict, apierr.FileExists},
 	{files.ErrNotDirectory, http.StatusUnprocessableEntity, apierr.FileNotDirectory},

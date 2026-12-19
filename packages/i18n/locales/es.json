@@ -108,7 +108,10 @@
     "backup.snapshot_not_found": "No se encontró esa copia (o la hizo una versión más nueva de KB-CLOUD).",
     "import.not_found": "No se encontró una configuración de FileBrowser (config.yaml) en esa carpeta.",
     "import.invalid_source": "Esa carpeta no es una de las que sirve FileBrowser, o se superpone con el destino.",
-    "import.busy": "Ya hay una copia desde FileBrowser en curso. Esperá a que termine."
+    "import.busy": "Ya hay una copia desde FileBrowser en curso. Esperá a que termine.",
+    "protect.paused": "Este dispositivo quedó en pausa porque borró, movió o renombró muchos archivos en poco tiempo. Un administrador tiene que revisarlo y dejarlo seguir (Integraciones y protección).",
+    "integration.not_found": "No existe esa credencial de integración (o todavía está activa).",
+    "integration.forbidden": "Las credenciales de integración no pueden usar esta función."
   },
   "storage": {
     "status": {
@@ -164,7 +167,8 @@
       "albums": "Álbumes",
       "downloads": "Descargas",
       "vault": "Caja fuerte",
-      "backups": "Copias de seguridad"
+      "backups": "Copias de seguridad",
+      "integrations": "Integraciones y protección"
     },
     "login": {
       "useRecovery": "Usar un código de recuperación",
@@ -903,6 +907,52 @@
       "copyDone": "Copia terminada: «{name}» con {files} archivos.",
       "copyFailed": "La copia falló.",
       "skipped": "{n} elementos se saltearon (accesos directos o nombres no válidos)."
+    },
+    "protect": {
+      "title": "Protección preventiva",
+      "intro": "Si una PC, un teléfono o una integración borra, mueve o renombra más de {limit} archivos en {minutes} minutos —como haría un virus que cifra archivos o una sincronización rota—, queda en pausa: puede seguir viendo y subiendo, pero no borrar ni mover, hasta que lo revises. Lo que hagas desde este panel web no se cuenta.",
+      "none": "No hay dispositivos en pausa.",
+      "warning": "Antes de dejarlo seguir, revisá en Actividad y en la papelera qué cambió. Si no lo reconocés, cerrá la sesión de ese dispositivo o revocá la integración.",
+      "pausedAt": "En pausa desde {when}: {n} cambios en {minutes} minutos.",
+      "resume": "Dejar seguir",
+      "resumed": "«{name}» puede seguir."
+    },
+    "integrations": {
+      "title": "Credenciales de integración",
+      "intro": "Para que otros programas (KB Musiquero, CHIPI, KB ZONA…) usen una carpeta sin tu contraseña. Cada credencial ve solo su carpeta, nunca puede administrar, y la podés revocar cuando quieras.",
+      "name": "Nombre",
+      "area": "Área",
+      "folder": "Carpeta",
+      "folderHint": "Vacío = toda el área",
+      "expires": "Vence",
+      "days": {
+        "0": "Nunca",
+        "30": "En 30 días",
+        "90": "En 90 días",
+        "365": "En un año"
+      },
+      "write": "Puede crear, mover y borrar (si no, solo lectura)",
+      "create": "Crear credencial",
+      "created": "Credencial «{name}» creada. Copiala ahora: no se vuelve a mostrar.",
+      "copy": "Copiar",
+      "copied": "Copiada",
+      "done": "Listo, ya la guardé",
+      "empty": "Todavía no hay credenciales.",
+      "reach": "Acceso",
+      "lastUsed": "Último uso",
+      "state": "Estado",
+      "never": "Nunca",
+      "rw": "lectura y escritura",
+      "ro": "solo lectura",
+      "isActive": "Activa",
+      "isRevoked": "Revocada",
+      "isExpired": "Vencida",
+      "until": "hasta {when}",
+      "revoke": "Revocar",
+      "remove": "Quitar de la lista",
+      "revoked": "Credencial revocada: dejó de funcionar.",
+      "confirmRevoke": "¿Revocar «{name}»? El programa que la usa deja de tener acceso en el acto.",
+      "howto": "El programa la manda como «Authorization: Bearer kbi_…» a la API v1 (ver docs/user-guides/integraciones.md)."
     }
   },
   "admin": {

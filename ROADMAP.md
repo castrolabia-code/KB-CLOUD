@@ -93,11 +93,11 @@ Criterios (§14.3–14.4, §15): backup de fotos y videos manual y automático p
 - ✅ Buzón: enlaces temporales para que alguien suba sin ver nada, con límites y revocación (ADR-0031).
 - ✅ Centro de descargas: cola persistente, pausa/reanudación, prioridades, límite de velocidad, reintentos, SHA-256, protección SSRF (ADR-0032). ⏳ Descarga real desde Internet en KB-SERVER.
 - ✅ Caja fuerte cifrada por usuario (AES-256-GCM, contraseña aparte, clave de recuperación; no es de extremo a extremo) en el panel web (ADR-0033). ⚪ En las apps Windows y Android.
-## FASE 12 — Backups del servidor, restauración, migración (incl. FileBrowser Quantum), integraciones 🟡
+## FASE 12 — Backups del servidor, restauración, migración (incl. FileBrowser Quantum), integraciones ✅ (salvo pruebas reales ⏳)
 - ✅ Copias programadas del servidor (ADR-0034): instantáneas navegables con enlaces duros, base de datos en caliente, configuración e identidad cifrada sin guardar la contraseña, verificación SHA-256, retención, aviso de mismo disco físico y regla 3-2-1; panel web «Copias de seguridad». ⏳ Disco USB real en KB-SERVER.
 - ✅ Restaurar archivos desde una copia a una carpeta nueva (panel web) y restauración completa / migración a otra PC por CLI con remapeo de áreas (`restore --map`), probada de punta a punta (misma huella, login, áreas). ⏳ En Windows real.
 - ✅ Importación desde FileBrowser Quantum (ADR-0035): detección de solo lectura de su `config.yaml` (puerto, carpetas), aviso de puerto en conflicto, usar la carpeta como área sin copiar o copiarla a un área; nunca se modifica FileBrowser ni se leen sus contraseñas. ⏳ Con la instalación real de `C:\FileBrowser`.
-- ⚪ Credenciales de integración y protección preventiva.
+- ✅ Credenciales de integración (ADR-0036): API v1, una carpeta por credencial, solo lectura o escritura, vencimiento, revocación inmediata, nunca administradoras. ✅ Protección preventiva: pausa a un dispositivo o integración tras más de 200 borrados/movimientos/renombres en 10 minutos hasta que un administrador lo revise; la sincronización de Windows se detiene. ⏳ Con programas de Castro Labs reales.
 ## FASE 13 — Unidad virtual (Cloud Files API), auditoría integral, pruebas en dispositivos reales ⚪
 ## FASE 14 — Instaladores, APK/AAB, documentación final, distribución 🟡
 - ✅ (adelantado) Instaladores NSIS de Windows separados: **servidor** (motor + panel + app Admin) y **cliente** (app KB-CLOUD), que conviven en la misma PC; descarga verificada del runtime .NET, desinstalación que conserva datos. ⏳ Prueba en Windows real. ✅ Firma casera gratuita (`packages/installer/windows/firma-casera`, guía `docs/user-guides/firma-casera.md`) ⏳ prueba en Windows real. ⚪ Firma comercial (requiere certificado pago), AAB firmado.

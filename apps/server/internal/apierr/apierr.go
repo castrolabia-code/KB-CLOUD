@@ -81,6 +81,9 @@ const (
 	ImportNotFound         Code = "import.not_found"
 	ImportInvalidSource    Code = "import.invalid_source"
 	ImportBusy             Code = "import.busy"
+	ProtectPaused          Code = "protect.paused"
+	IntegrationNotFound    Code = "integration.not_found"
+	IntegrationForbidden   Code = "integration.forbidden"
 
 	AlbumNotFound     Code = "album.not_found"
 	AlbumItemNotFound Code = "album.item_not_found"

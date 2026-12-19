@@ -44,6 +44,9 @@ func (s *Service) Trash(ctx context.Context, a Actor, areaID, rel string) (t *Tr
 	if len(parts) == 0 {
 		return nil, ErrInvalidMove
 	}
+	if err := s.guard(ctx, a); err != nil {
+		return nil, err
+	}
 	if _, err := s.need(ctx, a, areaID, parts, Write); err != nil {
 		return nil, err
 	}
@@ -237,6 +240,9 @@ func (s *Service) Restore(ctx context.Context, a Actor, id string, p Policy) (e 
 // Purge permanently deletes a trash item. Admin only: it is the single
 // operation in this package that destroys user data, and only on request.
 func (s *Service) Purge(ctx context.Context, a Actor, id string) (err error) {
+	if err := s.guard(ctx, a); err != nil {
+		return err
+	}
 	if !a.admin() {
 		return ErrAccessDenied
 	}

@@ -174,6 +174,9 @@ func (s *Service) ownUpload(ctx context.Context, a Actor, id string, anyAdmin bo
 	if u.userID != a.ID && !(anyAdmin && a.admin()) {
 		return nil, ErrUploadNotFound
 	}
+	if !a.inScope(u.AreaID, u.Dir) {
+		return nil, ErrUploadNotFound
+	}
 	return u, nil
 }
 
@@ -280,7 +283,9 @@ func (s *Service) ListUploads(ctx context.Context, a Actor) ([]Upload, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, *u)
+		if a.inScope(u.AreaID, u.Dir) {
+			out = append(out, *u)
+		}
 	}
 	return out, rows.Err()
 }
