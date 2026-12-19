@@ -48,6 +48,7 @@ const (
 	ArchiveInvalid  Code = "archive.invalid"
 	ArchiveUnsafe   Code = "archive.unsafe"
 	ArchiveTooLarge Code = "archive.too_large"
+	VersionNotFound Code = "version.not_found"
 
 	AlbumNotFound     Code = "album.not_found"
 	AlbumItemNotFound Code = "album.item_not_found"

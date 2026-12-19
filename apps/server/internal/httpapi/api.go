@@ -157,6 +157,9 @@ func (a *API) Handler() http.Handler {
 	admin.HandleFunc("PUT /api/v1/admin/files/grants", a.setGrant)
 	admin.HandleFunc("GET /api/v1/admin/files/trash-policy", a.getTrashPolicy)
 	admin.HandleFunc("PUT /api/v1/admin/files/trash-policy", a.setTrashPolicy)
+	admin.HandleFunc("GET /api/v1/admin/files/version-policies", a.listVersionPolicies)
+	admin.HandleFunc("PUT /api/v1/admin/files/version-policies", a.setVersionPolicy)
+	admin.HandleFunc("DELETE /api/v1/admin/files/version-policies", a.deleteVersionPolicy)
 	admin.HandleFunc("DELETE /api/v1/admin/files/grants", a.deleteGrant)
 	mux.Handle("/api/v1/admin/", a.requireAuth(requireAdmin(admin)))
 

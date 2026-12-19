@@ -33,6 +33,10 @@ func (a *API) fileRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/files/media", a.fileMedia)
 	mux.HandleFunc("GET /api/v1/files/search", a.fileSearch)
 	mux.HandleFunc("POST /api/v1/files/zip", a.zipCreate)
+	mux.HandleFunc("GET /api/v1/files/versions", a.listVersions)
+	mux.HandleFunc("GET /api/v1/files/versions/{id}/download", a.downloadVersion)
+	mux.HandleFunc("POST /api/v1/files/versions/{id}/restore", a.restoreVersion)
+	mux.HandleFunc("DELETE /api/v1/files/versions/{id}", a.deleteVersion)
 	mux.HandleFunc("POST /api/v1/files/unzip", a.zipExtract)
 	mux.HandleFunc("GET /api/v1/files/archive-job", a.archiveStatus)
 	mux.HandleFunc("DELETE /api/v1/files/archive-job", a.archiveCancel)
@@ -165,6 +169,8 @@ var fileErrors = []fileErrMap{
 	{files.ErrArchiveUnsafe, http.StatusUnprocessableEntity, apierr.ArchiveUnsafe},
 	{files.ErrArchiveLarge, http.StatusUnprocessableEntity, apierr.ArchiveTooLarge},
 	{storage.ErrLinkNotAllowed, http.StatusUnprocessableEntity, apierr.LinkNotAllowed},
+	{files.ErrVersionNotFound, http.StatusNotFound, apierr.VersionNotFound},
+	{files.ErrInvalidPolicy, http.StatusBadRequest, apierr.BadRequest},
 }
 
 // fileErrCode returns the status and code for a known service error.
@@ -258,9 +264,13 @@ func (a *API) fileDownload(w http.ResponseWriter, r *http.Request) {
 
 // serveDownload sends an opened file as an attachment, resumable with Range.
 func serveDownload(w http.ResponseWriter, r *http.Request, f *os.File, fi fs.FileInfo) {
+	serveDownloadAs(w, r, f, fi, fi.Name())
+}
+
+func serveDownloadAs(w http.ResponseWriter, r *http.Request, f *os.File, fi fs.FileInfo, name string) {
 	h := w.Header()
 	h.Set("Content-Type", "application/octet-stream")
-	h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": fi.Name()}))
+	h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
 	h.Set("Cache-Control", "private, no-store")
 	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
 	http.ServeContent(w, r, "", fi.ModTime(), f)

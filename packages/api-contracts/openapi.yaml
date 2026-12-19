@@ -1186,6 +1186,70 @@ paths:
       responses:
         "204": { description: Done }
         "401": { $ref: "#/components/responses/Unauthorized" }
+  /files/versions:
+    get:
+      tags: [files]
+      operationId: listVersions
+      summary: "Previous contents of a file, newest first, and the policy covering it (ADR-0030)"
+      parameters:
+        - { name: area, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: path, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: History
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VersionList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /files/versions/{id}/download:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [files]
+      operationId: downloadVersion
+      summary: Download a version under the file's original name (read access to the file)
+      responses:
+        "200":
+          description: Content
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /files/versions/{id}/restore:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [files]
+      operationId: restoreVersion
+      summary: "Make a version the current content; the current content becomes a version (or goes to the trash)"
+      responses:
+        "200":
+          description: Restored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FileEntry" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /files/versions/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [files]
+      operationId: deleteVersion
+      summary: Permanently delete one version (admin role)
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
   /files/trash:
     get:
       tags: [files]
@@ -1740,6 +1804,56 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/files/version-policies:
+    get:
+      tags: [admin-storage]
+      operationId: listVersionPolicies
+      summary: Folders where replaced files are kept as versions
+      responses:
+        "200":
+          description: Policies
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/VersionPolicy" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [admin-storage]
+      operationId: setVersionPolicy
+      summary: Enable or change versions for a folder and its subfolders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VersionPolicy" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VersionPolicy" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [admin-storage]
+      operationId: deleteVersionPolicy
+      summary: Stop keeping new versions in a folder (existing versions are kept)
+      parameters:
+        - { name: area, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: path, in: query, schema: { type: string } }
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /admin/files/grants:
     get:
       tags: [admin-storage]
@@ -1953,6 +2067,7 @@ components:
         - archive.invalid
         - archive.unsafe
         - archive.too_large
+        - version.not_found
         - album.not_found
         - album.item_not_found
         - album.user_not_found
@@ -2502,6 +2617,38 @@ components:
         result:
           oneOf:
             - $ref: "#/components/schemas/ArchiveResult"
+            - type: "null"
+    VersionPolicy:
+      type: object
+      required: [areaId]
+      properties:
+        areaId: { type: string, format: uuid }
+        path: { type: string, description: "'' = the whole area" }
+        keepDays: { type: integer, minimum: 0, maximum: 36500, description: 0 = no time limit }
+        maxVersions: { type: integer, minimum: 0, maximum: 10000, description: "Per file; 0 = no limit" }
+        maxBytes: { type: integer, format: int64, minimum: 0, description: "All versions below the folder; 0 = no limit" }
+        updatedAt: { type: string, format: date-time, readOnly: true }
+    Version:
+      type: object
+      required: [id, areaId, path, size, modified, createdAt]
+      properties:
+        id: { type: string }
+        areaId: { type: string, format: uuid }
+        path: { type: string }
+        size: { type: integer, format: int64 }
+        modified: { type: string, format: date-time }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time, description: When it was replaced }
+    VersionList:
+      type: object
+      required: [items, policy]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Version" }
+        policy:
+          oneOf:
+            - $ref: "#/components/schemas/VersionPolicy"
             - type: "null"
     TrashPolicy:
       type: object

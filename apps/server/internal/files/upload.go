@@ -425,8 +425,15 @@ func (s *Service) CompleteUpload(ctx context.Context, a Actor, id, policy string
 		case err == nil && (fi.IsDir() || storage.IsLinkLike(fi)):
 			return nil, ErrIsDirectory // never replace a folder or a link
 		case err == nil:
-			if _, err := s.trashLocked(ctx, owner, u.AreaID, join(dir, u.Name)); err != nil {
+			// Keep the old content as a version where enabled (ADR-0030), else trash it.
+			kept, err := s.keepVersionLocked(ctx, owner, root, u.AreaID, join(dir, u.Name), "")
+			if err != nil {
 				return nil, err
+			}
+			if !kept {
+				if _, err := s.trashLocked(ctx, owner, u.AreaID, join(dir, u.Name)); err != nil {
+					return nil, err
+				}
 			}
 		case !errors.Is(err, fs.ErrNotExist):
 			return nil, mapErr(err)

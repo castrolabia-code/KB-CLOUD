@@ -157,7 +157,7 @@ func clean(rel string) ([]string, error) {
 
 func reserved(name string) bool {
 	return strings.EqualFold(name, storage.MarkerName) || strings.EqualFold(name, storage.TrashDirName) ||
-		strings.EqualFold(name, storage.UploadsDirName)
+		strings.EqualFold(name, storage.UploadsDirName) || strings.EqualFold(name, storage.VersionsDirName)
 }
 
 func hiddenTemp(name string) bool {

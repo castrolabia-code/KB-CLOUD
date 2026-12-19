@@ -10,6 +10,7 @@
   import Gallery from "./Gallery.svelte";
   import Search from "./Search.svelte";
   import Duplicates from "./Duplicates.svelte";
+  import Versions from "./Versions.svelte";
   import DocViewer from "./DocViewer.svelte";
   import { isCover, viewKind } from "../lib/viewer";
   import { playQueue } from "../lib/player.svelte";
@@ -38,6 +39,7 @@
   let renaming = $state<string | null>(null);
   let newName = $state("");
   let viewing = $state<FileEntry | null>(null);
+  let versionsOf = $state<FileEntry | null>(null);
   let clip = $state<{ op: "copy" | "move"; area: string; entry: FileEntry } | null>(null);
 
   // ZIP (ADR-0029)
@@ -595,6 +597,7 @@
                   <td class="mod">{dateTime(f.modified)}</td>
                   <td class="act"><div class="row end">
                     {#if !f.link && !f.isDir}<button class="small" onclick={() => download(f)}>{t("web.files.download")}</button>{/if}
+                    {#if !f.link && !f.isDir}<button class="small" onclick={() => (versionsOf = f)}>{t("web.versions.open")}</button>{/if}
                     {#if canWrite && isZip(f)}<button class="small" disabled={job.state === "running"} onclick={() => unzip(f)}>{t("web.zip.extract")}</button>{/if}
                     {#if !f.link}
                       <button class="small" disabled={busy} onclick={() => root && (clip = { op: "copy", area: root.areaId, entry: f })}>{t("web.files.copy")}</button>
@@ -618,6 +621,9 @@
   </div>
 {/if}
 
+{#if versionsOf && root}
+  <Versions area={root.areaId} entry={versionsOf} admin={me.role === "admin"} {canWrite} onChanged={() => void reload()} onClose={() => (versionsOf = null)} />
+{/if}
 {#if viewing && root}
   <DocViewer area={root.areaId} entry={viewing} onDownload={() => viewing && download(viewing)} onClose={() => (viewing = null)} />
 {/if}

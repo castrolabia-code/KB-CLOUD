@@ -80,7 +80,8 @@
     "album.full": "El álbum llegó al máximo de 10 000 fotos y videos.",
     "archive.invalid": "El ZIP no se puede leer: está dañado, tiene contraseña o usa un formato no compatible.",
     "archive.unsafe": "El ZIP no es seguro: tiene rutas que salen de la carpeta o es una bomba de descompresión. No se extrajo nada.",
-    "archive.too_large": "El ZIP supera los límites de extracción (cantidad de archivos o tamaño)."
+    "archive.too_large": "El ZIP supera los límites de extracción (cantidad de archivos o tamaño).",
+    "version.not_found": "No se encontró esa versión (puede haber sido eliminada por la política de retención)."
   },
   "storage": {
     "status": {
@@ -526,6 +527,41 @@
       "unzipFailed": "No se pudo extraer el ZIP.",
       "show": "Mostrar",
       "dismiss": "Cerrar"
+    },
+    "versions": {
+      "open": "Versiones",
+      "title": "Versiones de «{name}»",
+      "warning": "Las versiones se guardan en el mismo disco que el archivo: sirven para recuperar un cambio, no protegen si el disco falla. Para eso hace falta una copia en otro disco.",
+      "noPolicy": "Esta carpeta no guarda versiones: si se reemplaza el archivo, el anterior va a la papelera.",
+      "policy": "Se guardan versiones al reemplazar este archivo.",
+      "none": "Todavía no hay versiones de este archivo.",
+      "replacedAt": "Reemplazado",
+      "modified": "Contenido del",
+      "size": "Tamaño",
+      "download": "Descargar",
+      "restore": "Restaurar",
+      "delete": "Eliminar",
+      "close": "Cerrar",
+      "confirmRestore": "¿Volver a esta versión? El contenido actual no se pierde: queda como versión (o en la papelera si la carpeta ya no guarda versiones).",
+      "restored": "Versión restaurada.",
+      "confirmDelete": "¿Eliminar esta versión definitivamente? No se puede deshacer.",
+      "deleted": "Versión eliminada."
+    },
+    "versionPolicies": {
+      "title": "Versiones de archivos",
+      "hint": "En estas carpetas (y sus subcarpetas), al reemplazar un archivo se guarda el anterior como versión en lugar de mandarlo a la papelera. Están en el mismo disco: no reemplazan una copia de seguridad.",
+      "none": "Ninguna carpeta guarda versiones.",
+      "area": "Almacenamiento",
+      "folder": "Carpeta",
+      "keepDays": "Días (0 = sin límite)",
+      "maxVersions": "Máx. por archivo (0 = sin límite)",
+      "maxGB": "Máx. GB en total (0 = sin límite)",
+      "add": "Guardar",
+      "remove": "Dejar de guardar",
+      "saved": "Política de versiones guardada.",
+      "removed": "Esta carpeta ya no guarda versiones nuevas (las existentes se conservan).",
+      "confirmRemove": "¿Dejar de guardar versiones nuevas en «{folder}»? Las versiones existentes no se borran.",
+      "edit": "Editar"
     }
   },
   "admin": {

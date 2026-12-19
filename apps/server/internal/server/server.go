@@ -262,6 +262,10 @@ func startBackground(ctx context.Context, wg *sync.WaitGroup, log *slog.Logger, 
 		if n, freed, err := api.Files.PurgeExpired(ctx, api.TrashRetentionDays()); n > 0 || err != nil {
 			log.Info("trash retention applied", "items", n, "bytes", freed, "err", err)
 		}
+		// Version history limits (ADR-0030).
+		if n, err := api.Files.PruneVersions(ctx); n > 0 || err != nil {
+			log.Info("version retention applied", "versions", n, "err", err)
+		}
 		n, err := audit.Prune(ctx, database, time.Duration(cfg.Log.RetainDays)*24*time.Hour)
 		if err != nil {
 			log.Warn("activity log prune failed", "err", err)

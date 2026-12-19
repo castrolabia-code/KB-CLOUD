@@ -80,7 +80,8 @@
     "album.full": "O álbum chegou ao máximo de 10 000 fotos e vídeos.",
     "archive.invalid": "O ZIP não pode ser lido: está danificado, tem senha ou usa um formato não compatível.",
     "archive.unsafe": "O ZIP não é seguro: tem caminhos que saem da pasta ou é uma bomba de descompactação. Nada foi extraído.",
-    "archive.too_large": "O ZIP excede os limites de extração (quantidade de arquivos ou tamanho)."
+    "archive.too_large": "O ZIP excede os limites de extração (quantidade de arquivos ou tamanho).",
+    "version.not_found": "Essa versão não foi encontrada (pode ter sido removida pela política de retenção)."
   },
   "storage": {
     "status": {
@@ -526,6 +527,41 @@
       "unzipFailed": "Não foi possível extrair o ZIP.",
       "show": "Mostrar",
       "dismiss": "Fechar"
+    },
+    "versions": {
+      "open": "Versões",
+      "title": "Versões de “{name}”",
+      "warning": "As versões ficam no mesmo disco que o arquivo: servem para desfazer uma alteração, não protegem se o disco falhar. Para isso é preciso uma cópia em outro disco.",
+      "noPolicy": "Esta pasta não guarda versões: se o arquivo for substituído, o anterior vai para a lixeira.",
+      "policy": "As versões são guardadas ao substituir este arquivo.",
+      "none": "Ainda não há versões deste arquivo.",
+      "replacedAt": "Substituído",
+      "modified": "Conteúdo de",
+      "size": "Tamanho",
+      "download": "Baixar",
+      "restore": "Restaurar",
+      "delete": "Excluir",
+      "close": "Fechar",
+      "confirmRestore": "Voltar para esta versão? O conteúdo atual não se perde: fica como versão (ou na lixeira se a pasta não guardar mais versões).",
+      "restored": "Versão restaurada.",
+      "confirmDelete": "Excluir esta versão definitivamente? Não pode ser desfeito.",
+      "deleted": "Versão excluída."
+    },
+    "versionPolicies": {
+      "title": "Versões de arquivos",
+      "hint": "Nestas pastas (e subpastas), ao substituir um arquivo o anterior é guardado como versão em vez de ir para a lixeira. Ficam no mesmo disco: não substituem um backup.",
+      "none": "Nenhuma pasta guarda versões.",
+      "area": "Armazenamento",
+      "folder": "Pasta",
+      "keepDays": "Dias (0 = sem limite)",
+      "maxVersions": "Máx. por arquivo (0 = sem limite)",
+      "maxGB": "Máx. GB no total (0 = sem limite)",
+      "add": "Salvar",
+      "remove": "Parar de guardar",
+      "saved": "Política de versões salva.",
+      "removed": "Esta pasta não guarda mais versões novas (as existentes são mantidas).",
+      "confirmRemove": "Parar de guardar versões novas em “{folder}”? As versões existentes não são excluídas.",
+      "edit": "Editar"
     }
   },
   "admin": {
