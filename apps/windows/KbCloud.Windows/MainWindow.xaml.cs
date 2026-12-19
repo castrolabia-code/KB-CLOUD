@@ -5,6 +5,7 @@ using KbCloud.Wpf;
 
 namespace KbCloud.Windows;
 
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA1001", Justification = "The sync service is disposed when the window closes.")]
 public partial class MainWindow : Window
 {
     private sealed record ServerRow(ServerProfile Profile)
@@ -15,6 +16,8 @@ public partial class MainWindow : Window
     private readonly KbCloudClient _client;
     private readonly ServerProfile _profile;
     private readonly IDisposable _watch;
+    private readonly SyncService _sync;
+    private SyncWindow? _syncWindow;
 
     /// <summary>At home, away (Tailscale / domain) or offline: shown next to the user name.</summary>
     private void ShowMode(LinkMode m) => ModeText.Text = "● " + Loc.T(m switch
@@ -44,11 +47,18 @@ public partial class MainWindow : Window
         Explorer.Attach(client, Status);
         Explorer.Queue.Finished += OnFinished;
         FillServers();
-        Loaded += async (_, _) => await Explorer.ShowAsync();
+        _sync = new SyncService(client, profile.ServerId);
+        Loaded += async (_, _) =>
+        {
+            await Explorer.ShowAsync();
+            await _sync.RunAllAsync();
+        };
         Closing += OnClosing;
         Closed += (_, _) =>
         {
             _watch.Dispose();
+            _sync.Dispose();
+            _syncWindow?.Close();
             if (!_leaving)
             {
                 _client.Dispose();
@@ -74,7 +84,8 @@ public partial class MainWindow : Window
     /// <summary>Closing the window while files are moving keeps them going from the tray.</summary>
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
-        if (_leaving || App.Exiting || !Explorer.Queue.Busy)
+        // Synced folders keep syncing from the tray too.
+        if (_leaving || App.Exiting || (!Explorer.Queue.Busy && !_sync.Folders.Any(f => !f.Paused)))
         {
             return;
         }
@@ -126,6 +137,7 @@ public partial class MainWindow : Window
         {
             Transfers.CancelItem(t);
         }
+        _sync.Stop();
         _client.Dispose();
         Close();
     }
@@ -145,6 +157,25 @@ public partial class MainWindow : Window
         App.Switching = true;
         Leave();
         await App.StartWithLastServer();
+    }
+
+    private void Sync_Click(object sender, RoutedEventArgs e)
+    {
+        if (_syncWindow is { IsLoaded: true })
+        {
+            _syncWindow.Activate();
+            return;
+        }
+        _syncWindow = new SyncWindow(_sync, _profile.ServerId, () => Explorer.CurrentFolder) { Owner = this };
+        _syncWindow.Show();
+    }
+
+    /// <summary>CI snapshot of the sync window with sample folders.</summary>
+    internal SyncWindow SyncWindowForSnapshot()
+    {
+        var w = new SyncWindow(_sync, _profile.ServerId, () => null) { Owner = this };
+        w.ShowSampleForSnapshot();
+        return w;
     }
 
     private void AddServer_Click(object sender, RoutedEventArgs e) => App.ShowConnect(newServer: true);

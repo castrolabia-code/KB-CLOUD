@@ -734,5 +734,69 @@
     "link": {
       "mismatch": "O servidor que responde não tem a impressão digital indicada pelo link. Nada foi salvo."
     }
+  },
+  "sync": {
+    "title": "Pastas sincronizadas",
+    "open": "Sincronizar pastas",
+    "intro": "Uma pasta deste PC fica igual a uma pasta da nuvem, nos dois sentidos. Sincroniza a cada 5 minutos, logo depois que você muda algo e quando a conexão volta.",
+    "add": "Sincronizar a pasta aberta",
+    "syncAll": "Sincronizar tudo agora",
+    "safety": "Nada é apagado para sempre: o que for substituído ou apagado na nuvem vai para a lixeira dela, e neste PC para a Lixeira. Se um arquivo mudou dos dois lados, as duas versões são mantidas.",
+    "empty": "Você ainda não sincroniza nenhuma pasta. Abra no explorador a pasta da nuvem que quiser e toque em “Sincronizar a pasta aberta”.",
+    "now": "Sincronizar agora",
+    "confirm": "Revisar e confirmar",
+    "openLocal": "Abrir neste PC",
+    "remove": "Parar de sincronizar",
+    "pause": "Pausar",
+    "resume": "Retomar",
+    "addHint": "Primeiro abra no explorador a pasta da nuvem que quer sincronizar.",
+    "readOnly": "Nessa pasta da nuvem você só pode ler; escolha uma onde possa escrever.",
+    "pickLocal": "Pasta deste PC para sincronizar com “{remote}”",
+    "addConfirm": "Sincronizar {local} com “{remote}”?\n\nNa primeira vez as duas pastas são juntadas: nada é apagado, e se um arquivo for diferente em cada lado as duas versões são mantidas.",
+    "confirmAsk": "A sincronização de “{folder}” vai apagar {n} itens (para a lixeira da nuvem ou a Lixeira). Continuar?",
+    "confirmYes": "Sim, sincronizar",
+    "removeConfirm": "Parar de sincronizar “{folder}”? Os arquivos ficam onde estão, neste PC e na nuvem.",
+    "paths": "{local}  ⇄  {remote}",
+    "last": "última vez {when}",
+    "never": "ainda não sincronizada",
+    "conflictLabel": "conflito",
+    "conflicts": "{n} arquivos mudaram dos dois lados: as duas versões foram mantidas.",
+    "confirmDetail": "São esperadas {n} exclusões, muito mais que o normal. Nada foi feito até você confirmar.",
+    "progress": "{done} de {total}",
+    "summary": "Enviados {up} · baixados {down} · para a lixeira {deleted}",
+    "issue": "{path}: {reason}",
+    "notify": {
+      "confirm": "“{folder}” aguarda sua confirmação antes de apagar arquivos.",
+      "conflicts": "“{folder}”: {n} arquivos tinham mudanças dos dois lados; as duas versões foram mantidas."
+    },
+    "state": {
+      "running": "Sincronizando…",
+      "confirm": "Aguardando sua confirmação",
+      "ok": "Em dia",
+      "issues": "Em dia, com avisos",
+      "error": "Não foi possível sincronizar",
+      "offline": "Sem conexão com o servidor",
+      "idle": "Em espera",
+      "paused": "Pausada"
+    },
+    "error": {
+      "local_missing": "A pasta deste PC não foi encontrada (disco desconectado?). Nada foi tocado.",
+      "remote_missing": "A pasta da nuvem não foi encontrada. Nada foi tocado.",
+      "needs_confirmation": "Sua confirmação é necessária.",
+      "changed_meanwhile": "Algo mudou durante a sincronização; tenta-se de novo na próxima.",
+      "local_io": "Erro de arquivos neste PC: {message}"
+    },
+    "reason": {
+      "changed_meanwhile": "mudou durante a sincronização, tenta-se depois",
+      "type_clash": "é pasta de um lado e arquivo do outro; renomeie um",
+      "local_busy": "está aberto em outro programa",
+      "local_denied": "o Windows nega o acesso"
+    },
+    "reject": {
+      "driveRoot": "Não é possível sincronizar um disco inteiro; escolha uma pasta.",
+      "appFolder": "Não é possível sincronizar a pasta de configuração do KB-CLOUD.",
+      "overlapLocal": "Essa pasta se sobrepõe a outra já sincronizada: {folder}",
+      "overlapRemote": "Essa pasta da nuvem se sobrepõe a outra já sincronizada: {folder}"
+    }
   }
 }

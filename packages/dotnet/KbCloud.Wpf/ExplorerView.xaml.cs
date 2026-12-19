@@ -67,6 +67,10 @@ public partial class ExplorerView : UserControl
 
     public Transfers Queue { get; } = new();
 
+    /// <summary>The folder on screen, or null on the list of locations or in the trash.</summary>
+    public (FileRoot Root, string Path, bool CanWrite)? CurrentFolder =>
+        _root is null || _trash ? null : (_root, _path, _listing?.CanWrite ?? _root.CanWrite);
+
     private Window? Owner => Window.GetWindow(this);
 
     public void Attach(KbCloudClient client, Action<string> status)

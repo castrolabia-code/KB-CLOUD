@@ -734,5 +734,69 @@
     "link": {
       "mismatch": "El servidor que responde no tiene la huella que indica el enlace. No se guardó nada."
     }
+  },
+  "sync": {
+    "title": "Carpetas sincronizadas",
+    "open": "Sincronizar carpetas",
+    "intro": "Una carpeta de esta PC se mantiene igual que una carpeta de la nube, en los dos sentidos. Se sincroniza cada 5 minutos, poco después de que cambies algo y al volver la conexión.",
+    "add": "Sincronizar la carpeta abierta",
+    "syncAll": "Sincronizar todo ahora",
+    "safety": "Nada se borra para siempre: lo reemplazado o borrado en la nube va a su papelera, y en esta PC a la Papelera de reciclaje. Si un archivo cambió en los dos lados se guardan las dos versiones.",
+    "empty": "Todavía no sincronizás ninguna carpeta. Abrí en el explorador la carpeta de la nube que querés y tocá «Sincronizar la carpeta abierta».",
+    "now": "Sincronizar ahora",
+    "confirm": "Revisar y confirmar",
+    "openLocal": "Abrir en esta PC",
+    "remove": "Dejar de sincronizar",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "addHint": "Primero abrí en el explorador la carpeta de la nube que querés sincronizar.",
+    "readOnly": "En esa carpeta de la nube sólo tenés permiso de lectura; elegí una donde puedas escribir.",
+    "pickLocal": "Carpeta de esta PC para sincronizar con «{remote}»",
+    "addConfirm": "¿Sincronizar {local} con «{remote}»?\n\nLa primera vez se juntan las dos carpetas: no se borra nada, y si un archivo es distinto en cada lado se conservan las dos versiones.",
+    "confirmAsk": "La sincronización de «{folder}» va a borrar {n} elementos (a la papelera de la nube o a la Papelera de reciclaje). ¿Continuar?",
+    "confirmYes": "Sí, sincronizar",
+    "removeConfirm": "¿Dejar de sincronizar «{folder}»? Los archivos quedan donde están, en esta PC y en la nube.",
+    "paths": "{local}  ⇄  {remote}",
+    "last": "última vez {when}",
+    "never": "todavía no se sincronizó",
+    "conflictLabel": "conflicto",
+    "conflicts": "{n} archivos cambiaron en los dos lados: se guardaron las dos versiones.",
+    "confirmDetail": "Se esperan {n} borrados, muchos más de lo normal. No se hizo nada hasta que lo confirmes.",
+    "progress": "{done} de {total}",
+    "summary": "Subidos {up} · bajados {down} · a la papelera {deleted}",
+    "issue": "{path}: {reason}",
+    "notify": {
+      "confirm": "«{folder}» espera tu confirmación antes de borrar archivos.",
+      "conflicts": "«{folder}»: {n} archivos tenían cambios en los dos lados; se guardaron las dos versiones."
+    },
+    "state": {
+      "running": "Sincronizando…",
+      "confirm": "Espera tu confirmación",
+      "ok": "Al día",
+      "issues": "Al día, con avisos",
+      "error": "No se pudo sincronizar",
+      "offline": "Sin conexión con el servidor",
+      "idle": "En espera",
+      "paused": "En pausa"
+    },
+    "error": {
+      "local_missing": "No se encuentra la carpeta de esta PC (¿disco desconectado?). No se tocó nada.",
+      "remote_missing": "No se encuentra la carpeta en la nube. No se tocó nada.",
+      "needs_confirmation": "Hace falta tu confirmación.",
+      "changed_meanwhile": "Algo cambió durante la sincronización; se reintenta en la próxima.",
+      "local_io": "Error de archivos en esta PC: {message}"
+    },
+    "reason": {
+      "changed_meanwhile": "cambió mientras se sincronizaba, se reintenta luego",
+      "type_clash": "es carpeta en un lado y archivo en el otro; renombrá uno",
+      "local_busy": "está abierto en otro programa",
+      "local_denied": "Windows no da permiso"
+    },
+    "reject": {
+      "driveRoot": "No se puede sincronizar un disco entero; elegí una carpeta.",
+      "appFolder": "No se puede sincronizar la carpeta de configuración de KB-CLOUD.",
+      "overlapLocal": "Esa carpeta se superpone con otra ya sincronizada: {folder}",
+      "overlapRemote": "Esa carpeta de la nube se superpone con otra ya sincronizada: {folder}"
+    }
   }
 }

@@ -734,5 +734,69 @@
     "link": {
       "mismatch": "The server that answers does not have the fingerprint the link names. Nothing was saved."
     }
+  },
+  "sync": {
+    "title": "Synced folders",
+    "open": "Sync folders",
+    "intro": "A folder on this PC is kept the same as a cloud folder, both ways. It syncs every 5 minutes, shortly after you change something and when the connection comes back.",
+    "add": "Sync the open folder",
+    "syncAll": "Sync all now",
+    "safety": "Nothing is deleted for good: whatever is replaced or deleted in the cloud goes to its trash, and on this PC to the Recycle Bin. If a file changed on both sides, both versions are kept.",
+    "empty": "You are not syncing any folder yet. Open the cloud folder you want in the explorer and press “Sync the open folder”.",
+    "now": "Sync now",
+    "confirm": "Review and confirm",
+    "openLocal": "Open on this PC",
+    "remove": "Stop syncing",
+    "pause": "Pause",
+    "resume": "Resume",
+    "addHint": "First open the cloud folder you want to sync in the explorer.",
+    "readOnly": "You can only read that cloud folder; choose one you can write to.",
+    "pickLocal": "Folder on this PC to sync with “{remote}”",
+    "addConfirm": "Sync {local} with “{remote}”?\n\nThe first time both folders are merged: nothing is deleted, and if a file differs on each side both versions are kept.",
+    "confirmAsk": "Syncing “{folder}” will delete {n} items (to the cloud trash or the Recycle Bin). Continue?",
+    "confirmYes": "Yes, sync",
+    "removeConfirm": "Stop syncing “{folder}”? The files stay where they are, on this PC and in the cloud.",
+    "paths": "{local}  ⇄  {remote}",
+    "last": "last time {when}",
+    "never": "not synced yet",
+    "conflictLabel": "conflict",
+    "conflicts": "{n} files changed on both sides: both versions were kept.",
+    "confirmDetail": "{n} deletions expected, far more than usual. Nothing was done until you confirm.",
+    "progress": "{done} of {total}",
+    "summary": "Uploaded {up} · downloaded {down} · to the trash {deleted}",
+    "issue": "{path}: {reason}",
+    "notify": {
+      "confirm": "“{folder}” is waiting for your confirmation before deleting files.",
+      "conflicts": "“{folder}”: {n} files had changes on both sides; both versions were kept."
+    },
+    "state": {
+      "running": "Syncing…",
+      "confirm": "Waiting for your confirmation",
+      "ok": "Up to date",
+      "issues": "Up to date, with warnings",
+      "error": "Could not sync",
+      "offline": "No connection to the server",
+      "idle": "Waiting",
+      "paused": "Paused"
+    },
+    "error": {
+      "local_missing": "The folder on this PC cannot be found (disconnected drive?). Nothing was touched.",
+      "remote_missing": "The cloud folder cannot be found. Nothing was touched.",
+      "needs_confirmation": "Your confirmation is needed.",
+      "changed_meanwhile": "Something changed during the sync; it is retried next time.",
+      "local_io": "File error on this PC: {message}"
+    },
+    "reason": {
+      "changed_meanwhile": "changed while syncing, retried later",
+      "type_clash": "is a folder on one side and a file on the other; rename one",
+      "local_busy": "is open in another program",
+      "local_denied": "Windows denies access"
+    },
+    "reject": {
+      "driveRoot": "A whole drive cannot be synced; choose a folder.",
+      "appFolder": "The KB-CLOUD settings folder cannot be synced.",
+      "overlapLocal": "That folder overlaps one already synced: {folder}",
+      "overlapRemote": "That cloud folder overlaps one already synced: {folder}"
+    }
   }
 }

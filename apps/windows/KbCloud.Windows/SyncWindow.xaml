@@ -1,0 +1,46 @@
+<Window x:Class="KbCloud.Windows.SyncWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:kb="clr-namespace:KbCloud.Wpf;assembly=KbCloud.Wpf"
+        Style="{StaticResource AppWindow}"
+        Title="{Binding [sync.title], Source={x:Static kb:Loc.Instance}}"
+        Width="820" Height="560" MinWidth="620" MinHeight="380" WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="20">
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Text="{Binding [sync.title], Source={x:Static kb:Loc.Instance}}" Style="{StaticResource H1}" />
+      <TextBlock Text="{Binding [sync.intro], Source={x:Static kb:Loc.Instance}}" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,4,0,12" />
+      <WrapPanel Margin="0,0,0,12">
+        <Button x:Name="AddButton" Style="{StaticResource PrimaryButton}" Content="{Binding [sync.add], Source={x:Static kb:Loc.Instance}}" Click="Add_Click" />
+        <Button Content="{Binding [sync.syncAll], Source={x:Static kb:Loc.Instance}}" Click="SyncAll_Click" />
+      </WrapPanel>
+      <TextBlock x:Name="AddHint" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,0,0,8" Visibility="Collapsed" />
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Bottom" Text="{Binding [sync.safety], Source={x:Static kb:Loc.Instance}}" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,12,0,0" />
+    <Grid>
+      <TextBlock x:Name="EmptyText" Text="{Binding [sync.empty], Source={x:Static kb:Loc.Instance}}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ItemsControl x:Name="List">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Style="{StaticResource Card}" Margin="0,0,0,10">
+                <StackPanel>
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Paths}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,6" />
+                  <TextBlock Text="{Binding StateText}" Foreground="{Binding StateBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" TextWrapping="Wrap" Visibility="{Binding HasDetail, Converter={StaticResource Visible}}" />
+                  <WrapPanel Margin="0,8,0,0">
+                    <Button Content="{Binding [sync.now], Source={x:Static kb:Loc.Instance}}" Click="Now_Click" Tag="{Binding Id}" />
+                    <Button Style="{StaticResource PrimaryButton}" Content="{Binding [sync.confirm], Source={x:Static kb:Loc.Instance}}" Click="Confirm_Click" Tag="{Binding Id}" Visibility="{Binding NeedsConfirm, Converter={StaticResource Visible}}" />
+                    <Button Content="{Binding PauseText}" Click="Pause_Click" Tag="{Binding Id}" />
+                    <Button Content="{Binding [sync.openLocal], Source={x:Static kb:Loc.Instance}}" Click="Open_Click" Tag="{Binding Id}" />
+                    <Button Content="{Binding [sync.remove], Source={x:Static kb:Loc.Instance}}" Click="Remove_Click" Tag="{Binding Id}" />
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Grid>
+  </DockPanel>
+</Window>

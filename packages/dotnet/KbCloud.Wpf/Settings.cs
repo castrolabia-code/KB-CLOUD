@@ -24,8 +24,21 @@ public sealed record ServerProfile(string ServerId, string Name, string BaseUri,
     };
 }
 
+/// <summary>A local folder kept in step with a server folder (ADR-0022). Holds no secret.</summary>
+/// <param name="RemoteLabel">What the user sees for the server folder, e.g. "Fotos / Viaje".</param>
+public sealed record SyncFolder(string Id, string ServerId, string LocalRoot, string AreaId, string RemotePath, string RemoteLabel,
+    bool Paused = false, DateTimeOffset? LastSync = null)
+{
+    public KbCloud.Client.Sync.SyncPair Pair => new(Id, LocalRoot, AreaId, RemotePath);
+
+    /// <summary>The state of the last sync, per folder, next to the settings.</summary>
+    public string StateFile => Path.Combine(Settings.Folder, "sync", Id + ".json");
+}
+
 public sealed class Settings
 {
+    public List<SyncFolder> SyncFolders { get; set; } = [];
+
     public string? Language { get; set; }
 
     public List<ServerProfile> Servers { get; set; } = [];

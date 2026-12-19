@@ -216,9 +216,12 @@ public sealed class SyncEngineTests(ServerFixture server) : IClassFixture<Server
         {
             File.Delete(f);
         }
-        var plan = await Engine().PlanAsync(ct);
+        var e7 = Engine();
+        var plan = await e7.PlanAsync(ct);
         Assert.True(plan.NeedsConfirmation);
-        var ex = await Assert.ThrowsAsync<SyncException>(() => Engine().RunAsync(plan, ct: ct));
+        var ex = await Assert.ThrowsAsync<SyncException>(() => e7.RunAsync(plan, ct: ct));
+        // A plan from another engine (another view of the state) is refused.
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Engine().RunAsync(plan, confirmed: true, ct: ct));
         Assert.Equal("needs_confirmation", ex.Code);
         Assert.True(File.Exists(Path.Combine(remoteDir, "a.txt")));
 

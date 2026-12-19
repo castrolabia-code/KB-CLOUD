@@ -213,6 +213,9 @@ public partial class App : Application
                     Snapshots.Save(connect, snapshotDir, $"client-{lang}-connect");
                     main.Explorer.ShowSampleForSnapshot();
                     Snapshots.Save(main, snapshotDir, $"client-{lang}-main");
+                    var sync = main.SyncWindowForSnapshot();
+                    Snapshots.Save(sync, snapshotDir, $"client-{lang}-sync");
+                    sync.Close();
                     main.Explorer.Queue.Items.Clear();
                 }
                 main.Leave();
