@@ -50,6 +50,7 @@ type API struct {
 
 	remote    connState    // public URL and last reachability check (connectivity.go)
 	trashDays atomic.Int64 // trash retention in days, 0 = keep (ADR-0027)
+	dupes     dupJobs      // duplicate scans (ADR-0028)
 }
 
 // MetricsCache holds the latest CPU and network samples, refreshed by a

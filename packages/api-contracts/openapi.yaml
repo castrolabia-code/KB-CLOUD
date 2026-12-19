@@ -1040,6 +1040,83 @@ paths:
         "422": { $ref: "#/components/responses/Unprocessable" }
         "503": { $ref: "#/components/responses/AreaUnavailable" }
         "507": { $ref: "#/components/responses/InsufficientStorage" }
+  /files/search:
+    get:
+      tags: [files]
+      operationId: searchFiles
+      summary: "Find files and folders below a folder by name, extension, type, size and date (live walk, no content search; ADR-0028)"
+      parameters:
+        - { name: area, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: path, in: query, schema: { type: string } }
+        - name: q
+          in: query
+          description: "Case-insensitive; plain text matches anywhere in the name, text with * or ? is a whole-name pattern"
+          schema: { type: string, maxLength: 255 }
+        - { name: ext, in: query, description: Comma-separated extensions without dot, schema: { type: string } }
+        - name: type
+          in: query
+          schema: { type: string, enum: [image, video, audio, document, archive, folder] }
+        - { name: minSize, in: query, schema: { type: integer, format: int64, minimum: 0 } }
+        - { name: maxSize, in: query, schema: { type: integer, format: int64, minimum: 0 } }
+        - { name: after, in: query, description: "Modified on or after (YYYY-MM-DD or RFC 3339)", schema: { type: string } }
+        - { name: before, in: query, description: "Modified on or before that day (YYYY-MM-DD) or before an RFC 3339 instant", schema: { type: string } }
+      responses:
+        "200":
+          description: Matches, newest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SearchResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /files/duplicates:
+    get:
+      tags: [files]
+      operationId: getDuplicateScan
+      summary: The caller's latest duplicate scan (state none when there is none)
+      responses:
+        "200":
+          description: Scan state and, when done, its report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DuplicateScan" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [files]
+      operationId: startDuplicateScan
+      summary: "Start a duplicate scan of a folder in the background: size, then SHA-256; nothing is deleted (one scan at a time per server)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [area]
+              properties:
+                area: { type: string, format: uuid }
+                path: { type: string }
+                minSize: { type: integer, format: int64, minimum: 0, description: Ignore smaller files }
+      responses:
+        "202":
+          description: Started
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DuplicateScan" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
+    delete:
+      tags: [files]
+      operationId: cancelDuplicateScan
+      summary: Cancel the caller's running scan or forget its report
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /files/trash:
     get:
       tags: [files]
@@ -2280,6 +2357,56 @@ components:
       additionalProperties: false
       properties:
         onConflict: { $ref: "#/components/schemas/OnConflict" }
+    SearchResult:
+      type: object
+      required: [areaId, path, items, scanned, truncated]
+      properties:
+        areaId: { type: string, format: uuid }
+        path: { type: string }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/FileEntry" }
+        scanned: { type: integer }
+        truncated: { type: boolean, description: "More than 1000 matches or 500000 entries walked: narrow the search" }
+    DuplicateGroup:
+      type: object
+      required: [size, sha256, items]
+      properties:
+        size: { type: integer, format: int64 }
+        sha256: { type: string }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/FileEntry" }
+    DuplicateReport:
+      type: object
+      required: [areaId, path, groups, files, hashedBytes, reclaimableBytes, truncated]
+      properties:
+        areaId: { type: string, format: uuid }
+        path: { type: string }
+        groups:
+          type: array
+          items: { $ref: "#/components/schemas/DuplicateGroup" }
+        files: { type: integer }
+        hashedBytes: { type: integer, format: int64 }
+        reclaimableBytes: { type: integer, format: int64, description: Freed by keeping one file per group }
+        truncated: { type: boolean }
+    DuplicateScan:
+      type: object
+      required: [state]
+      properties:
+        state: { type: string, enum: [none, running, done, failed, canceled] }
+        areaId: { type: string, format: uuid }
+        path: { type: string }
+        minSize: { type: integer, format: int64 }
+        startedAt: { type: string, format: date-time }
+        finishedAt: { type: [string, "null"], format: date-time }
+        doneBytes: { type: integer, format: int64 }
+        totalBytes: { type: integer, format: int64 }
+        error: { $ref: "#/components/schemas/ErrorCode" }
+        report:
+          oneOf:
+            - $ref: "#/components/schemas/DuplicateReport"
+            - type: "null"
     TrashPolicy:
       type: object
       required: [retentionDays]

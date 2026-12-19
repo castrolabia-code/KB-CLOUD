@@ -8,6 +8,8 @@
   import { bytes, dateTime } from "../lib/format";
   import { uploads, type UploadItem } from "../lib/uploads.svelte";
   import Gallery from "./Gallery.svelte";
+  import Search from "./Search.svelte";
+  import Duplicates from "./Duplicates.svelte";
   import DocViewer from "./DocViewer.svelte";
   import { isCover, viewKind } from "../lib/viewer";
   import { playQueue } from "../lib/player.svelte";
@@ -21,7 +23,7 @@
   let path = $state("");
   let listing = $state<FileListing | null>(null);
   let entries = $state<FileEntry[]>([]);
-  let mode = $state<"browse" | "trash" | "gallery">("browse");
+  let mode = $state<"browse" | "trash" | "gallery" | "search" | "dupes">("browse");
   let trash = $state<TrashItem[]>([]);
   let retention = $state(0);
   let retentionInput = $state(0);
@@ -315,7 +317,11 @@
     <span class="mine muted" title={t("web.quota.mineHint")}>{t("web.quota.mine", { used: bytes(mine.usedBytes) ?? "", quota: bytes(mine.quotaBytes) ?? "" })}</span>
   {/if}
   {#if mode === "browse"}
-    {#if root}<button onclick={() => (mode = "gallery")} title={t("web.gallery.hint")}>{t("web.gallery.open")}</button>{/if}
+    {#if root}
+      <button onclick={() => (mode = "search")}>{t("web.search.open")}</button>
+      <button onclick={() => (mode = "gallery")} title={t("web.gallery.hint")}>{t("web.gallery.open")}</button>
+      <button onclick={() => (mode = "dupes")}>{t("web.dupes.open")}</button>
+    {/if}
     <button onclick={() => showTrash()}>{t("web.files.trash")}</button>
   {:else}
     <button onclick={() => root && open(root, path)}>{t("web.files.backToFiles")}</button>
@@ -329,6 +335,14 @@
 {:else if mode === "gallery" && root}
   <section class="card">
     <Gallery area={root.areaId} {path} onOpenFolder={(f) => root && open(root, f)} onClose={() => (mode = "browse")} />
+  </section>
+{:else if mode === "search" && root}
+  <section class="card">
+    <Search area={root.areaId} {path} onOpenFolder={(f) => root && open(root, f)} onOpenFile={(f) => openFile(f)} onClose={() => (mode = "browse")} />
+  </section>
+{:else if mode === "dupes" && root}
+  <section class="card">
+    <Duplicates area={root.areaId} {path} onOpenFolder={(f) => root && open(root, f)} onClose={() => (mode = "browse")} />
   </section>
 {:else if mode === "trash"}
   <section class="card">
