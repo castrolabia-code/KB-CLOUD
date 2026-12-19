@@ -71,6 +71,14 @@ const (
 	VaultIncomplete   Code = "vault.incomplete"
 	VaultNotConfirmed Code = "vault.not_confirmed"
 
+	// Server backups (ADR-0034).
+	BackupNotFound         Code = "backup.not_found"
+	BackupBusy             Code = "backup.busy"
+	BackupInvalidDest      Code = "backup.invalid_dest"
+	BackupDestNotWritable  Code = "backup.dest_not_writable"
+	BackupNeedPassword     Code = "backup.need_password"
+	BackupSnapshotNotFound Code = "backup.snapshot_not_found"
+
 	AlbumNotFound     Code = "album.not_found"
 	AlbumItemNotFound Code = "album.item_not_found"
 	AlbumUserNotFound Code = "album.user_not_found"

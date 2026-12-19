@@ -109,7 +109,8 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
   }
   if (!res.ok) throw await toError(res);
   if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  const text = await res.text(); // 202 Accepted may come with no body
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 export const get = <T>(path: string) => api<T>("GET", path);

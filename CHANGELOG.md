@@ -8,6 +8,13 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - Identidad visual: paleta tomada del logo oficial (grafito, acero, plata, oro bronce), logo integrado en el inicio de sesión y en la cabecera del panel web y de la app WPF; etiquetas en versalitas espaciadas, cifras tabulares, oro sólo para la acción principal y la sección activa. Contraste AA verificado en tema oscuro y claro.
 - Licencia: el código pasa a Apache-2.0 (decisión de Castro Labs). Nombre y logo reservados como marcas (`NOTICE`, `TRADEMARKS.md`).
 
+### Added — Fase 12: copias del servidor
+- **Copias de seguridad** programadas a otro disco: archivos, base de datos, configuración e identidad del servidor cifrada con una contraseña que no se guarda; copias incrementales navegables, verificación, retención y aviso si el destino está en el mismo disco (ADR-0034).
+- **Restaurar** archivos o carpetas desde cualquier copia a una carpeta nueva (panel web) y el **servidor completo o mudarlo a otra PC** con `kbcloud-server restore --map ÁREA=CARPETA` (guía `docs/user-guides/copias-y-migracion.md`).
+
+### Fixed
+- Panel web: las acciones que el servidor acepta con «202» sin contenido ya no muestran un error falso.
+
 ### Added — Fase 11: herramientas de archivos
 - **Papelera** con días de conservación configurables, vaciado, restaurar varios y limpieza automática (ADR-0027).
 - **Búsqueda avanzada y duplicados** en el panel web (ADR-0028); **ZIP**: comprimir y extraer de forma segura (ADR-0029); **versiones** por carpeta (ADR-0030).

@@ -14,6 +14,8 @@
 | `storage relocate --id --path` | Nueva ruta tras cambio de letra (verifica el marcador) |
 | `storage remove --id` | Quita el área del registro; **no borra archivos** |
 | `db check` / `db backup [--out FILE]` | Integridad y copia consistente verificada |
+| `restore --from COPIA [--map ÁREA=CARPETA]… [--copy-files] [--keep-sessions] [--no-identity] [--password-stdin] [--json]` | Restaura el servidor completo desde una copia en un directorio de datos vacío (ver `copias-y-migracion.md`) |
+| `backup verify --snapshot COPIA` | Relee una copia y comprueba cada archivo y la base |
 | `init … --admin-user NOMBRE [--password-stdin]` | Crea además el administrador inicial |
 | `user list` | Cuentas, rol, estado, 2FA y fallos consecutivos |
 | `user add --username U --role admin\|standard\|guest [--display-name N] [--password-stdin]` | Crea una cuenta |

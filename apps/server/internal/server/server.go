@@ -6,6 +6,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/backup"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/events"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/files"
 	"log/slog"
@@ -152,6 +153,9 @@ func Run(ctx context.Context, opts Options) (err error) {
 	api.Drops = &drops.Service{DB: database.DB, Files: api.Files}
 	api.Vault = &vault.Service{DB: database.DB, Files: api.Files, Log: log}
 	api.Downloads = &downloads.Service{DB: database.DB, Files: api.Files, DataDir: cfg.DataDir(), Log: log, AllowPrivate: cfg.Downloads.AllowPrivateNetworks}
+	api.Backups = &backup.Service{DB: database, DataDir: cfg.DataDir(), Storage: sm, Files: api.Files, ServerID: id.ServerID,
+		ServerName: func() string { return cfg.ServerName }, Version: bi.Version, Log: log,
+		Notify: func(typ string, v any) { _ = hub.Publish(typ, v) }}
 
 	// Align partial uploads with what the database confirmed (ADR-0016).
 	api.Files.RecoverUploads(context.Background())
@@ -189,6 +193,8 @@ func Run(ctx context.Context, opts Options) (err error) {
 	}
 	startBackground(bgCtx, &wg, log, database, sm, authSvc, api, cfg, id, &certPtr)
 	api.Go(api.Downloads.Run) // download centre queue (ADR-0032)
+	api.Backups.Go = api.Go
+	api.Go(api.Backups.Run) // scheduled server backups (ADR-0034)
 
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- srv.ServeTLS(ln, "", "") }()

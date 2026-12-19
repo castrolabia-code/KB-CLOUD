@@ -48,6 +48,10 @@ Commands:
   storage list|add|relocate|remove|check        Manage storage areas
   user list|add|passwd|disable|enable|remove|totp-reset   Manage user accounts
   db check|backup --out FILE    Verify or back up the metadata database
+  backup verify --snapshot DIR  Re-read a server backup and check every file against its manifest
+  restore --from DIR [--map AREA=FOLDER]... [--copy-files] [--keep-sessions] [--no-identity] [--password-stdin]
+                                Rebuild a server from a backup (disaster recovery, moving to another PC);
+                                only into a data directory without a server
 
 Common flags:
   --data-dir DIR   Data directory (default: ` + "%s" + `)
@@ -102,6 +106,10 @@ func run(args []string) int {
 		err = cmdUser(rest)
 	case "db":
 		err = cmdDB(rest)
+	case "backup":
+		err = cmdBackup(rest)
+	case "restore":
+		err = cmdRestore(rest)
 	default:
 		fmt.Fprintf(os.Stderr, "unknown command %q\n\n", cmd)
 		fmt.Fprintf(os.Stderr, usage, config.DefaultDataDir())

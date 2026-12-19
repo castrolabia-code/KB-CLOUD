@@ -58,6 +58,16 @@ tags:
       disconnected area answers `storage.area_unavailable`, never an empty
       folder. There is no overwrite: on a name clash `onConflict` is `fail`
       (default) or `rename` ("name (2).ext").
+  - name: admin-backup
+    description: |
+      Server backups (ADR-0034). A plan copies the metadata database (consistent VACUUM INTO copy), config.json,
+      the server identity (only encrypted: X25519 public key of the backup password kept in the plan, so scheduled
+      runs need no password; only the password opens it again) and the chosen areas into
+      `<dest>/KB-CLOUD-Backup/server-<id>/<YYYY-MM-DD_HHMMSS>/`. Each snapshot is a complete browsable folder;
+      unchanged files are hard links to the previous one (incremental). A manifest keeps size, time and SHA-256
+      of every file. Unfinished uploads are never copied; trash and versions are optional. The destination must
+      be an existing folder outside every area and the data folder. Deleting a plan never deletes copies.
+      Long tasks (backup, verify, restore) run in the background, one at a time (`backup.busy`).
   - name: vault
     description: |
       Per-user encrypted vault (ADR-0033). Encryption is done BY THE SERVER (AES-256-GCM in 64 KiB
@@ -648,6 +658,259 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /admin/backups:
+    get:
+      tags: [admin-backup]
+      operationId: listBackupPlans
+      summary: Backup plans, the running task and the last file restore
+      responses:
+        "200":
+          description: Plans
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, active, lastRestore]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/BackupPlan" } }
+                  active:
+                    oneOf:
+                      - { type: "null" }
+                      - $ref: "#/components/schemas/BackupActivity"
+                  lastRestore:
+                    oneOf:
+                      - { type: "null" }
+                      - $ref: "#/components/schemas/BackupRestoreResult"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [admin-backup]
+      operationId: createBackupPlan
+      summary: Create a plan (needs `password`, or `noIdentity` true to leave the identity out)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BackupPlanInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupPlan" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422":
+          description: Destination not usable (`backup.invalid_dest`, `backup.dest_not_writable`) or password missing (`backup.need_password`)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /admin/backups/check:
+    post:
+      tags: [admin-backup]
+      operationId: checkBackupDestination
+      summary: Check a destination and whether it shares a physical disk with the data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dest]
+              properties:
+                dest: { type: string }
+                areas: { type: array, items: { type: string } }
+      responses:
+        "200":
+          description: Usable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sameDisk: { type: [boolean, "null"], description: null when it cannot be told }
+                  freeBytes: { type: [integer, "null"], format: int64 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422":
+          description: Not usable (`backup.invalid_dest`, `backup.dest_not_writable`)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /admin/backups/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [admin-backup]
+      operationId: getBackupPlan
+      summary: One plan
+      responses:
+        "200":
+          description: Plan
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupPlan" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [admin-backup]
+      operationId: updateBackupPlan
+      summary: Change a plan (missing fields keep their value; `password` sets a new backup password)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BackupPlanInput" }
+      responses:
+        "200":
+          description: Plan
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupPlan" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+    delete:
+      tags: [admin-backup]
+      operationId: deleteBackupPlan
+      summary: Delete the plan (the copies already written stay on disk)
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/backups/{id}/runs:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [admin-backup]
+      operationId: listBackupRuns
+      summary: Latest 50 runs (backups and verifications), newest first
+      responses:
+        "200":
+          description: Runs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/BackupRun" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/backups/{id}/run:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [admin-backup]
+      operationId: runBackupNow
+      summary: Make a backup now, in the background
+      responses:
+        "202": { description: Started }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/backups/{id}/verify:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [admin-backup]
+      operationId: verifyBackup
+      summary: Re-read a snapshot (the newest by default) against its manifest, in the background
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                snapshot: { type: string }
+      responses:
+        "202": { description: Started }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /admin/backups/{id}/snapshots:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [admin-backup]
+      operationId: listBackupSnapshots
+      summary: Complete snapshots found at the destination, newest first
+      responses:
+        "200":
+          description: Snapshots
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/BackupSnapshot" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+  /admin/backups/{id}/snapshots/{name}/browse:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+      - { name: name, in: path, required: true, schema: { type: string } }
+      - { name: areaId, in: query, required: true, schema: { type: string } }
+      - { name: path, in: query, required: false, schema: { type: string } }
+    get:
+      tags: [admin-backup]
+      operationId: browseBackupSnapshot
+      summary: List a folder of an area inside a snapshot
+      responses:
+        "200":
+          description: Entries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { type: string }
+                        isDir: { type: boolean }
+                        size: { type: integer, format: int64 }
+                        modified: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /admin/backups/{id}/snapshots/{name}/restore:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+      - { name: name, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [admin-backup]
+      operationId: restoreFromBackup
+      summary: Copy a file or folder of a snapshot into a NEW folder of an area (nothing is replaced), in the background
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [areaId, targetAreaId, name]
+              properties:
+                areaId: { type: string, description: area inside the snapshot }
+                path: { type: string, description: 'file or folder inside it (empty = the whole area)' }
+                targetAreaId: { type: string }
+                targetPath: { type: string, description: existing folder that receives the new one }
+                name: { type: string, description: name of the new folder ("name (2)" when taken) }
+      responses:
+        "202": { description: Started; see `lastRestore` in the plan list }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /admin/storage/areas:
     get:
       tags: [admin-storage]
@@ -2665,6 +2928,12 @@ components:
         - vault.damaged
         - vault.incomplete
         - vault.not_confirmed
+        - backup.not_found
+        - backup.busy
+        - backup.invalid_dest
+        - backup.dest_not_writable
+        - backup.need_password
+        - backup.snapshot_not_found
         - album.not_found
         - album.item_not_found
         - album.user_not_found
@@ -3248,6 +3517,110 @@ components:
         openUntil: { type: [string, "null"], format: date-time }
         pausedUntil: { type: [string, "null"], format: date-time }
         createdAt: { type: [string, "null"], format: date-time }
+    BackupPlanInput:
+      type: object
+      properties:
+        name: { type: string, maxLength: 64 }
+        dest: { type: string, description: existing absolute folder outside every area and the data folder }
+        areas: { type: array, items: { type: string } }
+        includeVersions: { type: boolean, default: true }
+        includeTrash: { type: boolean, default: false }
+        everyHours: { type: integer, enum: [0, 6, 12, 24, 168], description: 0 = manual only }
+        at: { type: string, description: '"HH:MM" local time for daily and weekly plans; "" clears' }
+        keep: { type: integer, minimum: 1, maximum: 365, description: complete copies kept }
+        enabled: { type: boolean }
+        password: { type: string, writeOnly: true, description: backup password that protects the server identity }
+        noIdentity: { type: boolean, description: leave the identity out (restores need devices to pair again) }
+    BackupPlan:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        dest: { type: string }
+        areas: { type: array, items: { type: string } }
+        includeVersions: { type: boolean }
+        includeTrash: { type: boolean }
+        everyHours: { type: integer }
+        at: { type: [string, "null"] }
+        keep: { type: integer }
+        protected: { type: boolean, description: "the identity is included, encrypted" }
+        enabled: { type: boolean }
+        nextRunAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        lastRun:
+          oneOf:
+            - { type: "null" }
+            - $ref: "#/components/schemas/BackupRun"
+        lastOk: { type: [string, "null"], format: date-time }
+        destAvailable: { type: boolean, description: false when the disk is disconnected }
+        freeBytes: { type: [integer, "null"], format: int64 }
+        sameDisk: { type: [boolean, "null"], description: the destination shares a physical disk with the data; null = unknown }
+    BackupRun:
+      type: object
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [backup, verify] }
+        state: { type: string, enum: [running, ok, warning, failed] }
+        snapshot: { type: [string, "null"] }
+        startedAt: { type: string, format: date-time }
+        finishedAt: { type: [string, "null"], format: date-time }
+        files: { type: integer, format: int64 }
+        bytes: { type: integer, format: int64 }
+        copiedFiles: { type: integer, format: int64 }
+        copiedBytes: { type: integer, format: int64 }
+        linkedFiles: { type: integer, format: int64, description: unchanged files shared with the previous copy }
+        problems: { type: integer, format: int64, description: "skipped, damaged or missing files" }
+        error: { type: [string, "null"], description: "no_space, not_writable, dest, foreign, database, damaged, interrupted, internal" }
+        notes: { type: array, items: { type: string } }
+    BackupActivity:
+      type: object
+      properties:
+        planId: { type: string }
+        kind: { type: string, enum: [backup, verify, restore] }
+        startedAt: { type: string, format: date-time }
+        progress:
+          type: object
+          properties:
+            phase: { type: string }
+            files: { type: integer, format: int64 }
+            totalFiles: { type: integer, format: int64 }
+            bytes: { type: integer, format: int64 }
+            totalBytes: { type: integer, format: int64 }
+    BackupRestoreResult:
+      type: object
+      properties:
+        planId: { type: string }
+        snapshot: { type: string }
+        entry: { type: ["object", "null"] }
+        files: { type: integer }
+        skipped: { type: integer }
+        error: { type: [string, "null"] }
+        at: { type: string, format: date-time }
+    BackupSnapshot:
+      type: object
+      properties:
+        name: { type: string }
+        serverName: { type: string }
+        version: { type: string }
+        startedAt: { type: string, format: date-time }
+        finishedAt: { type: string, format: date-time }
+        identity: { type: string, enum: [encrypted, public-only] }
+        sources:
+          type: array
+          items:
+            type: object
+            properties:
+              areaId: { type: string }
+              name: { type: string }
+              path: { type: string }
+              dir: { type: string }
+        files: { type: integer, format: int64 }
+        bytes: { type: integer, format: int64 }
+        copiedBytes: { type: integer, format: int64 }
+        linkedFiles: { type: integer, format: int64 }
+        skipped: { type: integer, format: int64 }
+        notes: { type: array, items: { type: string } }
     VaultFile:
       type: object
       required: [id, name, size, received, state, modified, createdAt, chunkSize]

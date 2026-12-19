@@ -387,3 +387,7 @@ func (m *Manager) Unregister(ctx context.Context, actor, id string) error {
 	_ = audit.Record(ctx, m.DB, audit.Entry{Actor: actor, Action: "storage.unregistered", Target: id, Success: true})
 	return nil
 }
+
+// IsProtected reports whether p is a system location that must never hold
+// KB-CLOUD data (an area or a backup destination).
+func IsProtected(p string) bool { return isProtected(p) }

@@ -91,3 +91,26 @@ func HostUptime() *time.Duration {
 	}
 	return &d
 }
+
+// PhysicalDisks names the physical disks holding path ("disk0" on Windows,
+// "sda" on Linux), or nil when it cannot be told (network share, container
+// overlay, unsupported platform). Used to warn when a backup would land on
+// the same disk as the data it protects.
+func PhysicalDisks(path string) []string { return physicalDisks(path) }
+
+// SameDisk reports whether a and b share a physical disk; known is false when
+// either could not be resolved.
+func SameDisk(a, b string) (same, known bool) {
+	da, db := PhysicalDisks(a), PhysicalDisks(b)
+	if len(da) == 0 || len(db) == 0 {
+		return false, false
+	}
+	for _, x := range da {
+		for _, y := range db {
+			if x == y {
+				return true, true
+			}
+		}
+	}
+	return false, true
+}

@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/backup"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/events"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/files"
 	"log/slog"
@@ -48,6 +49,7 @@ type API struct {
 	Drops     *drops.Service     // file request links (ADR-0031)
 	Downloads *downloads.Service // download centre (ADR-0032)
 	Vault     *vault.Service     // encrypted vault (ADR-0033)
+	Backups   *backup.Service    // server backups (ADR-0034)
 	// Go runs long background work bound to the server's lifetime (cancelled
 	// and awaited on shutdown). Nil runs it with a background context.
 	Go func(func(ctx context.Context))
@@ -154,6 +156,7 @@ func (a *API) Handler() http.Handler {
 	admin.HandleFunc("GET /api/v1/admin/connectivity", a.connectivity)
 	admin.HandleFunc("PUT /api/v1/admin/connectivity/public-url", a.setPublicURL)
 	admin.HandleFunc("POST /api/v1/admin/connectivity/check", a.checkPublicURL)
+	a.backupRoutes(admin)
 	admin.HandleFunc("GET /api/v1/admin/storage/areas", a.listAreas)
 	admin.HandleFunc("POST /api/v1/admin/storage/areas", a.createArea)
 	admin.HandleFunc("GET /api/v1/admin/storage/areas/{id}", a.getArea)
