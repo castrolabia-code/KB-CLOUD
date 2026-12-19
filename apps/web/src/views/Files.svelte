@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import {
-    ApiError, del, fileQuery, get, post,
+    ApiError, del, fileQuery, get, post, put,
     type FileEntry, type FileListing, type FileRoot, type OnConflict, type TrashItem, type User, type UserUsage,
   } from "../lib/api";
   import { t, tError } from "../lib/i18n.svelte";
@@ -23,6 +23,10 @@
   let entries = $state<FileEntry[]>([]);
   let mode = $state<"browse" | "trash" | "gallery">("browse");
   let trash = $state<TrashItem[]>([]);
+  let retention = $state(0);
+  let retentionInput = $state(0);
+  let trashSel = $state<Set<string>>(new Set());
+  let trashBytes = $derived(trash.reduce((n, it) => n + (it.size ?? 0), 0));
   let loaded = $state(false);
   let error = $state("");
   let notice = $state("");
@@ -163,7 +167,10 @@
     error = "";
     if (!keepNotice) notice = "";
     try {
-      trash = (await get<{ items: TrashItem[] }>("/files/trash")).items;
+      const res = await get<{ items: TrashItem[]; retentionDays: number }>("/files/trash");
+      trash = res.items;
+      retention = retentionInput = res.retentionDays;
+      trashSel = new Set([...trashSel].filter((id) => trash.some((it) => it.id === id)));
       mode = "trash";
     } catch (e) { error = tError(e); }
   }
@@ -175,6 +182,49 @@
   async function purge(it: TrashItem) {
     if (!confirm(t("web.files.confirmPurge", { name: it.name }))) return;
     if (await run(() => del(`/files/trash/${it.id}`), t("web.files.purged"))) await showTrash(true);
+  }
+
+  async function restorePicked() {
+    const items = trash.filter((it) => trashSel.has(it.id));
+    busy = true; error = ""; notice = "";
+    let ok = 0;
+    const failed: string[] = [];
+    for (const it of items) {
+      try {
+        try { await post(`/files/trash/${it.id}/restore`, { onConflict: "fail" }); }
+        catch (e) {
+          // Never overwrite: a name clash keeps both, as in a single restore.
+          if (e instanceof ApiError && e.code === "file.exists") await post(`/files/trash/${it.id}/restore`, { onConflict: "rename" });
+          else throw e;
+        }
+        ok++;
+      } catch (e) { failed.push(t("web.files.restoreFailed", { name: it.name, error: tError(e) })); }
+    }
+    busy = false;
+    trashSel = new Set();
+    await showTrash(true);
+    notice = ok ? t("web.files.restoredMany", { count: ok }) : "";
+    error = failed.join(" ");
+  }
+
+  function togglePick(id: string) {
+    const next = new Set(trashSel);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    trashSel = next;
+  }
+
+  async function emptyTrash() {
+    if (!confirm(t("web.files.confirmEmpty", { count: trash.length }))) return;
+    const res = await run(() => del<{ purged: number; freedBytes: number }>("/files/trash"), "");
+    if (res) {
+      await showTrash(true);
+      notice = t("web.files.emptied", { count: res.purged, size: bytes(res.freedBytes) ?? "" });
+    }
+  }
+
+  async function saveRetention(e: SubmitEvent) {
+    e.preventDefault();
+    if (await run(() => put("/admin/files/trash-policy", { retentionDays: Number(retentionInput) }), t("web.files.retentionSaved"))) await showTrash(true);
   }
 
   // Uploads (ADR-0016)
@@ -283,18 +333,34 @@
 {:else if mode === "trash"}
   <section class="card">
     <h2>{t("web.files.trash")}</h2>
-    <p class="muted">{t("web.files.trashHint")}</p>
+    <p class="muted">{retention > 0 ? t("web.files.trashRetention", { days: retention }) : t("web.files.trashHint")}</p>
+    {#if me.role === "admin"}
+      <form class="row" onsubmit={saveRetention}>
+        <label>{t("web.files.retentionLabel")}
+          <input type="number" min="0" max="3650" step="1" required bind:value={retentionInput} class="days" />
+        </label>
+        <button type="submit" disabled={busy || Number(retentionInput) === retention}>{t("web.files.retentionSave")}</button>
+      </form>
+    {/if}
     {#if trash.length === 0}
       <p class="muted">{t("web.files.trashEmpty")}</p>
     {:else}
+      <div class="row">
+        <span class="muted">{t("web.files.trashTotal", { count: trash.length, size: bytes(trashBytes) ?? "" })}</span>
+        <span class="spacer"></span>
+        <button disabled={busy || trashSel.size === 0} onclick={restorePicked}>{t("web.files.restoreSelected", { count: trashSel.size })}</button>
+        {#if me.role === "admin"}<button class="danger" disabled={busy} onclick={emptyTrash}>{t("web.files.emptyTrash")}</button>{/if}
+      </div>
       <div class="table-wrap"><table>
-        <thead><tr><th>{t("web.files.name")}</th><th>{t("web.files.location")}</th><th>{t("web.files.size")}</th><th>{t("web.files.deletedAt")}</th><th></th></tr></thead>
+        <thead><tr><th><input type="checkbox" aria-label={t("web.files.selectAll")} checked={trashSel.size === trash.length}
+          onchange={(e) => (trashSel = new Set(e.currentTarget.checked ? trash.map((it) => it.id) : []))} /></th><th>{t("web.files.name")}</th><th>{t("web.files.location")}</th><th>{t("web.files.size")}</th><th>{t("web.files.deletedAt")}</th><th></th></tr></thead>
         <tbody>
           {#each trash as it (it.id)}
             <tr>
+              <td><input type="checkbox" aria-label={it.name} checked={trashSel.has(it.id)} onchange={() => togglePick(it.id)} /></td>
               <td><span class="kind" aria-hidden="true">{it.isDir ? "▸" : ""}</span>{it.name}</td>
               <td><span class="muted">{areaName(it.areaId)}</span> <code>/{it.originalPath}</code></td>
-              <td class="num">{it.isDir ? "" : bytes(it.size)}</td>
+              <td class="num">{it.size == null ? "" : bytes(it.size)}</td>
               <td>{dateTime(it.deletedAt)}</td>
               <td><div class="row end">
                 <button class="small" disabled={busy} onclick={() => restore(it)}>{t("web.files.restore")}</button>
@@ -458,6 +524,7 @@
 {/if}
 
 <style>
+  .days { width: 7em; }
   .mine { font-size: 0.85rem; }
   .main { position: relative; }
   .main.dropping { outline: 2px dashed var(--kb-primary); outline-offset: -6px; }

@@ -60,6 +60,9 @@ type Config struct {
 	// (ADR-0020/0021). Nothing here opens ports or changes the router.
 	Remote RemoteConfig `json:"remote"`
 
+	// Trash holds the trash policy (Phase 11, ADR-0027).
+	Trash TrashConfig `json:"trash"`
+
 	// dataDir is not serialised: it is where the file was loaded from.
 	dataDir string
 }
@@ -69,6 +72,15 @@ type Config struct {
 type RemoteConfig struct {
 	PublicURL string `json:"publicUrl,omitempty"`
 }
+
+// TrashConfig: RetentionDays > 0 permanently deletes trash items older than
+// that; 0 (the default) never deletes anything automatically.
+type TrashConfig struct {
+	RetentionDays int `json:"retentionDays"`
+}
+
+// MaxTrashRetentionDays bounds the policy (10 years).
+const MaxTrashRetentionDays = 3650
 
 // ValidatePublicURL accepts "" or an https URL with a host, an optional port
 // and no path, query or credentials.
@@ -157,6 +169,9 @@ func (c *Config) Validate() error {
 	}
 	if err := ValidatePublicURL(c.Remote.PublicURL); err != nil {
 		errs = append(errs, err)
+	}
+	if c.Trash.RetentionDays < 0 || c.Trash.RetentionDays > MaxTrashRetentionDays {
+		errs = append(errs, fmt.Errorf("trash.retentionDays must be 0-%d", MaxTrashRetentionDays))
 	}
 	if c.Port < 1 || c.Port > 65535 {
 		errs = append(errs, fmt.Errorf("port %d out of range", c.Port))

@@ -91,6 +91,8 @@ func (s *Service) trashLocked(ctx context.Context, a Actor, areaID string, parts
 	if !item.IsDir {
 		n := fi.Size()
 		item.Size = &n
+	} else if n, _, err := s.treeSize(ctx, root, []string{storage.TrashDirName, id, trashPayload}, nil); err == nil {
+		item.Size = &n // folders too, so the trash can show the space it holds
 	}
 	isDir := 0
 	if item.IsDir {
@@ -263,4 +265,68 @@ func (s *Service) Purge(ctx context.Context, a Actor, id string) (err error) {
 	s.dropPrefix(ctx, t.AreaID, storage.TrashDirName+"/"+id, freed)
 	_, err = s.DB.ExecContext(ctx, `DELETE FROM trash_items WHERE id=?`, id)
 	return err
+}
+
+// System is the actor of automatic maintenance (trash retention).
+var System = Actor{ID: "system", Role: RoleAdmin}
+
+// EmptyTrash permanently deletes every trash item of an area, or of all areas
+// when areaID is "" (admin only, on explicit request). Items of a disconnected
+// area are skipped, never forgotten.
+func (s *Service) EmptyTrash(ctx context.Context, a Actor, areaID string) (purged int, freed int64, err error) {
+	if !a.admin() {
+		return 0, 0, ErrAccessDenied
+	}
+	q, args := `SELECT id, COALESCE(size_bytes,0) FROM trash_items`, []any{}
+	if areaID != "" {
+		q += ` WHERE area_id=?`
+		args = append(args, areaID)
+	}
+	return s.purgeAll(ctx, a, q, args...)
+}
+
+// PurgeExpired applies the retention policy: items deleted more than days ago
+// are permanently removed. days <= 0 does nothing.
+func (s *Service) PurgeExpired(ctx context.Context, days int) (purged int, freed int64, err error) {
+	if days <= 0 {
+		return 0, 0, nil
+	}
+	cutoff := time.Now().UTC().AddDate(0, 0, -days).Format("2006-01-02T15:04:05.000Z")
+	return s.purgeAll(ctx, System, `SELECT id, COALESCE(size_bytes,0) FROM trash_items WHERE deleted_at < ?`, cutoff)
+}
+
+func (s *Service) purgeAll(ctx context.Context, a Actor, q string, args ...any) (purged int, freed int64, err error) {
+	rows, err := s.DB.QueryContext(ctx, q, args...)
+	if err != nil {
+		return 0, 0, err
+	}
+	type it struct {
+		id   string
+		size int64
+	}
+	var list []it
+	for rows.Next() {
+		var x it
+		if err := rows.Scan(&x.id, &x.size); err != nil {
+			rows.Close()
+			return 0, 0, err
+		}
+		list = append(list, x)
+	}
+	rows.Close()
+	var firstErr error
+	for _, x := range list {
+		if ctx.Err() != nil {
+			return purged, freed, ctx.Err()
+		}
+		if err := s.Purge(ctx, a, x.id); err != nil {
+			if firstErr == nil && !errors.Is(err, storage.ErrAreaUnavailable) {
+				firstErr = err
+			}
+			continue
+		}
+		purged++
+		freed += x.size
+	}
+	return purged, freed, firstErr
 }

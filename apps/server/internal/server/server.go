@@ -258,6 +258,10 @@ func startBackground(ctx context.Context, wg *sync.WaitGroup, log *slog.Logger, 
 	})
 	every("maintenance", 6*time.Hour, func() {
 		api.Files.ExpireUploads(ctx)
+		// Trash retention (ADR-0027): only when the administrator set a policy.
+		if n, freed, err := api.Files.PurgeExpired(ctx, api.TrashRetentionDays()); n > 0 || err != nil {
+			log.Info("trash retention applied", "items", n, "bytes", freed, "err", err)
+		}
 		n, err := audit.Prune(ctx, database, time.Duration(cfg.Log.RetainDays)*24*time.Hour)
 		if err != nil {
 			log.Warn("activity log prune failed", "err", err)

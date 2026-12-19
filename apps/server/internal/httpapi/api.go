@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/albums"
@@ -47,7 +48,8 @@ type API struct {
 	// StreamHeartbeat overrides the event-stream heartbeat (tests); zero = default.
 	StreamHeartbeat time.Duration
 
-	remote connState // public URL and last reachability check (connectivity.go)
+	remote    connState    // public URL and last reachability check (connectivity.go)
+	trashDays atomic.Int64 // trash retention in days, 0 = keep (ADR-0027)
 }
 
 // MetricsCache holds the latest CPU and network samples, refreshed by a
@@ -99,6 +101,7 @@ func (m *MetricsCache) CPU() *float64 {
 // Handler builds the HTTP handler tree.
 func (a *API) Handler() http.Handler {
 	a.SyncRemote()
+	a.trashDays.Store(int64(a.Cfg.Trash.RetentionDays))
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/health", a.health)
 	mux.HandleFunc("GET /api/v1/server/info", a.serverInfo)
@@ -150,6 +153,8 @@ func (a *API) Handler() http.Handler {
 	admin.HandleFunc("POST /api/v1/admin/storage/areas/{id}/scan", a.scanUsage)
 	admin.HandleFunc("GET /api/v1/admin/files/grants", a.listGrants)
 	admin.HandleFunc("PUT /api/v1/admin/files/grants", a.setGrant)
+	admin.HandleFunc("GET /api/v1/admin/files/trash-policy", a.getTrashPolicy)
+	admin.HandleFunc("PUT /api/v1/admin/files/trash-policy", a.setTrashPolicy)
 	admin.HandleFunc("DELETE /api/v1/admin/files/grants", a.deleteGrant)
 	mux.Handle("/api/v1/admin/", a.requireAuth(requireAdmin(admin)))
 

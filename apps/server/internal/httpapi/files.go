@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/apierr"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/audit"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/config"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/files"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/storage"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/thumbs"
@@ -37,6 +39,7 @@ func (a *API) fileRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/files/trash", a.trashList)
 	mux.HandleFunc("POST /api/v1/files/trash/{id}/restore", a.trashRestore)
 	mux.HandleFunc("DELETE /api/v1/files/trash/{id}", a.trashPurge)
+	mux.HandleFunc("DELETE /api/v1/files/trash", a.trashEmpty)
 	mux.HandleFunc("GET /api/v1/files/usage", a.myUsage)
 	mux.HandleFunc("POST /api/v1/files/uploads", a.uploadCreate)
 	mux.HandleFunc("GET /api/v1/files/uploads", a.uploadList)
@@ -497,7 +500,7 @@ func (a *API) trashList(w http.ResponseWriter, r *http.Request) {
 		fileError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+	writeJSON(w, http.StatusOK, map[string]any{"items": items, "retentionDays": a.TrashRetentionDays()})
 }
 
 type restoreReq struct {
@@ -531,6 +534,57 @@ func (a *API) trashPurge(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// trashEmpty permanently deletes the trash of one area, or of all (admin, on request).
+func (a *API) trashEmpty(w http.ResponseWriter, r *http.Request) {
+	if !principal(r).IsAdmin() {
+		apierr.Write(w, r, http.StatusForbidden, apierr.Forbidden, "administrator role required")
+		return
+	}
+	n, freed, err := a.Files.EmptyTrash(r.Context(), actor(r), r.URL.Query().Get("area"))
+	if err != nil && n == 0 {
+		fileError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"purged": n, "freedBytes": freed})
+}
+
+// TrashRetentionDays is the current trash policy (0 = never delete automatically).
+func (a *API) TrashRetentionDays() int { return int(a.trashDays.Load()) }
+
+func (a *API) getTrashPolicy(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]int{"retentionDays": a.TrashRetentionDays()})
+}
+
+func (a *API) setTrashPolicy(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		RetentionDays *int `json:"retentionDays"`
+	}
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if req.RetentionDays == nil || *req.RetentionDays < 0 || *req.RetentionDays > config.MaxTrashRetentionDays {
+		apierr.Write(w, r, http.StatusBadRequest, apierr.BadRequest, "retentionDays must be 0-3650")
+		return
+	}
+	d := *req.RetentionDays
+	// The configuration is saved under the same lock as the other settings, so no change is lost.
+	a.remote.mu.Lock()
+	next := *a.Cfg
+	next.Trash.RetentionDays = d
+	err := config.Save(a.Cfg.DataDir(), &next)
+	if err == nil {
+		a.Cfg.Trash.RetentionDays = d
+	}
+	a.remote.mu.Unlock()
+	if err != nil {
+		apierr.Write(w, r, http.StatusInternalServerError, apierr.Internal, "could not save the configuration")
+		return
+	}
+	a.trashDays.Store(int64(d))
+	_ = audit.Record(r.Context(), a.DB, audit.Entry{Actor: principal(r).User.ID, Action: "trash.policy_set", Target: strconv.Itoa(d), Success: true, RemoteIP: remoteIP(r)})
+	writeJSON(w, http.StatusOK, map[string]int{"retentionDays": d})
 }
 
 func (a *API) listGrants(w http.ResponseWriter, r *http.Request) {

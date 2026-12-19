@@ -1056,11 +1056,14 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, retentionDays]
                 properties:
                   items:
                     type: array
                     items: { $ref: "#/components/schemas/TrashItem" }
+                  retentionDays:
+                    type: integer
+                    description: Items older than this many days are purged automatically; 0 = never
         "401": { $ref: "#/components/responses/Unauthorized" }
     post:
       tags: [files]
@@ -1082,6 +1085,29 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Unprocessable" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
+    delete:
+      tags: [files]
+      operationId: emptyTrash
+      summary: "Permanently delete every trash item of one area, or of all areas (admin role; cannot be undone)"
+      parameters:
+        - name: area
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Emptied; unavailable areas are skipped
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [purged, freedBytes]
+                properties:
+                  purged: { type: integer }
+                  freedBytes: { type: integer, format: int64 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/AreaUnavailable" }
   /files/trash/{id}/restore:
     parameters:
@@ -1537,6 +1563,37 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /admin/files/trash-policy:
+    get:
+      tags: [admin-storage]
+      operationId: getTrashPolicy
+      summary: Trash retention policy (0 = items are kept until someone deletes them)
+      responses:
+        "200":
+          description: Policy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrashPolicy" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [admin-storage]
+      operationId: setTrashPolicy
+      summary: Set the trash retention; older items are purged by the maintenance task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TrashPolicy" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrashPolicy" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /admin/files/grants:
     get:
       tags: [admin-storage]
@@ -2223,6 +2280,11 @@ components:
       additionalProperties: false
       properties:
         onConflict: { $ref: "#/components/schemas/OnConflict" }
+    TrashPolicy:
+      type: object
+      required: [retentionDays]
+      properties:
+        retentionDays: { type: integer, minimum: 0, maximum: 3650 }
     TrashItem:
       type: object
       required: [id, areaId, originalPath, name, isDir, size, deletedAt]
