@@ -46,6 +46,8 @@ las carpetas sincronizadas como alternativa si Windows (por ejemplo X-Lite) no t
   `KbCloud.Client.Drive` y tiene pruebas en cualquier sistema; la interoperabilidad, en `KbCloud.CloudFiles`.
 - Una prueba de punta a punta corre en **Windows real** en el CI (windows-latest) contra el motor real: listar,
   descargar, subir nuevo y editado, renombrar, borrar a la papelera, cambios del servidor, liberar espacio.
+- Windows lista una carpeta cuando se **recorre** (como hace el Explorador), no cuando un programa abre directamente
+  una ruta más profunda dentro de una carpeta nunca abierta; en ese caso la ruta todavía no existe hasta recorrerla.
 - Pendiente de validación real: Windows 10/11 del usuario, antivirus, archivos grandes de video y programas que
   guardan reemplazando el archivo (Office). Iconos de estado y menú «Mantener siempre en este dispositivo» del
   Explorador requieren además el registro de proveedor del shell (StorageProvider), que no se incluye en esta versión.

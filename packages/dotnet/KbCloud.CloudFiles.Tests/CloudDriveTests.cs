@@ -86,6 +86,9 @@ public sealed class CloudDriveTests(ServerFixture server) : IClassFixture<Server
             // Opening folders lists them from the server; nothing is downloaded yet.
             var top = Path.Combine(_root, localName);
             Assert.Contains(top, Directory.GetDirectories(_root));
+            // Like the Explorer, browse each folder before going into it: Windows lists a folder when it is
+            // enumerated, not when a path below it is opened directly.
+            Assert.Equal(["docs", "top.txt"], Directory.GetFileSystemEntries(top).Select(Path.GetFileName).Order());
             var docs = Path.Combine(top, "docs");
             Assert.Equal(["a.bin", "sub"], Directory.GetFileSystemEntries(docs).Select(Path.GetFileName).Order());
             var a = Path.Combine(docs, "a.bin");
@@ -95,6 +98,7 @@ public sealed class CloudDriveTests(ServerFixture server) : IClassFixture<Server
 
             // Reading downloads exactly the server bytes.
             Assert.Equal(big, await File.ReadAllBytesAsync(a, ct));
+            Assert.Equal(["b.txt"], Directory.GetFileSystemEntries(Path.Combine(docs, "sub")).Select(Path.GetFileName));
             Assert.Equal("bee", await File.ReadAllTextAsync(Path.Combine(docs, "sub", "b.txt"), ct));
 
             // A new local file is uploaded and becomes part of the drive.
