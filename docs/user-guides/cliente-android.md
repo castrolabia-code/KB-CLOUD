@@ -61,6 +61,12 @@ móviles" puede gastar mucho de tu plan. "Sólo mientras se carga" espera al car
 - Android puede demorar el backup para ahorrar batería; la pantalla muestra cuántas faltan y si hubo algún problema
   (por ejemplo, espacio lleno en el servidor).
 
+## Galería
+En cualquier carpeta tocá **Galería**: aparecen las fotos y videos de esa carpeta y de todas sus subcarpetas
+(por ejemplo, todo lo respaldado), del más nuevo al más viejo, agrupados por mes. Tocá una foto para verla grande;
+**Anterior / Siguiente** para pasar, **Descargar** para guardarla en el teléfono y **Abrir su carpeta** para ir a donde
+está. Los videos se descargan y se abren con el reproductor del teléfono. Las fotos HEIC aparecen sin miniatura.
+
 ## Desde afuera de casa
 Con **Tailscale** en el teléfono y en el servidor podés usar KB-CLOUD con datos móviles o desde cualquier Wi-Fi.
 Ver la guía [Acceso desde afuera](acceso-remoto.md). La forma más fácil de sumar el servidor es escanear con la cámara el

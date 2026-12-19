@@ -130,3 +130,13 @@ internal data class RenameRequest(val area: String, val path: String, val newNam
 
 @Serializable
 internal data class RestoreRequest(val onConflict: String? = null)
+
+/** A photo or video found under a folder (GET /files/media); kind is image or video. */
+@Serializable
+data class MediaItem(val name: String, val path: String, val size: Long? = null, val modified: String, val kind: String) {
+    val isVideo get() = kind == "video"
+    fun entry() = FileEntry(name, path, isDir = false, size = size, modified = modified)
+}
+
+@Serializable
+data class MediaPage(val areaId: String, val path: String, val items: List<MediaItem>, val total: Int, val offset: Int, val truncated: Boolean = false)

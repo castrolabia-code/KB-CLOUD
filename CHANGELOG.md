@@ -9,6 +9,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - Licencia: el código pasa a Apache-2.0 (decisión de Castro Labs). Nombre y logo reservados como marcas (`NOTICE`, `TRADEMARKS.md`).
 
 ### Added — Fase 10: backup de fotos y videos (Android)
+- **Galería** en el panel web y en la app Android (ADR-0024): fotos y videos de una carpeta y todas sus subcarpetas, agrupados por mes, con miniaturas que genera el servidor (guardadas en caché), visor a pantalla completa, búsqueda por nombre (web), descargar y "abrir su carpeta". HEIC y videos se muestran sin miniatura.
 - **Backup automático de fotos y videos** desde el teléfono (ADR-0023): elegís la carpeta de la nube y los álbumes; se suben los originales, ordenados por año y mes, cada pocas horas, al sacar fotos nuevas y con "Respaldar ahora". Sólo con Wi-Fi salvo que permitas datos móviles (con aviso), opcionalmente sólo cargando. Nunca borra nada del teléfono; lo ya respaldado no se vuelve a subir, ni tras reinstalar.
 
 ### Added — Fase 09: carpetas sincronizadas

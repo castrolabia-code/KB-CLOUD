@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isNotEnabled
@@ -112,7 +113,7 @@ class ScreensTest {
             compose.onAllNodesWithText("←").onFirst().performClick()
 
             // Rename and trash from the long-press menu, then restore from the trash.
-            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(4) // header, up, folder, informe, notas: below the fold on a small screen
+            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(5) // header, up, gallery, folder, informe, notas: below the fold on a small screen
             click("notas.txt") // a tap opens the file menu (long-press does too, for folders)
             click(t("web.files.rename"))
             compose.onAllNodes(hasSetTextAction()).onLast().performTextReplacement("notas 2026.txt")
@@ -127,6 +128,20 @@ class ScreensTest {
             snap("android-trash")
             click(t("web.files.restore"))
             waitText(t("web.files.restored"))
+            compose.onAllNodesWithText("←").onFirst().performClick()
+
+            // Gallery: photos of the folder and its subfolders by month, with server thumbnails and a viewer.
+            click(t("web.gallery.open"))
+            waitText("Diciembre 2026")
+            compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription("playa-1.jpg")).fetchSemanticsNodes().isNotEmpty() }
+            snap("android-gallery")
+            compose.onAllNodes(hasContentDescription("playa-1.jpg")).onFirst().performClick()
+            waitText(t("web.gallery.openFolder"))
+            compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription("playa-1.jpg")).fetchSemanticsNodes().isNotEmpty() }
+            snap("android-viewer")
+            click(t("web.gallery.next") + " ›")
+            waitText("playa-2.jpg")
+            click("✕")
             compose.onAllNodesWithText("←").onFirst().performClick()
 
             // Photo backup: the open folder becomes the destination; without media permission it asks for it.
@@ -189,6 +204,16 @@ class ScreensTest {
                 override fun open(offset: Long) = ByteArrayInputStream(bytes, offset.toInt(), bytes.size - offset.toInt())
             }, root.areaId, root.path)
         }
+        // Photos in a subfolder, taken in two months: the gallery finds them from the top folder.
+        for ((i, month) in listOf("2026-12-06", "2026-12-02", "2026-11-14").withIndex()) {
+            val bytes = testJpeg(intArrayOf(0x3d7f8a, 0xc9a74a, 0x8a5a9e)[i])
+            api.upload(object : UploadSource {
+                override val name = "playa-${i + 1}.jpg"
+                override val size = bytes.size.toLong()
+                override val modified = "${month}T12:00:00Z"
+                override fun open(offset: Long) = ByteArrayInputStream(bytes, offset.toInt(), bytes.size - offset.toInt())
+            }, root.areaId, root.path.let { if (it.isEmpty()) "Vacaciones 2026" else "$it/Vacaciones 2026" })
+        }
         api.logout()
     }
 
@@ -213,4 +238,16 @@ class ScreensTest {
         val node: SemanticsNodeInteraction = compose.onAllNodes(isRoot()).onFirst()
         File(dir, "$name.png").outputStream().use { node.captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+}
+
+/** A small landscape-shaped JPEG of one colour with a lighter disc, made with the JDK's encoder. */
+internal fun testJpeg(rgb: Int): ByteArray {
+    val img = java.awt.image.BufferedImage(640, 420, java.awt.image.BufferedImage.TYPE_INT_RGB)
+    val g = img.createGraphics()
+    g.color = java.awt.Color(rgb)
+    g.fillRect(0, 0, 640, 420)
+    g.color = java.awt.Color(rgb).brighter()
+    g.fillOval(120, 60, 300, 300)
+    g.dispose()
+    return java.io.ByteArrayOutputStream().also { javax.imageio.ImageIO.write(img, "jpg", it) }.toByteArray()
 }

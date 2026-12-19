@@ -239,6 +239,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.Folder(m: AppModel, o
             }
             HorizontalDivider()
         }
+        item {
+            // Photos and videos of this folder and its subfolders, by month (ADR-0024).
+            Row(Modifier.fillMaxWidth().combinedClickableCompat(enabled = !m.busy) { m.showGallery() }.padding(16.dp)) {
+                Text("🖼", Modifier.width(36.dp))
+                Text(t("web.gallery.open"))
+            }
+            HorizontalDivider()
+        }
         if (l.entries.isEmpty()) item { Text(t("web.files.emptyFolder"), Modifier.padding(16.dp)) }
         items(l.entries, key = { it.path }) { e ->
             Row(

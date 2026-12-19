@@ -169,6 +169,17 @@ class ServerIntegrationTest {
             assertArrayEquals(data.copyOfRange(have.toInt(), data.size), rest)
         }
 
+        // Gallery: photos under a folder, newest first, with server-made JPEG previews.
+        File(areaDir, "2026/12").mkdirs()
+        File(areaDir, "2026/12/playa.jpg").writeBytes(testJpeg(0x3d7f8a))
+        File(areaDir, "2026/12/raro.heic").writeBytes(ByteArray(100))
+        val media = api.media(root.areaId, root.path)
+        assertEquals(listOf("playa.jpg", "raro.heic").sorted(), media.items.map { it.name }.sorted())
+        assertTrue(media.items.all { it.kind == "image" && it.path.startsWith("2026/12/") })
+        val thumb = api.thumbnail(root.areaId, "2026/12/playa.jpg", 256)
+        assertTrue(thumb.size > 100 && thumb[0] == 0xFF.toByte() && thumb[1] == 0xD8.toByte())
+        try { api.thumbnail(root.areaId, "2026/12/raro.heic", 256); fail() } catch (e: ApiException) { assertEquals("file.no_preview", e.code) }
+
         // A revoked session cannot be resumed.
         api.logout()
         val again = KbApi(api.endpoint, store)

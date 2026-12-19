@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.sync.withPermit
 import com.castrolabs.kbcloud.KbApp
 import com.castrolabs.kbcloud.backup.Album
 import com.castrolabs.kbcloud.backup.Backup
@@ -48,6 +49,7 @@ sealed interface Screen {
     data object Transfers : Screen
     data object Trash : Screen
     data object Backup : Screen
+    data object Gallery : Screen
 }
 
 /** All screen state. API calls are blocking and run on Dispatchers.IO; state changes on the main thread. */
@@ -263,6 +265,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         is Screen.Transfers -> { screen = Screen.Files; true }
         is Screen.Trash -> { screen = Screen.Files; true }
         is Screen.Backup -> { screen = Screen.Files; true }
+        is Screen.Gallery -> { if (viewing != null) viewing = null else screen = Screen.Files; true }
         is Screen.Files -> up()
         is Screen.Trust -> { screen = Screen.Connect; true }
         is Screen.Login -> { screen = Screen.Connect; true }
@@ -478,6 +481,74 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun showTransfers() { screen = Screen.Transfers }
+
+    // ---- gallery (ADR-0024) ----
+
+    /** Photos and videos under the open folder, newest first; null while loading. */
+    var media by mutableStateOf<List<com.castrolabs.kbcloud.core.MediaItem>?>(null)
+        private set
+    var mediaTotal by mutableStateOf(0)
+        private set
+    var mediaTruncated by mutableStateOf(false)
+        private set
+    /** Index in [media] of the photo shown full screen. */
+    var viewing by mutableStateOf<Int?>(null)
+    private var mediaFolder: Pair<String, String>? = null
+    private val thumbs = object : android.util.LruCache<String, android.graphics.Bitmap>((Runtime.getRuntime().maxMemory() / 8).toInt()) {
+        override fun sizeOf(key: String, value: android.graphics.Bitmap) = value.byteCount
+    }
+    private val thumbSlots = kotlinx.coroutines.sync.Semaphore(4)
+
+    fun showGallery() = op {
+        val r = root ?: return@op
+        val dir = listing?.path ?: r.path
+        message = null
+        viewing = null
+        screen = Screen.Gallery
+        if (mediaFolder != r.areaId to dir) {
+            media = null
+            mediaFolder = r.areaId to dir
+        }
+        val page = io { api!!.media(r.areaId, dir) }
+        media = page.items
+        mediaTotal = page.total
+        mediaTruncated = page.truncated
+    }
+
+    fun moreMedia() = op {
+        val (area, dir) = mediaFolder ?: return@op
+        val have = media ?: return@op
+        val page = io { api!!.media(area, dir, offset = have.size) }
+        media = have + page.items
+        mediaTotal = page.total
+    }
+
+    /** The server's preview of [item], cached in memory; null when it has none (videos, HEIC, errors). */
+    suspend fun thumbnail(item: com.castrolabs.kbcloud.core.MediaItem, size: Int): android.graphics.Bitmap? {
+        val area = mediaFolder?.first ?: return null
+        if (item.isVideo) return null
+        val key = "$area|${item.path}|${item.modified}|$size"
+        thumbs.get(key)?.let { return it }
+        val a = api ?: return null
+        return thumbSlots.withPermit {
+            try {
+                io { a.thumbnail(area, item.path, size).let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) } }
+                    ?.also { thumbs.put(key, it) }
+            } catch (e: ApiException) {
+                null
+            } catch (e: java.io.IOException) {
+                null
+            }
+        }
+    }
+
+    /** Leaves the gallery for the folder that holds [item]. */
+    fun openFolderOf(item: com.castrolabs.kbcloud.core.MediaItem) = op {
+        val r = root ?: return@op
+        viewing = null
+        screen = Screen.Files
+        load(r, item.path.substringBeforeLast('/', ""))
+    }
 
     // ---- photo and video backup (ADR-0023) ----
 

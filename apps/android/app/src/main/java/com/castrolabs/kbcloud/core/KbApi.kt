@@ -106,6 +106,17 @@ class KbApi(val endpoint: ServerEndpoint, private val tokens: TokenStore, http: 
     fun stat(area: String, path: String): FileEntry =
         call("GET", "files/stat", null, FileEntry.serializer(), query = mapOf("area" to area, "path" to path))!!
 
+    /** Photos and videos under [path] and its subfolders, newest first. */
+    fun media(area: String, path: String, offset: Int = 0, limit: Int = 300): MediaPage =
+        call("GET", "files/media", null, MediaPage.serializer(), query = mapOf("area" to area, "path" to path, "offset" to "$offset", "limit" to "$limit"))!!
+
+    /** A JPEG preview made by the server ([size] 256 or 1024); 415 file.no_preview for formats it cannot read. */
+    fun thumbnail(area: String, path: String, size: Int): ByteArray =
+        execute(authenticated = true) { Request.Builder().url(url("files/thumbnail", mapOf("area" to area, "path" to path, "size" to "$size"))).get() }.use { res ->
+            ensureSuccess(res)
+            res.body.bytes()
+        }
+
     fun mkdir(area: String, path: String, name: String): FileEntry =
         call("POST", "files/mkdir", json(MkdirRequest.serializer(), MkdirRequest(area, path, name)), FileEntry.serializer())!!
 

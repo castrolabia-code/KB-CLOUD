@@ -25,6 +25,7 @@ import com.castrolabs.kbcloud.ui.KbTheme
 import com.castrolabs.kbcloud.ui.LoginScreen
 import com.castrolabs.kbcloud.ui.Screen
 import com.castrolabs.kbcloud.ui.TransfersScreen
+import com.castrolabs.kbcloud.ui.GalleryScreen
 import com.castrolabs.kbcloud.ui.TrashScreen
 import com.castrolabs.kbcloud.ui.TrustScreen
 
@@ -52,6 +53,7 @@ class MainActivity : ComponentActivity() {
                         Screen.Transfers -> TransfersScreen(m)
                         Screen.Backup -> BackupScreen(m)
                         Screen.Trash -> TrashScreen(m)
+                        Screen.Gallery -> GalleryScreen(m)
                     }
                 }
             }
