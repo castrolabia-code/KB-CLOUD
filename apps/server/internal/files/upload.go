@@ -77,6 +77,10 @@ type NewUpload struct {
 	SHA256     string
 	OnConflict string
 	Modified   string // RFC 3339, optional
+	// Kind says who opens the session: "" or "client" (apps), "drop" (file
+	// request links) or "download" (download centre). Only client sessions are
+	// listed by ListUploads.
+	Kind string
 }
 
 // UploadResult is a published upload.
@@ -193,6 +197,13 @@ func (s *Service) CreateUpload(ctx context.Context, a Actor, n NewUpload) (u *Up
 	if pol != PolicyFail && pol != PolicyRename && pol != PolicyReplace {
 		return nil, ErrUploadInvalid
 	}
+	kind := n.Kind
+	if kind == "" {
+		kind = "client"
+	}
+	if kind != "client" && kind != "drop" && kind != "download" {
+		return nil, ErrUploadInvalid
+	}
 	sum := strings.ToLower(n.SHA256)
 	if n.Size < 0 || (sum != "" && !hexSHA.MatchString(sum)) {
 		return nil, ErrUploadInvalid
@@ -241,8 +252,8 @@ func (s *Service) CreateUpload(ctx context.Context, a Actor, n NewUpload) (u *Up
 		return nil, mapErr(err)
 	}
 	f.Close()
-	_, err = s.DB.ExecContext(ctx, `INSERT INTO uploads(id,user_id,area_id,dir,name,size_bytes,sha256_expected,hash_state,on_conflict,modified_at)
-		VALUES(?,?,?,?,?,?,?,?,?,?)`, id, a.ID, n.AreaID, apiPath(dir), n.Name, n.Size, nullStr(sum), saveHash(newHash()), string(pol), mod)
+	_, err = s.DB.ExecContext(ctx, `INSERT INTO uploads(id,user_id,area_id,dir,name,size_bytes,sha256_expected,hash_state,on_conflict,modified_at,kind)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?)`, id, a.ID, n.AreaID, apiPath(dir), n.Name, n.Size, nullStr(sum), saveHash(newHash()), string(pol), mod, kind)
 	if err != nil {
 		return nil, err
 	}
@@ -255,9 +266,10 @@ func (s *Service) GetUpload(ctx context.Context, a Actor, id string) (*Upload, e
 	return s.ownUpload(ctx, a, id, true)
 }
 
-// ListUploads returns the actor's open sessions, newest first.
+// ListUploads returns the actor's open sessions from apps, newest first
+// (sessions of file request links and downloads are not theirs to resume).
 func (s *Service) ListUploads(ctx context.Context, a Actor) ([]Upload, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT `+uploadCols+` FROM uploads WHERE user_id=? ORDER BY created_at DESC`, a.ID)
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+uploadCols+` FROM uploads WHERE user_id=? AND kind='client' ORDER BY created_at DESC`, a.ID)
 	if err != nil {
 		return nil, err
 	}

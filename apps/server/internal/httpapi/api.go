@@ -20,6 +20,7 @@ import (
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/config"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/db"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/downloads"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/drops"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/identity"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/storage"
@@ -31,19 +32,20 @@ import (
 
 // API holds handler dependencies.
 type API struct {
-	Cfg     *config.Config
-	DB      *db.DB
-	ID      *identity.Identity
-	Storage *storage.Manager
-	Files   *files.Service
-	Albums  *albums.Service
-	Auth    *auth.Service
-	Log     *slog.Logger
-	Started time.Time
-	Metrics *MetricsCache
-	Events  *events.Hub    // live events (ADR-0013); nil disables the stream
-	Thumbs  *thumbs.Cache  // photo thumbnails (ADR-0024); nil: no previews
-	Drops   *drops.Service // file request links (ADR-0031)
+	Cfg       *config.Config
+	DB        *db.DB
+	ID        *identity.Identity
+	Storage   *storage.Manager
+	Files     *files.Service
+	Albums    *albums.Service
+	Auth      *auth.Service
+	Log       *slog.Logger
+	Started   time.Time
+	Metrics   *MetricsCache
+	Events    *events.Hub        // live events (ADR-0013); nil disables the stream
+	Thumbs    *thumbs.Cache      // photo thumbnails (ADR-0024); nil: no previews
+	Drops     *drops.Service     // file request links (ADR-0031)
+	Downloads *downloads.Service // download centre (ADR-0032)
 	// Go runs long background work bound to the server's lifetime (cancelled
 	// and awaited on shutdown). Nil runs it with a background context.
 	Go func(func(ctx context.Context))
@@ -128,6 +130,7 @@ func (a *API) Handler() http.Handler {
 	a.fileRoutes(user)
 	a.albumRoutes(user)
 	a.dropOwnerRoutes(user)
+	a.downloadRoutes(user)
 	for _, p := range []string{"/api/v1/files/", "/api/v1/albums", "/api/v1/albums/", "/api/v1/auth/logout", "/api/v1/auth/me", "/api/v1/auth/password", "/api/v1/auth/sessions", "/api/v1/auth/sessions/", "/api/v1/auth/totp/"} {
 		mux.Handle(p, a.requireAuth(user))
 	}

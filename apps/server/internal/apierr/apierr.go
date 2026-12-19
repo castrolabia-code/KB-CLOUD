@@ -54,6 +54,12 @@ const (
 	DropLimit     Code = "drop.limit_exceeded"
 	DropThrottled Code = "drop.throttled"
 
+	DownloadNotFound   Code = "download.not_found"
+	DownloadInvalidURL Code = "download.invalid_url"
+	DownloadBlocked    Code = "download.blocked"
+	DownloadQueueFull  Code = "download.queue_full"
+	DownloadState      Code = "download.state"
+
 	AlbumNotFound     Code = "album.not_found"
 	AlbumItemNotFound Code = "album.item_not_found"
 	AlbumUserNotFound Code = "album.user_not_found"

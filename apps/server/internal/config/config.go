@@ -63,6 +63,9 @@ type Config struct {
 	// Trash holds the trash policy (Phase 11, ADR-0027).
 	Trash TrashConfig `json:"trash"`
 
+	// Downloads configures the download centre (Phase 11, ADR-0032).
+	Downloads DownloadsConfig `json:"downloads"`
+
 	// dataDir is not serialised: it is where the file was loaded from.
 	dataDir string
 }
@@ -77,6 +80,14 @@ type RemoteConfig struct {
 // that; 0 (the default) never deletes anything automatically.
 type TrashConfig struct {
 	RetentionDays int `json:"retentionDays"`
+}
+
+// DownloadsConfig: AllowPrivateNetworks lets the download centre reach
+// addresses of the local network and VPN (10/8, 172.16/12, 192.168/16, fc00::/7,
+// 100.64/10). Off by default (SSRF). Loopback, link-local and multicast stay
+// blocked whatever this says.
+type DownloadsConfig struct {
+	AllowPrivateNetworks bool `json:"allowPrivateNetworks"`
 }
 
 // MaxTrashRetentionDays bounds the policy (10 years).

@@ -24,6 +24,7 @@ import (
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/config"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/db"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/downloads"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/drops"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/httpapi"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/identity"
@@ -148,6 +149,7 @@ func Run(ctx context.Context, opts Options) (err error) {
 
 	api.Albums = &albums.Service{DB: database.DB, Files: api.Files}
 	api.Drops = &drops.Service{DB: database.DB, Files: api.Files}
+	api.Downloads = &downloads.Service{DB: database.DB, Files: api.Files, DataDir: cfg.DataDir(), Log: log, AllowPrivate: cfg.Downloads.AllowPrivateNetworks}
 
 	// Align partial uploads with what the database confirmed (ADR-0016).
 	api.Files.RecoverUploads(context.Background())
@@ -184,6 +186,7 @@ func Run(ctx context.Context, opts Options) (err error) {
 		go func() { defer wg.Done(); f(bgCtx) }()
 	}
 	startBackground(bgCtx, &wg, log, database, sm, authSvc, api, cfg, id, &certPtr)
+	api.Go(api.Downloads.Run) // download centre queue (ADR-0032)
 
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- srv.ServeTLS(ln, "", "") }()

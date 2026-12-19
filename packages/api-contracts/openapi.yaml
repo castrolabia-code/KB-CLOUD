@@ -58,6 +58,16 @@ tags:
       disconnected area answers `storage.area_unavailable`, never an empty
       folder. There is no overwrite: on a name clash `onConflict` is `fail`
       (default) or `rename` ("name (2).ext").
+  - name: downloads
+    description: |
+      Download centre (ADR-0032): a persistent queue of HTTP/HTTPS downloads into the caller's folders,
+      run by the server (at most `maxActive` at once) as the caller, with its access and quota. Priorities
+      (-1, 0, 1), pause and resume (with `Range` when the remote server supports it), per-download speed limit,
+      up to `maxAttempts` automatic attempts with backoff, optional SHA-256 verification before publishing.
+      A taken name is kept apart as "name (2)"; nothing is replaced and nothing is executed. Loopback,
+      link-local, multicast and reserved addresses are always refused, and local network / VPN addresses unless
+      `downloads.allowPrivateNetworks` is set in config.json; the check is made on the address actually
+      dialled, for every redirect (at most 10, never https → http). No proxy from the environment is used.
   - name: drop
     description: |
       File request links ("buzón", ADR-0031). No account: the link's token goes in the
@@ -1312,6 +1322,158 @@ paths:
         "204": { description: Revoked }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /files/downloads:
+    get:
+      tags: [downloads]
+      operationId: listDownloads
+      summary: "The caller's downloads (all for admins): queue first, then the log of finished ones"
+      responses:
+        "200":
+          description: Downloads
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, maxActive, maxAttempts, allowPrivateNetworks]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Download" } }
+                  maxActive: { type: integer }
+                  maxAttempts: { type: integer }
+                  allowPrivateNetworks: { type: boolean }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [downloads]
+      operationId: createDownload
+      summary: Queue a download into a folder the caller can write to
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewDownload" }
+      responses:
+        "201":
+          description: Queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Download" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "429":
+          description: Too many unfinished downloads (`download.queue_full`)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    delete:
+      tags: [downloads]
+      operationId: clearDownloads
+      summary: Remove the caller's finished entries from the log (never the files)
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [removed]
+                properties:
+                  removed: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /files/downloads/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [downloads]
+      operationId: getDownload
+      summary: One download, with live progress while running
+      responses:
+        "200":
+          description: Download
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Download" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [downloads]
+      operationId: updateDownload
+      summary: Change the priority or the speed limit of an unfinished download
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                priority: { type: integer, minimum: -1, maximum: 1 }
+                speedLimit: { type: integer, format: int64, minimum: 0, description: "Bytes per second, 0 = none" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Download" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [downloads]
+      operationId: removeDownload
+      summary: Remove a finished entry from the log (never the file); unfinished ones answer `download.state`
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /files/downloads/{id}/pause:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [downloads]
+      operationId: pauseDownload
+      summary: "Pause a queued or running download, keeping what arrived"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Download" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /files/downloads/{id}/resume:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [downloads]
+      operationId: resumeDownload
+      summary: "Put a paused or failed download back in the queue; it continues where it stopped when the remote server allows ranges"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Download" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /files/downloads/{id}/cancel:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [downloads]
+      operationId: cancelDownload
+      summary: "Stop a download for good and delete its partial data; the entry stays as cancelled"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Download" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /drop/info:
     get:
       tags: [drop]
@@ -2256,6 +2418,11 @@ components:
         - drop.not_found
         - drop.limit_exceeded
         - drop.throttled
+        - download.not_found
+        - download.invalid_url
+        - download.blocked
+        - download.queue_full
+        - download.state
         - album.not_found
         - album.item_not_found
         - album.user_not_found
@@ -2827,6 +2994,45 @@ components:
         modified: { type: string, format: date-time }
         createdBy: { type: string }
         createdAt: { type: string, format: date-time, description: When it was replaced }
+    Download:
+      type: object
+      required: [id, userId, areaId, path, name, url, priority, state, size, received, sha256, speedLimit, attempts, nextTryAt,
+                 error, errorDetail, resultName, createdAt, updatedAt, finishedAt, bytesPerSec]
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        areaId: { type: string, format: uuid }
+        path: { type: string, description: Destination folder }
+        name: { type: string, description: "Requested name; empty = from the server or the URL" }
+        url: { type: string }
+        priority: { type: integer, minimum: -1, maximum: 1 }
+        state: { type: string, enum: [queued, running, paused, done, failed, cancelled] }
+        size: { type: [integer, "null"], format: int64 }
+        received: { type: integer, format: int64 }
+        sha256: { type: [string, "null"] }
+        speedLimit: { type: integer, format: int64 }
+        attempts: { type: integer }
+        nextTryAt: { type: [string, "null"], format: date-time, description: "Queued and waiting to retry until then" }
+        error:
+          type: [string, "null"]
+          enum: [blocked, http_status, network, stalled, too_large, hash_mismatch, no_space, storage, redirects, access, internal, null]
+        errorDetail: { type: [string, "null"] }
+        resultName: { type: [string, "null"], description: Name the file got in the folder }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        finishedAt: { type: [string, "null"], format: date-time }
+        bytesPerSec: { type: [integer, "null"], format: int64 }
+    NewDownload:
+      type: object
+      required: [url, areaId, path]
+      properties:
+        url: { type: string, maxLength: 2048, description: "http or https, without credentials" }
+        areaId: { type: string, format: uuid }
+        path: { type: string }
+        name: { type: string }
+        sha256: { type: string, pattern: "^[0-9a-fA-F]{64}$" }
+        priority: { type: integer, minimum: -1, maximum: 1, default: 0 }
+        speedLimit: { type: integer, format: int64, minimum: 0, default: 0 }
     FileRequest:
       type: object
       required: [id, ownerId, areaId, path, title, expiresAt, maxBytes, maxFiles, usedBytes, usedFiles, revokedAt, lastUsedAt, createdAt, active]

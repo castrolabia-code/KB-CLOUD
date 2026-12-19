@@ -84,7 +84,12 @@
     "version.not_found": "Essa versão não foi encontrada (pode ter sido removida pela política de retenção).",
     "drop.not_found": "Este link não existe ou não é mais válido (expirou, foi revogado ou foi usado por completo).",
     "drop.limit_exceeded": "O limite de tamanho ou de quantidade de arquivos deste link seria excedido.",
-    "drop.throttled": "Muitos links inválidos a partir deste endereço. Aguarde alguns minutos."
+    "drop.throttled": "Muitos links inválidos a partir deste endereço. Aguarde alguns minutos.",
+    "download.not_found": "Esse download não foi encontrado.",
+    "download.invalid_url": "O endereço não é válido: precisa começar com http:// ou https:// e não ter usuário nem senha.",
+    "download.blocked": "Por segurança, nada é baixado desse endereço (rede interna ou endereço reservado).",
+    "download.queue_full": "Você tem downloads demais sem terminar. Espere alguns terminarem.",
+    "download.state": "O download não está num estado que permita essa ação."
   },
   "storage": {
     "status": {
@@ -137,7 +142,8 @@
       "activity": "Atividade",
       "account": "Minha conta",
       "connectivity": "Conectividade remota",
-      "albums": "Álbuns"
+      "albums": "Álbuns",
+      "downloads": "Downloads"
     },
     "login": {
       "useRecovery": "Usar um código de recuperação",
@@ -607,6 +613,73 @@
       "sent": "Enviado",
       "waiting": "Aguardando",
       "privacy": "Não feche esta página até que todos os arquivos digam \"Enviado\". Se a conexão cair, o envio tenta de novo sozinho."
+    },
+    "downloads": {
+      "intro": "Cole um link e o servidor baixa direto na sua pasta, mesmo se você fechar esta página ou desligar o computador. Se for interrompido, continua de onde parou quando o site permite. Os arquivos baixados nunca são abertos nem executados sozinhos.",
+      "new": "Novo download",
+      "noFolder": "Você não tem nenhuma pasta onde possa salvar arquivos.",
+      "url": "Endereço (URL)",
+      "area": "Local",
+      "folder": "Pasta",
+      "folderHint": "Vazio = a raiz; ex.: Downloads/ISO",
+      "priority": "Prioridade",
+      "prio": {
+        "1": "Alta",
+        "0": "Normal",
+        "-1": "Baixa"
+      },
+      "name": "Nome do arquivo",
+      "nameHint": "Vazio = o que o site indicar",
+      "limit": "Velocidade máxima (MiB/s, 0 = sem limite)",
+      "sha256": "SHA-256 esperado (opcional)",
+      "sha256Hint": "Se informado, o arquivo só é salvo se coincidir",
+      "more": "Mais opções",
+      "less": "Menos opções",
+      "add": "Baixar",
+      "queued": "Download adicionado à fila.",
+      "safety": "Por segurança, o servidor não baixa da sua rede local, da VPN nem de endereços internos: só da Internet.",
+      "safetyLan": "O administrador também permitiu baixar da rede local e da VPN. Nunca do próprio servidor nem de endereços reservados.",
+      "queue": "Fila",
+      "empty": "Não há downloads pendentes.",
+      "progress": "{got} de {total}",
+      "speed": "{speed}/s",
+      "limited": "limite {speed}/s",
+      "pause": "Pausar",
+      "resume": "Retomar",
+      "cancel": "Cancelar",
+      "confirmCancel": "Cancelar este download? O que já foi baixado é apagado.",
+      "retrying": "Tentando de novo (tentativa {n} de {max})",
+      "log": "Histórico",
+      "logEmpty": "Nenhum download terminou ainda.",
+      "clear": "Limpar histórico",
+      "file": "Arquivo",
+      "result": "Resultado",
+      "size": "Tamanho",
+      "when": "Terminou",
+      "verified": "SHA-256 verificado",
+      "retry": "Tentar de novo",
+      "remove": "Tirar do histórico",
+      "state": {
+        "queued": "Aguardando",
+        "running": "Baixando",
+        "paused": "Pausado",
+        "done": "Baixado",
+        "failed": "Falhou",
+        "cancelled": "Cancelado"
+      },
+      "err": {
+        "blocked": "Endereço não permitido (interno ou reservado).",
+        "http_status": "O site respondeu com um erro",
+        "network": "A conexão falhou.",
+        "stalled": "O site parou de enviar dados.",
+        "too_large": "O arquivo não informa o tamanho e passa do máximo (4 GiB).",
+        "hash_mismatch": "O SHA-256 não coincide: o arquivo não foi salvo.",
+        "no_space": "Sem espaço ou uma cota foi excedida.",
+        "storage": "O local não está disponível (disco desconectado?).",
+        "redirects": "Redirecionamentos demais.",
+        "access": "Você não tem mais permissão de escrita nessa pasta, ou ela não existe.",
+        "internal": "Erro inesperado."
+      }
     }
   },
   "admin": {

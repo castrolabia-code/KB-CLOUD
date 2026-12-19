@@ -84,7 +84,12 @@
     "version.not_found": "No se encontró esa versión (puede haber sido eliminada por la política de retención).",
     "drop.not_found": "Este enlace no existe o ya no es válido (venció, fue revocado o se usó por completo).",
     "drop.limit_exceeded": "Se superaría el límite de tamaño o de cantidad de archivos de este enlace.",
-    "drop.throttled": "Demasiados enlaces inválidos desde esta dirección. Esperá unos minutos."
+    "drop.throttled": "Demasiados enlaces inválidos desde esta dirección. Esperá unos minutos.",
+    "download.not_found": "No se encontró esa descarga.",
+    "download.invalid_url": "La dirección no es válida: tiene que empezar con http:// o https:// y no llevar usuario ni contraseña.",
+    "download.blocked": "Por seguridad no se descarga desde esa dirección (red interna o dirección reservada).",
+    "download.queue_full": "Tenés demasiadas descargas sin terminar. Esperá a que terminen algunas.",
+    "download.state": "La descarga no está en un estado que permita esa acción."
   },
   "storage": {
     "status": {
@@ -137,7 +142,8 @@
       "activity": "Actividad",
       "account": "Mi cuenta",
       "connectivity": "Conectividad remota",
-      "albums": "Álbumes"
+      "albums": "Álbumes",
+      "downloads": "Descargas"
     },
     "login": {
       "useRecovery": "Usar un código de recuperación",
@@ -607,6 +613,73 @@
       "sent": "Enviado",
       "waiting": "En espera",
       "privacy": "No cierres esta página hasta que todos los archivos digan «Enviado». Si se corta la conexión, la subida se reintenta sola."
+    },
+    "downloads": {
+      "intro": "Pegá un enlace y el servidor lo descarga directo a tu carpeta, aunque cierres esta página o apagues tu computadora. Si se corta, sigue donde quedó cuando el sitio lo permite. Los archivos descargados nunca se abren ni se ejecutan solos.",
+      "new": "Nueva descarga",
+      "noFolder": "No tenés ninguna carpeta donde puedas guardar archivos.",
+      "url": "Dirección (URL)",
+      "area": "Ubicación",
+      "folder": "Carpeta",
+      "folderHint": "Vacío = la raíz; ej.: Descargas/ISO",
+      "priority": "Prioridad",
+      "prio": {
+        "1": "Alta",
+        "0": "Normal",
+        "-1": "Baja"
+      },
+      "name": "Nombre del archivo",
+      "nameHint": "Vacío = el que indique el sitio",
+      "limit": "Velocidad máxima (MiB/s, 0 = sin límite)",
+      "sha256": "SHA-256 esperado (opcional)",
+      "sha256Hint": "Si lo ponés, el archivo solo se guarda si coincide",
+      "more": "Más opciones",
+      "less": "Menos opciones",
+      "add": "Descargar",
+      "queued": "Descarga agregada a la cola.",
+      "safety": "Por seguridad, el servidor no descarga desde tu red local, la VPN ni direcciones internas: solo desde Internet.",
+      "safetyLan": "El administrador permitió descargar también desde la red local y la VPN. Nunca desde el propio servidor ni direcciones reservadas.",
+      "queue": "En cola",
+      "empty": "No hay descargas pendientes.",
+      "progress": "{got} de {total}",
+      "speed": "{speed}/s",
+      "limited": "límite {speed}/s",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "cancel": "Cancelar",
+      "confirmCancel": "¿Cancelar esta descarga? Se borra lo ya descargado.",
+      "retrying": "Reintentando (intento {n} de {max})",
+      "log": "Historial",
+      "logEmpty": "Todavía no terminó ninguna descarga.",
+      "clear": "Limpiar historial",
+      "file": "Archivo",
+      "result": "Resultado",
+      "size": "Tamaño",
+      "when": "Terminó",
+      "verified": "SHA-256 verificado",
+      "retry": "Reintentar",
+      "remove": "Quitar del historial",
+      "state": {
+        "queued": "En espera",
+        "running": "Descargando",
+        "paused": "En pausa",
+        "done": "Descargado",
+        "failed": "Falló",
+        "cancelled": "Cancelada"
+      },
+      "err": {
+        "blocked": "Dirección no permitida (red interna o reservada).",
+        "http_status": "El sitio respondió con un error",
+        "network": "Falló la conexión.",
+        "stalled": "El sitio dejó de enviar datos.",
+        "too_large": "El archivo no informa su tamaño y supera el máximo (4 GiB).",
+        "hash_mismatch": "El SHA-256 no coincide: el archivo no se guardó.",
+        "no_space": "No hay espacio o se superó una cuota.",
+        "storage": "La ubicación no está disponible (¿disco desconectado?).",
+        "redirects": "Demasiadas redirecciones.",
+        "access": "Ya no tenés permiso de escritura en esa carpeta, o la carpeta no existe.",
+        "internal": "Error inesperado."
+      }
     }
   },
   "admin": {

@@ -84,7 +84,12 @@
     "version.not_found": "That version was not found (it may have been removed by the retention policy).",
     "drop.not_found": "This link does not exist or is no longer valid (it expired, was revoked or is used up).",
     "drop.limit_exceeded": "This link's size or file count limit would be exceeded.",
-    "drop.throttled": "Too many invalid links from this address. Wait a few minutes."
+    "drop.throttled": "Too many invalid links from this address. Wait a few minutes.",
+    "download.not_found": "That download was not found.",
+    "download.invalid_url": "The address is not valid: it must start with http:// or https:// and carry no user or password.",
+    "download.blocked": "For safety, nothing is downloaded from that address (internal network or reserved address).",
+    "download.queue_full": "You have too many unfinished downloads. Wait for some to finish.",
+    "download.state": "The download is not in a state that allows that action."
   },
   "storage": {
     "status": {
@@ -137,7 +142,8 @@
       "activity": "Activity",
       "account": "My account",
       "connectivity": "Remote connectivity",
-      "albums": "Albums"
+      "albums": "Albums",
+      "downloads": "Downloads"
     },
     "login": {
       "useRecovery": "Use a recovery code",
@@ -607,6 +613,73 @@
       "sent": "Sent",
       "waiting": "Waiting",
       "privacy": "Do not close this page until every file says \"Sent\". If the connection drops, the upload retries by itself."
+    },
+    "downloads": {
+      "intro": "Paste a link and the server downloads it straight into your folder, even if you close this page or turn your computer off. If it is interrupted it continues where it stopped when the site allows it. Downloaded files are never opened or run by themselves.",
+      "new": "New download",
+      "noFolder": "You have no folder where you can save files.",
+      "url": "Address (URL)",
+      "area": "Location",
+      "folder": "Folder",
+      "folderHint": "Empty = the root; e.g. Downloads/ISO",
+      "priority": "Priority",
+      "prio": {
+        "1": "High",
+        "0": "Normal",
+        "-1": "Low"
+      },
+      "name": "File name",
+      "nameHint": "Empty = the one the site gives",
+      "limit": "Maximum speed (MiB/s, 0 = no limit)",
+      "sha256": "Expected SHA-256 (optional)",
+      "sha256Hint": "If given, the file is saved only when it matches",
+      "more": "More options",
+      "less": "Fewer options",
+      "add": "Download",
+      "queued": "Download added to the queue.",
+      "safety": "For safety, the server does not download from your local network, the VPN or internal addresses: only from the Internet.",
+      "safetyLan": "The administrator also allowed downloads from the local network and the VPN. Never from the server itself or reserved addresses.",
+      "queue": "Queue",
+      "empty": "No pending downloads.",
+      "progress": "{got} of {total}",
+      "speed": "{speed}/s",
+      "limited": "limit {speed}/s",
+      "pause": "Pause",
+      "resume": "Resume",
+      "cancel": "Cancel",
+      "confirmCancel": "Cancel this download? What was downloaded is deleted.",
+      "retrying": "Retrying (attempt {n} of {max})",
+      "log": "History",
+      "logEmpty": "No download has finished yet.",
+      "clear": "Clear history",
+      "file": "File",
+      "result": "Result",
+      "size": "Size",
+      "when": "Finished",
+      "verified": "SHA-256 verified",
+      "retry": "Retry",
+      "remove": "Remove from history",
+      "state": {
+        "queued": "Waiting",
+        "running": "Downloading",
+        "paused": "Paused",
+        "done": "Downloaded",
+        "failed": "Failed",
+        "cancelled": "Cancelled"
+      },
+      "err": {
+        "blocked": "Address not allowed (internal or reserved).",
+        "http_status": "The site answered with an error",
+        "network": "The connection failed.",
+        "stalled": "The site stopped sending data.",
+        "too_large": "The file does not tell its size and exceeds the maximum (4 GiB).",
+        "hash_mismatch": "The SHA-256 does not match: the file was not saved.",
+        "no_space": "No space left or a quota was exceeded.",
+        "storage": "The location is unavailable (disk disconnected?).",
+        "redirects": "Too many redirects.",
+        "access": "You no longer have write access to that folder, or it does not exist.",
+        "internal": "Unexpected error."
+      }
     }
   },
   "admin": {

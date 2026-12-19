@@ -244,7 +244,7 @@ func (s *Service) StartUpload(ctx context.Context, token, name string, size int6
 	if size < 0 || r.UsedFiles+pn >= r.MaxFiles || r.UsedBytes+pb+size > r.MaxBytes {
 		return nil, ErrLimit
 	}
-	u, err := s.Files.CreateUpload(ctx, owner, files.NewUpload{AreaID: r.AreaID, Dir: r.Path, Name: name, Size: size, OnConflict: "rename", Modified: modified})
+	u, err := s.Files.CreateUpload(ctx, owner, files.NewUpload{AreaID: r.AreaID, Dir: r.Path, Name: name, Size: size, OnConflict: "rename", Modified: modified, Kind: "drop"})
 	if err != nil {
 		return nil, err
 	}
