@@ -96,7 +96,7 @@ Criterios (§14.3–14.4, §15): backup de fotos y videos manual y automático p
 ## FASE 12 — Backups del servidor, restauración, migración (incl. FileBrowser Quantum), integraciones ⚪
 ## FASE 13 — Unidad virtual (Cloud Files API), auditoría integral, pruebas en dispositivos reales ⚪
 ## FASE 14 — Instaladores, APK/AAB, documentación final, distribución 🟡
-- ✅ (adelantado) Instaladores NSIS de Windows separados: **servidor** (motor + panel + app Admin) y **cliente** (app KB-CLOUD), que conviven en la misma PC; descarga verificada del runtime .NET, desinstalación que conserva datos. ⏳ Prueba en Windows real. ⚪ Firma de código, AAB firmado.
+- ✅ (adelantado) Instaladores NSIS de Windows separados: **servidor** (motor + panel + app Admin) y **cliente** (app KB-CLOUD), que conviven en la misma PC; descarga verificada del runtime .NET, desinstalación que conserva datos. ⏳ Prueba en Windows real. ✅ Firma casera gratuita (`packages/installer/windows/firma-casera`, guía `docs/user-guides/firma-casera.md`) ⏳ prueba en Windows real. ⚪ Firma comercial (requiere certificado pago), AAB firmado.
 
 Los criterios completos de cada fase se detallan al iniciarla, a partir de la
 especificación maestra (§22–§23) y se registran aquí antes de implementar.
