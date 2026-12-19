@@ -7,6 +7,7 @@
   import { t, tError } from "../lib/i18n.svelte";
   import { bytes, dateTime } from "../lib/format";
   import { uploads, type UploadItem } from "../lib/uploads.svelte";
+  import Gallery from "./Gallery.svelte";
 
   let { me }: { me: User } = $props();
 
@@ -17,7 +18,7 @@
   let path = $state("");
   let listing = $state<FileListing | null>(null);
   let entries = $state<FileEntry[]>([]);
-  let mode = $state<"browse" | "trash">("browse");
+  let mode = $state<"browse" | "trash" | "gallery">("browse");
   let trash = $state<TrashItem[]>([]);
   let loaded = $state(false);
   let error = $state("");
@@ -244,6 +245,7 @@
     <span class="mine muted" title={t("web.quota.mineHint")}>{t("web.quota.mine", { used: bytes(mine.usedBytes) ?? "", quota: bytes(mine.quotaBytes) ?? "" })}</span>
   {/if}
   {#if mode === "browse"}
+    {#if root}<button onclick={() => (mode = "gallery")} title={t("web.gallery.hint")}>{t("web.gallery.open")}</button>{/if}
     <button onclick={() => showTrash()}>{t("web.files.trash")}</button>
   {:else}
     <button onclick={() => root && open(root, path)}>{t("web.files.backToFiles")}</button>
@@ -254,6 +256,10 @@
 
 {#if loaded && roots.length === 0}
   <section class="card"><p class="muted">{me.role === "admin" ? t("web.files.noAreasAdmin") : t("web.files.noAccess")}</p></section>
+{:else if mode === "gallery" && root}
+  <section class="card">
+    <Gallery area={root.areaId} {path} onOpenFolder={(f) => root && open(root, f)} onClose={() => (mode = "browse")} />
+  </section>
 {:else if mode === "trash"}
   <section class="card">
     <h2>{t("web.files.trash")}</h2>

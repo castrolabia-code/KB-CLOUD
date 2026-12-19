@@ -127,6 +127,10 @@ export interface FileListing { areaId: string; path: string; access: FileAccess;
 export interface TrashItem { id: string; areaId: string; originalPath: string; name: string; isDir: boolean; size: number | null; deletedBy?: string; deletedAt: string }
 export interface FileGrant { areaId: string; userId: string; path: string; access: FileAccess; createdBy?: string; createdAt: string }
 
+// Gallery (ADR-0024)
+export interface MediaItem extends FileEntry { kind: "image" | "video" }
+export interface MediaPage { areaId: string; path: string; items: MediaItem[]; total: number; offset: number; truncated: boolean }
+
 /** Query string for an area-relative path. */
 export const fileQuery = (area: string, path: string) =>
   `area=${encodeURIComponent(area)}&path=${encodeURIComponent(path)}`;

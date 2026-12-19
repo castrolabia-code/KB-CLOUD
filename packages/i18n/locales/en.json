@@ -368,6 +368,20 @@
       "keepBothAll": "Keep both for all",
       "replaceAll": "Replace all",
       "confirmReplaceAll": "The {n} current files will be moved to the trash and the uploads will take their place. Continue?"
+    },
+    "gallery": {
+      "open": "Gallery",
+      "title": "Gallery",
+      "hint": "Photos and videos in this folder and all its subfolders, newest first.",
+      "search": "Search by name",
+      "back": "Back to the list",
+      "empty": "There are no photos or videos in this folder.",
+      "truncated": "There are a great many files: the 50,000 most recent are shown.",
+      "video": "Video",
+      "loadMore": "Show more ({shown} of {total})",
+      "openFolder": "Open its folder",
+      "prev": "Previous",
+      "next": "Next"
     }
   },
   "admin": {

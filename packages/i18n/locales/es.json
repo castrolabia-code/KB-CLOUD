@@ -368,6 +368,20 @@
       "keepBothAll": "Conservar ambos en todos",
       "replaceAll": "Reemplazar todos",
       "confirmReplaceAll": "Los {n} archivos actuales se moverán a la papelera y las subidas ocuparán su lugar. ¿Continuar?"
+    },
+    "gallery": {
+      "open": "Galería",
+      "title": "Galería",
+      "hint": "Fotos y videos de esta carpeta y de todas sus subcarpetas, de lo más nuevo a lo más viejo.",
+      "search": "Buscar por nombre",
+      "back": "Volver a la lista",
+      "empty": "No hay fotos ni videos en esta carpeta.",
+      "truncated": "Hay muchísimos archivos: se muestran los 50 000 más recientes.",
+      "video": "Video",
+      "loadMore": "Mostrar más ({shown} de {total})",
+      "openFolder": "Abrir su carpeta",
+      "prev": "Anterior",
+      "next": "Siguiente"
     }
   },
   "admin": {

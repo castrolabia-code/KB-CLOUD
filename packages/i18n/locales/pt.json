@@ -368,6 +368,20 @@
       "keepBothAll": "Manter ambos em todos",
       "replaceAll": "Substituir todos",
       "confirmReplaceAll": "Os {n} arquivos atuais serão movidos para a lixeira e os envios ocuparão seu lugar. Continuar?"
+    },
+    "gallery": {
+      "open": "Galeria",
+      "title": "Galeria",
+      "hint": "Fotos e vídeos desta pasta e de todas as subpastas, do mais novo ao mais antigo.",
+      "search": "Buscar por nome",
+      "back": "Voltar à lista",
+      "empty": "Não há fotos nem vídeos nesta pasta.",
+      "truncated": "Há muitíssimos arquivos: são mostrados os 50 000 mais recentes.",
+      "video": "Vídeo",
+      "loadMore": "Mostrar mais ({shown} de {total})",
+      "openFolder": "Abrir a pasta",
+      "prev": "Anterior",
+      "next": "Próxima"
     }
   },
   "admin": {
