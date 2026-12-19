@@ -32,6 +32,10 @@ func (a *API) fileRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/files/thumbnail", a.fileThumbnail)
 	mux.HandleFunc("GET /api/v1/files/media", a.fileMedia)
 	mux.HandleFunc("GET /api/v1/files/search", a.fileSearch)
+	mux.HandleFunc("POST /api/v1/files/zip", a.zipCreate)
+	mux.HandleFunc("POST /api/v1/files/unzip", a.zipExtract)
+	mux.HandleFunc("GET /api/v1/files/archive-job", a.archiveStatus)
+	mux.HandleFunc("DELETE /api/v1/files/archive-job", a.archiveCancel)
 	mux.HandleFunc("POST /api/v1/files/duplicates", a.dupStart)
 	mux.HandleFunc("GET /api/v1/files/duplicates", a.dupStatus)
 	mux.HandleFunc("DELETE /api/v1/files/duplicates", a.dupCancel)
@@ -127,40 +131,56 @@ func actor(r *http.Request) files.Actor {
 	return files.Actor{ID: p.User.ID, Role: p.User.Role}
 }
 
-func fileError(w http.ResponseWriter, r *http.Request, err error) {
-	type m struct {
-		err    error
-		status int
-		code   apierr.Code
-	}
-	for _, x := range []m{
-		{files.ErrNotFound, http.StatusNotFound, apierr.FileNotFound},
-		{files.ErrExists, http.StatusConflict, apierr.FileExists},
-		{files.ErrNotDirectory, http.StatusUnprocessableEntity, apierr.FileNotDirectory},
-		{files.ErrIsDirectory, http.StatusUnprocessableEntity, apierr.FileIsDirectory},
-		{files.ErrInvalidMove, http.StatusUnprocessableEntity, apierr.FileInvalidMove},
-		{files.ErrAccessDenied, http.StatusForbidden, apierr.FileAccessDenied},
-		{files.ErrTooDeep, http.StatusUnprocessableEntity, apierr.FileTooDeep},
-		{files.ErrInvalidGrant, http.StatusBadRequest, apierr.FileInvalidGrant},
-		{files.ErrTrashNotFound, http.StatusNotFound, apierr.TrashNotFound},
-		{files.ErrDiskFull, http.StatusInsufficientStorage, apierr.QuotaDiskFull},
-		{files.ErrAreaQuota, http.StatusInsufficientStorage, apierr.QuotaAreaExceeded},
-		{files.ErrUserQuota, http.StatusInsufficientStorage, apierr.QuotaUserExceeded},
-		{files.ErrScanRunning, http.StatusConflict, apierr.Conflict},
-		{files.ErrUploadNotFound, http.StatusNotFound, apierr.UploadNotFound},
-		{files.ErrUploadBusy, http.StatusConflict, apierr.UploadBusy},
-		{files.ErrUploadIncomplete, http.StatusConflict, apierr.UploadIncomplete},
-		{files.ErrHashMismatch, http.StatusUnprocessableEntity, apierr.UploadHashMismatch},
-		{files.ErrSizeExceeded, http.StatusRequestEntityTooLarge, apierr.UploadSizeExceeded},
-		{files.ErrUploadInvalid, http.StatusBadRequest, apierr.BadRequest},
-		{storage.ErrAreaUnavailable, http.StatusServiceUnavailable, apierr.StorageAreaUnavailable},
-		{storage.ErrPathTraversal, http.StatusBadRequest, apierr.PathTraversal},
-		{storage.ErrInvalidPath, http.StatusBadRequest, apierr.InvalidPath},
-	} {
+type fileErrMap struct {
+	err    error
+	status int
+	code   apierr.Code
+}
+
+// fileErrors maps service errors to HTTP status and stable codes.
+var fileErrors = []fileErrMap{
+	{files.ErrNotFound, http.StatusNotFound, apierr.FileNotFound},
+	{files.ErrExists, http.StatusConflict, apierr.FileExists},
+	{files.ErrNotDirectory, http.StatusUnprocessableEntity, apierr.FileNotDirectory},
+	{files.ErrIsDirectory, http.StatusUnprocessableEntity, apierr.FileIsDirectory},
+	{files.ErrInvalidMove, http.StatusUnprocessableEntity, apierr.FileInvalidMove},
+	{files.ErrAccessDenied, http.StatusForbidden, apierr.FileAccessDenied},
+	{files.ErrTooDeep, http.StatusUnprocessableEntity, apierr.FileTooDeep},
+	{files.ErrInvalidGrant, http.StatusBadRequest, apierr.FileInvalidGrant},
+	{files.ErrTrashNotFound, http.StatusNotFound, apierr.TrashNotFound},
+	{files.ErrDiskFull, http.StatusInsufficientStorage, apierr.QuotaDiskFull},
+	{files.ErrAreaQuota, http.StatusInsufficientStorage, apierr.QuotaAreaExceeded},
+	{files.ErrUserQuota, http.StatusInsufficientStorage, apierr.QuotaUserExceeded},
+	{files.ErrScanRunning, http.StatusConflict, apierr.Conflict},
+	{files.ErrUploadNotFound, http.StatusNotFound, apierr.UploadNotFound},
+	{files.ErrUploadBusy, http.StatusConflict, apierr.UploadBusy},
+	{files.ErrUploadIncomplete, http.StatusConflict, apierr.UploadIncomplete},
+	{files.ErrHashMismatch, http.StatusUnprocessableEntity, apierr.UploadHashMismatch},
+	{files.ErrSizeExceeded, http.StatusRequestEntityTooLarge, apierr.UploadSizeExceeded},
+	{files.ErrUploadInvalid, http.StatusBadRequest, apierr.BadRequest},
+	{storage.ErrAreaUnavailable, http.StatusServiceUnavailable, apierr.StorageAreaUnavailable},
+	{storage.ErrPathTraversal, http.StatusBadRequest, apierr.PathTraversal},
+	{storage.ErrInvalidPath, http.StatusBadRequest, apierr.InvalidPath},
+	{files.ErrArchiveInvalid, http.StatusUnprocessableEntity, apierr.ArchiveInvalid},
+	{files.ErrArchiveUnsafe, http.StatusUnprocessableEntity, apierr.ArchiveUnsafe},
+	{files.ErrArchiveLarge, http.StatusUnprocessableEntity, apierr.ArchiveTooLarge},
+	{storage.ErrLinkNotAllowed, http.StatusUnprocessableEntity, apierr.LinkNotAllowed},
+}
+
+// fileErrCode returns the status and code for a known service error.
+func fileErrCode(err error) (fileErrMap, bool) {
+	for _, x := range fileErrors {
 		if errors.Is(err, x.err) {
-			apierr.Write(w, r, x.status, x.code, x.err.Error())
-			return
+			return x, true
 		}
+	}
+	return fileErrMap{}, false
+}
+
+func fileError(w http.ResponseWriter, r *http.Request, err error) {
+	if x, ok := fileErrCode(err); ok {
+		apierr.Write(w, r, x.status, x.code, x.err.Error())
+		return
 	}
 	var oe *files.OffsetError
 	if errors.As(err, &oe) {

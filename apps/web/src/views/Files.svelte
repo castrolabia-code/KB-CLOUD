@@ -40,6 +40,59 @@
   let viewing = $state<FileEntry | null>(null);
   let clip = $state<{ op: "copy" | "move"; area: string; entry: FileEntry } | null>(null);
 
+  // ZIP (ADR-0029)
+  interface ArchiveJob { kind?: "zip" | "unzip"; state: "none" | "running" | "done" | "failed" | "canceled"; areaId?: string; path?: string; doneBytes?: number; totalBytes?: number; error?: string; result?: { entry: FileEntry; files: number; skipped: number } | null }
+  let sel = $state<Set<string>>(new Set());
+  let job = $state<ArchiveJob>({ state: "none" });
+  let jobTimer: ReturnType<typeof setTimeout> | undefined;
+  let jobPct = $derived(job.totalBytes ? Math.min(100, Math.round(((job.doneBytes ?? 0) / job.totalBytes) * 100)) : 0);
+  const isZip = (f: FileEntry) => !f.isDir && !f.link && f.name.toLowerCase().endsWith(".zip");
+  const parentOf = (p: string) => p.split("/").slice(0, -1).join("/");
+
+  async function pollJob(first = false) {
+    clearTimeout(jobTimer);
+    try {
+      const prev = job.state;
+      job = await get<ArchiveJob>("/files/archive-job");
+      if (job.state === "running") jobTimer = setTimeout(() => pollJob(), 1000);
+      else if (prev === "running" && !first && job.state === "done" && root && job.areaId === root.areaId) await reload();
+    } catch { /* the status is informative only */ }
+  }
+
+  function toggleSel(name: string) {
+    const next = new Set(sel);
+    if (next.has(name)) next.delete(name); else next.add(name);
+    sel = next;
+  }
+
+  async function zipSelected() {
+    if (!root || sel.size === 0) return;
+    const names = [...sel];
+    const suggested = names.length === 1 ? names[0].replace(/\.[^.]*$/, "") || names[0] : (crumbs.at(-1)?.name ?? "ZIP");
+    const name = prompt(t("web.zip.namePrompt"), suggested);
+    if (!name?.trim()) return;
+    error = ""; notice = "";
+    try {
+      job = await post<ArchiveJob>("/files/zip", { area: root.areaId, path, names, name: name.trim() });
+      sel = new Set();
+      jobTimer = setTimeout(() => pollJob(), 500);
+    } catch (e) { error = e instanceof ApiError && e.code === "conflict" ? t("web.zip.busy") : tError(e); }
+  }
+
+  async function unzip(f: FileEntry) {
+    if (!root) return;
+    error = ""; notice = "";
+    try {
+      job = await post<ArchiveJob>("/files/unzip", { area: root.areaId, path: f.path });
+      jobTimer = setTimeout(() => pollJob(), 500);
+    } catch (e) { error = e instanceof ApiError && e.code === "conflict" ? t("web.zip.busy") : tError(e); }
+  }
+
+  async function cancelJob() {
+    try { await del("/files/archive-job"); } catch (e) { error = tError(e); }
+    await pollJob(true);
+  }
+
   let mine = $state<UserUsage | null>(null);
   const loadMine = () => get<UserUsage>("/files/usage").then((u) => (mine = u)).catch(() => {});
 
@@ -68,7 +121,7 @@
     if (!keepNotice) notice = "";
     try {
       const l = await get<FileListing>(`/files/list?${fileQuery(r.areaId, p)}&limit=${PAGE}`);
-      root = r; path = l.path; listing = l; entries = l.entries; mode = "browse";
+      root = r; path = l.path; listing = l; entries = l.entries; mode = "browse"; sel = new Set();
     } catch (e) {
       root = r; path = p; listing = null; entries = [];
       error = tError(e);
@@ -307,8 +360,8 @@
       if (it.dir !== path && !it.dir.startsWith(path ? path + "/" : "")) return;
       pending ??= setTimeout(() => { pending = null; loadMine(); void reload(); }, 700);
     };
-    loadRoots(); loadMine();
-    return () => { uploads.onPublished = () => {}; };
+    loadRoots(); loadMine(); void pollJob(true);
+    return () => { uploads.onPublished = () => {}; clearTimeout(jobTimer); };
   });
 </script>
 
@@ -329,6 +382,28 @@
 </div>
 {#if error}<p class="alert bad" role="alert">{error}</p>{/if}
 {#if notice}<p class="alert ok" role="status">{notice}</p>{/if}
+{#if job.state === "running"}
+  <div class="alert info row" role="status">
+    <span>{t("web.zip." + job.kind + "Running", { name: "/" + (job.path ?? "") })}</span>
+    <progress max="100" value={jobPct} aria-label={t("web.zip." + job.kind + "Running", { name: "" })}></progress>
+    <span class="num">{jobPct}%</span>
+    <button class="small" onclick={cancelJob}>{t("common.cancel")}</button>
+  </div>
+{:else if job.state === "done" && job.result}
+  <div class="alert ok row" role="status">
+    <span>{t("web.zip." + job.kind + "Done", { name: job.result.entry.name, files: job.result.files })}{job.result.skipped ? " " + t("web.zip.skipped", { n: job.result.skipped }) : ""}</span>
+    <span class="spacer"></span>
+    {#if root && job.areaId === root.areaId}
+      <button class="small" onclick={() => root && job.result && open(root, job.result.entry.isDir ? job.result.entry.path : parentOf(job.result.entry.path))}>{t("web.zip.show")}</button>
+    {/if}
+    <button class="small" onclick={cancelJob}>{t("web.zip.dismiss")}</button>
+  </div>
+{:else if job.state === "failed"}
+  <div class="alert bad row" role="alert">
+    <span>{t("web.zip." + job.kind + "Failed")} {job.error ? t("errors." + job.error) : ""}</span>
+    <span class="spacer"></span><button class="small" onclick={cancelJob}>{t("web.zip.dismiss")}</button>
+  </div>
+{/if}
 
 {#if loaded && roots.length === 0}
   <section class="card"><p class="muted">{me.role === "admin" ? t("web.files.noAreasAdmin") : t("web.files.noAccess")}</p></section>
@@ -487,11 +562,20 @@
         {#if entries.length === 0}
           <p class="muted empty">{t("web.files.emptyFolder")}</p>
         {:else}
+          {#if canWrite && sel.size > 0}
+            <div class="row selbar">
+              <span>{t("web.zip.selected", { n: sel.size })}</span>
+              <button class="small primary" disabled={job.state === "running"} onclick={zipSelected}>{t("web.zip.compress")}</button>
+              <button class="small" onclick={() => (sel = new Set())}>{t("web.dupes.clear")}</button>
+            </div>
+          {/if}
           <div class="table-wrap"><table class="files">
-            <thead><tr><th>{t("web.files.name")}</th><th class="num">{t("web.files.size")}</th><th class="mod">{t("web.files.modified")}</th><th><span class="sr">{t("web.files.actions")}</span></th></tr></thead>
+            <thead><tr>{#if canWrite}<th class="pick"><input type="checkbox" aria-label={t("web.files.selectAll")} checked={sel.size > 0 && sel.size === entries.filter((e) => !e.link).length}
+              onchange={(e) => (sel = new Set(e.currentTarget.checked ? entries.filter((x) => !x.link).map((x) => x.name) : []))} /></th>{/if}<th>{t("web.files.name")}</th><th class="num">{t("web.files.size")}</th><th class="mod">{t("web.files.modified")}</th><th><span class="sr">{t("web.files.actions")}</span></th></tr></thead>
             <tbody>
               {#each entries as f (f.path)}
                 <tr>
+                  {#if canWrite}<td class="pick">{#if !f.link}<input type="checkbox" aria-label={f.name} checked={sel.has(f.name)} onchange={() => toggleSel(f.name)} />{/if}</td>{/if}
                   <td class="name">
                     {#if renaming === f.path}
                       <form class="inline" onsubmit={(e) => rename(e, f)}>
@@ -511,6 +595,7 @@
                   <td class="mod">{dateTime(f.modified)}</td>
                   <td class="act"><div class="row end">
                     {#if !f.link && !f.isDir}<button class="small" onclick={() => download(f)}>{t("web.files.download")}</button>{/if}
+                    {#if canWrite && isZip(f)}<button class="small" disabled={job.state === "running"} onclick={() => unzip(f)}>{t("web.zip.extract")}</button>{/if}
                     {#if !f.link}
                       <button class="small" disabled={busy} onclick={() => root && (clip = { op: "copy", area: root.areaId, entry: f })}>{t("web.files.copy")}</button>
                       {#if canWrite}
@@ -538,6 +623,8 @@
 {/if}
 
 <style>
+  .pick { width: 2rem; }
+  .selbar { margin: 0.5rem 0; }
   .days { width: 7em; }
   .mine { font-size: 0.85rem; }
   .main { position: relative; }

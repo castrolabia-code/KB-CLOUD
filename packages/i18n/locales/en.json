@@ -77,7 +77,10 @@
     "album.item_not_found": "This photo is no longer available (moved, deleted, or whoever shared it lost access).",
     "album.user_not_found": "There is no active user with that name.",
     "album.not_media": "Only photos and videos can be added.",
-    "album.full": "The album reached the maximum of 10,000 photos and videos."
+    "album.full": "The album reached the maximum of 10,000 photos and videos.",
+    "archive.invalid": "The ZIP cannot be read: it is damaged, password-protected or uses an unsupported format.",
+    "archive.unsafe": "The ZIP is unsafe: it has paths that leave the folder or is a decompression bomb. Nothing was extracted.",
+    "archive.too_large": "The ZIP exceeds the extraction limits (number of files or size)."
   },
   "storage": {
     "status": {
@@ -507,6 +510,22 @@
       "trashed": "Moved to the trash: {count}.",
       "keepOne": "At least one copy of each group must be kept.",
       "group": "{count} copies of {size}"
+    },
+    "zip": {
+      "namePrompt": "ZIP file name:",
+      "busy": "Another compression or extraction is running on the server. Wait until it finishes.",
+      "selected": "Selected: {n}",
+      "compress": "Compress to ZIP",
+      "extract": "Extract",
+      "zipRunning": "Compressing in {name}…",
+      "unzipRunning": "Extracting {name}…",
+      "zipDone": "ZIP created: “{name}” ({files} files).",
+      "unzipDone": "Extracted to the folder “{name}” ({files} files).",
+      "skipped": "{n} items were skipped (links, invalid or repeated names).",
+      "zipFailed": "The ZIP could not be created.",
+      "unzipFailed": "The ZIP could not be extracted.",
+      "show": "Show",
+      "dismiss": "Close"
     }
   },
   "admin": {

@@ -45,6 +45,10 @@ const (
 	FileInvalidGrant Code = "file.invalid_grant"
 	FileNoPreview    Code = "file.no_preview"
 
+	ArchiveInvalid  Code = "archive.invalid"
+	ArchiveUnsafe   Code = "archive.unsafe"
+	ArchiveTooLarge Code = "archive.too_large"
+
 	AlbumNotFound     Code = "album.not_found"
 	AlbumItemNotFound Code = "album.item_not_found"
 	AlbumUserNotFound Code = "album.user_not_found"

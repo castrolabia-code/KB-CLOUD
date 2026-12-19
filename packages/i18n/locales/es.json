@@ -77,7 +77,10 @@
     "album.item_not_found": "Esta foto ya no está disponible (se movió, se borró o quien la compartió ya no tiene acceso).",
     "album.user_not_found": "No hay ningún usuario activo con ese nombre.",
     "album.not_media": "Sólo se pueden agregar fotos y videos.",
-    "album.full": "El álbum llegó al máximo de 10 000 fotos y videos."
+    "album.full": "El álbum llegó al máximo de 10 000 fotos y videos.",
+    "archive.invalid": "El ZIP no se puede leer: está dañado, tiene contraseña o usa un formato no compatible.",
+    "archive.unsafe": "El ZIP no es seguro: tiene rutas que salen de la carpeta o es una bomba de descompresión. No se extrajo nada.",
+    "archive.too_large": "El ZIP supera los límites de extracción (cantidad de archivos o tamaño)."
   },
   "storage": {
     "status": {
@@ -507,6 +510,22 @@
       "trashed": "Enviados a la papelera: {count}.",
       "keepOne": "Tiene que quedar al menos una copia de cada grupo.",
       "group": "{count} copias de {size}"
+    },
+    "zip": {
+      "namePrompt": "Nombre del archivo ZIP:",
+      "busy": "Ya hay otra compresión o extracción en curso en el servidor. Esperá a que termine.",
+      "selected": "Seleccionados: {n}",
+      "compress": "Comprimir en ZIP",
+      "extract": "Extraer",
+      "zipRunning": "Comprimiendo en {name}…",
+      "unzipRunning": "Extrayendo {name}…",
+      "zipDone": "ZIP creado: «{name}» ({files} archivos).",
+      "unzipDone": "Extraído en la carpeta «{name}» ({files} archivos).",
+      "skipped": "Se omitieron {n} elementos (enlaces, nombres no válidos o repetidos).",
+      "zipFailed": "No se pudo crear el ZIP.",
+      "unzipFailed": "No se pudo extraer el ZIP.",
+      "show": "Mostrar",
+      "dismiss": "Cerrar"
     }
   },
   "admin": {
