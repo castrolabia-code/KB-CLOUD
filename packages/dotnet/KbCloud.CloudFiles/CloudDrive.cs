@@ -766,8 +766,8 @@ public sealed class CloudDrive : IDisposable
             }
         }
         Trace($"top: {create.Count} new area folders");
-        var (hr, done) = Native.Create(Root, create);
-        Trace($"top: created {done}/{create.Count} (0x{hr:X8})");
+        var (hr, done, first) = Native.Create(Root, create);
+        Trace($"top: created {done}/{create.Count} (0x{hr:X8}, first entry error 0x{first:X8})");
         foreach (var le in local.Values)
         {
             // A top folder the user can no longer open: removed when nothing in it is waiting to upload.
@@ -860,8 +860,8 @@ public sealed class CloudDrive : IDisposable
         }
         if (create.Count > 0)
         {
-            var (chr, cdone) = Native.Create(dir, create);
-            Trace($"{dir}: created {cdone}/{create.Count} (0x{chr:X8})");
+            var (chr, cdone, cfirst) = Native.Create(dir, create);
+            Trace($"{dir}: created {cdone}/{create.Count} (0x{chr:X8}, first entry error 0x{cfirst:X8})");
         }
         return skipped;
     }

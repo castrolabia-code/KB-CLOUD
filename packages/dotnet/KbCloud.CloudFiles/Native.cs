@@ -139,7 +139,7 @@ internal static class Native
     public static void Convert(string path, DriveIdentity? id)
     {
         using var h = Open(path, write: true);
-        Check(PInvoke.CfConvertToPlaceholder(h, id?.ToBytes() ?? default, CF_CONVERT_FLAGS.CF_CONVERT_FLAG_MARK_IN_SYNC), "CfConvertToPlaceholder");
+        Check(PInvoke.CfConvertToPlaceholder(h, (id ?? DriveIdentity.Folder).ToBytes(), CF_CONVERT_FLAGS.CF_CONVERT_FLAG_MARK_IN_SYNC), "CfConvertToPlaceholder");
     }
 
     /// <summary>Marks an uploaded placeholder in sync with its new server version.</summary>
@@ -167,16 +167,18 @@ internal static class Native
 
     /// <summary>Creates placeholders in <paramref name="dir"/>; existing names are left as they are.</summary>
     /// <returns>The call's result and how many entries were processed, for the trace.</returns>
-    public static unsafe (int Hr, uint Done) Create(string dir, IReadOnlyList<PlaceholderSpec> items)
+    /// <returns>The call's result, entries processed and the first per-entry failure, for the trace.</returns>
+    public static unsafe (int Hr, uint Done, int FirstEntryError) Create(string dir, IReadOnlyList<PlaceholderSpec> items)
     {
         if (items.Count == 0)
         {
-            return (0, 0);
+            return (0, 0, 0);
         }
         using var batch = new PlaceholderBatch(items);
         var hr = PInvoke.CfCreatePlaceholders(dir, batch.Span, CF_CREATE_FLAGS.CF_CREATE_FLAG_NONE, out var done);
         // Per-entry failures are not errors: a name that already exists stays untouched.
-        return (hr.Value, done);
+        var first = batch.Array.Select(i => i.Result.Value).FirstOrDefault(r => r < 0);
+        return (hr.Value, done, first);
     }
 }
 
@@ -189,7 +191,8 @@ internal readonly record struct FileEntryInfo(DateTimeOffset Modified, long Size
 /// <summary>One placeholder to create.</summary>
 internal sealed record PlaceholderSpec(string Name, bool IsDir, DateTimeOffset Modified, long Size)
 {
-    public DriveIdentity? Identity => IsDir ? null : new DriveIdentity(Modified.UtcTicks, Size);
+    // Windows refuses placeholders without an identity (ERROR_CLOUD_FILE_INVALID_REQUEST), folders included.
+    public DriveIdentity Identity => IsDir ? DriveIdentity.Folder : new DriveIdentity(Modified.UtcTicks, Size);
 }
 
 /// <summary>Native memory for a CF_PLACEHOLDER_CREATE_INFO array, freed on dispose.</summary>
@@ -214,9 +217,8 @@ internal sealed unsafe class PlaceholderBatch : IDisposable
                 // Files are created in sync and without data; folders are listed when first opened.
                 Flags = CF_PLACEHOLDER_CREATE_FLAGS.CF_PLACEHOLDER_CREATE_FLAG_MARK_IN_SYNC,
             };
-            if (it.Identity is { } id)
             {
-                var bytes = id.ToBytes();
+                var bytes = it.Identity.ToBytes();
                 var mem = Marshal.AllocHGlobal(bytes.Length);
                 _allocs.Add(mem);
                 Marshal.Copy(bytes, 0, mem, bytes.Length);

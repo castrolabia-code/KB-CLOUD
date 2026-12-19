@@ -122,6 +122,9 @@ public readonly record struct DriveIdentity(long ModifiedUtcTicks, long Size)
     private const byte Version = 1;
     public const int Length = 17;
 
+    /// <summary>The identity every folder placeholder carries (Windows requires one).</summary>
+    public static DriveIdentity Folder => new(0, 0);
+
     public DateTimeOffset Modified => new(ModifiedUtcTicks, TimeSpan.Zero);
 
     public static DriveIdentity Of(FileEntry e)
