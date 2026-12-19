@@ -32,6 +32,7 @@ import (
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/logging"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/storage"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/thumbs"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/vault"
 )
 
 // Options tune a server run.
@@ -149,6 +150,7 @@ func Run(ctx context.Context, opts Options) (err error) {
 
 	api.Albums = &albums.Service{DB: database.DB, Files: api.Files}
 	api.Drops = &drops.Service{DB: database.DB, Files: api.Files}
+	api.Vault = &vault.Service{DB: database.DB, Files: api.Files, Log: log}
 	api.Downloads = &downloads.Service{DB: database.DB, Files: api.Files, DataDir: cfg.DataDir(), Log: log, AllowPrivate: cfg.Downloads.AllowPrivateNetworks}
 
 	// Align partial uploads with what the database confirmed (ADR-0016).
@@ -263,6 +265,7 @@ func startBackground(ctx context.Context, wg *sync.WaitGroup, log *slog.Logger, 
 	})
 	every("maintenance", 6*time.Hour, func() {
 		api.Files.ExpireUploads(ctx)
+		api.Vault.ExpirePartial(ctx)
 		// Trash retention (ADR-0027): only when the administrator set a policy.
 		if n, freed, err := api.Files.PurgeExpired(ctx, api.TrashRetentionDays()); n > 0 || err != nil {
 			log.Info("trash retention applied", "items", n, "bytes", freed, "err", err)

@@ -60,6 +60,17 @@ const (
 	DownloadQueueFull  Code = "download.queue_full"
 	DownloadState      Code = "download.state"
 
+	VaultNone         Code = "vault.none"
+	VaultExists       Code = "vault.exists"
+	VaultLocked       Code = "vault.locked"
+	VaultWrongSecret  Code = "vault.wrong_secret"
+	VaultPaused       Code = "vault.paused"
+	VaultSameAsLogin  Code = "vault.same_as_login"
+	VaultNotFound     Code = "vault.not_found"
+	VaultDamaged      Code = "vault.damaged"
+	VaultIncomplete   Code = "vault.incomplete"
+	VaultNotConfirmed Code = "vault.not_confirmed"
+
 	AlbumNotFound     Code = "album.not_found"
 	AlbumItemNotFound Code = "album.item_not_found"
 	AlbumUserNotFound Code = "album.user_not_found"

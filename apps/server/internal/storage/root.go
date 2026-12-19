@@ -17,6 +17,9 @@ const UploadsDirName = ".kbcloud-uploads"
 // VersionsDirName holds previous contents of replaced files (ADR-0030). Reserved like TrashDirName.
 const VersionsDirName = ".kbcloud-versions"
 
+// VaultDirName holds encrypted vault blobs (ADR-0033); reserved like the trash.
+const VaultDirName = ".kbcloud-vault"
+
 // ErrAreaUnavailable means the area is disabled, disconnected or its marker
 // does not match: file operations are paused (never treated as empty).
 var ErrAreaUnavailable = errors.New("storage area is not available")

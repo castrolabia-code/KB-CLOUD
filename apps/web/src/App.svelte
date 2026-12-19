@@ -16,6 +16,7 @@
   import Player from "./views/Player.svelte";
   import Drop from "./views/Drop.svelte";
   import Downloads from "./views/Downloads.svelte";
+  import Vault from "./views/Vault.svelte";
   import { stop } from "./lib/player.svelte";
   import logo from "$packages/design-system/assets/brand/kb-cloud-mark.svg";
 
@@ -26,8 +27,8 @@
   let route = $state(location.hash.slice(2) || "");
   let theme = $state<Theme>(currentTheme());
 
-  const adminViews = ["dashboard", "connectivity", "files", "albums", "downloads", "storage", "users", "sessions", "activity", "account"] as const;
-  const userViews = ["files", "albums", "downloads", "account"] as const;
+  const adminViews = ["dashboard", "connectivity", "files", "albums", "downloads", "vault", "storage", "users", "sessions", "activity", "account"] as const;
+  const userViews = ["files", "albums", "downloads", "vault", "account"] as const;
   let views = $derived<readonly string[]>(me?.role === "admin" ? adminViews : userViews);
   let current = $derived(views.includes(route) ? route : views[0]);
 
@@ -104,6 +105,7 @@
       {:else if current === "files"}<Files {me} />
       {:else if current === "albums"}<Albums {me} />
       {:else if current === "downloads"}<Downloads />
+      {:else if current === "vault"}<Vault />
       {:else if current === "storage"}<Storage />
       {:else if current === "users"}<Users {me} />
       {:else if current === "sessions"}<Sessions />

@@ -58,6 +58,16 @@ tags:
       disconnected area answers `storage.area_unavailable`, never an empty
       folder. There is no overwrite: on a name clash `onConflict` is `fail`
       (default) or `rename` ("name (2).ext").
+  - name: vault
+    description: |
+      Per-user encrypted vault (ADR-0033). Encryption is done BY THE SERVER (AES-256-GCM in 64 KiB
+      segments, a key per file, names and times encrypted too; master key wrapped with Argon2id of a
+      vault passphrase that must differ from the login password, and with a recovery key shown once).
+      It protects data at rest; it is NOT end-to-end encryption: while a vault is open, the server holds
+      its key in memory. Opening is bound to the login session (`vault.locked` otherwise); 5 wrong
+      passphrases pause it 15 minutes (`vault.paused`). Without the passphrase and the recovery key nobody,
+      the administrator included, can recover the content. Vault data never reaches thumbnails, search,
+      duplicates, ZIP, versions, the trash or logs.
   - name: downloads
     description: |
       Download centre (ADR-0032): a persistent queue of HTTP/HTTPS downloads into the caller's folders,
@@ -1474,6 +1484,228 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /vault:
+    get:
+      tags: [vault]
+      operationId: getVault
+      summary: "State of the caller's vault"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VaultStatus" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [vault]
+      operationId: createVault
+      summary: "Create the caller's vault (opens it in this session)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [areaId, path, passphrase, acceptLossRisk], properties: { areaId: { type: string, format: uuid }, path: { type: string, description: "A folder the caller can write to in that area" }, passphrase: { type: string }, acceptLossRisk: { type: boolean, description: "Must be true: without the passphrase and the recovery key the data cannot be recovered by anyone" } } }
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [recoveryKey], properties: { recoveryKey: { type: string, description: "Shown once; groups of 4 base32 characters" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /vault/open:
+    post:
+      tags: [vault]
+      operationId: openVault
+      summary: "Open the vault for this login session (idle timeout 15 min, at most 2 h)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [passphrase], properties: { passphrase: { type: string } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VaultStatus" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /vault/close:
+    post:
+      tags: [vault]
+      operationId: closeVault
+      summary: "Close the vault of this session (logging out closes it too)"
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /vault/passphrase:
+    post:
+      tags: [vault]
+      operationId: changeVaultPassphrase
+      summary: "Change the vault passphrase"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [passphrase, newPassphrase], properties: { passphrase: { type: string }, newPassphrase: { type: string } } }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /vault/recover:
+    post:
+      tags: [vault]
+      operationId: recoverVault
+      summary: "Set a new passphrase with the recovery key; a new recovery key replaces the old one"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [recoveryKey, newPassphrase], properties: { recoveryKey: { type: string }, newPassphrase: { type: string } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [recoveryKey], properties: { recoveryKey: { type: string, description: "Shown once; groups of 4 base32 characters" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /vault/files:
+    get:
+      tags: [vault]
+      operationId: listVaultFiles
+      summary: "Files of the open vault (names decrypted)"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [items, maxChunk], properties: { items: { type: array, items: { $ref: "#/components/schemas/VaultFile" } }, maxChunk: { type: integer } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [vault]
+      operationId: startVaultUpload
+      summary: "Start sending a file into the open vault"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [name, size], properties: { name: { type: string }, size: { type: integer, format: int64, minimum: 0 }, modified: { type: string, format: date-time } } }
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VaultFile" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /vault/files/{id}/content:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [vault]
+      operationId: putVaultChunk
+      summary: "Send plaintext bytes at offset (a multiple of 65536; chunks are multiples of 65536 except the last; at most 16 MiB). Encrypted before touching the disk."
+      parameters:
+        - { name: offset, in: query, required: true, schema: { type: integer, format: int64, minimum: 0 } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "200":
+          description: Stored
+          headers:
+            Upload-Offset: { $ref: "#/components/headers/UploadOffset" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VaultFile" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "507": { $ref: "#/components/responses/InsufficientStorage" }
+    get:
+      tags: [vault]
+      operationId: downloadVaultFile
+      summary: "Download a decrypted file (attachment, no-store). Damage found while streaming aborts the connection."
+      responses:
+        "200":
+          description: Content
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+  /vault/files/{id}/complete:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [vault]
+      operationId: completeVaultUpload
+      summary: "Finish a file once every byte arrived"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VaultFile" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "507": { $ref: "#/components/responses/InsufficientStorage" }
+  /vault/files/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      tags: [vault]
+      operationId: renameVaultFile
+      summary: "Rename a vault file"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [name], properties: { name: { type: string } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VaultFile" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [vault]
+      operationId: deleteVaultFile
+      summary: "Permanently delete a vault file (no trash inside the vault)"
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /drop/info:
     get:
       tags: [drop]
@@ -2423,6 +2655,16 @@ components:
         - download.blocked
         - download.queue_full
         - download.state
+        - vault.none
+        - vault.exists
+        - vault.locked
+        - vault.wrong_secret
+        - vault.paused
+        - vault.same_as_login
+        - vault.not_found
+        - vault.damaged
+        - vault.incomplete
+        - vault.not_confirmed
         - album.not_found
         - album.item_not_found
         - album.user_not_found
@@ -2994,6 +3236,30 @@ components:
         modified: { type: string, format: date-time }
         createdBy: { type: string }
         createdAt: { type: string, format: date-time, description: When it was replaced }
+    VaultStatus:
+      type: object
+      required: [exists, open, areaId, files, bytes, openUntil, pausedUntil, createdAt]
+      properties:
+        exists: { type: boolean }
+        open: { type: boolean, description: Open in this login session }
+        areaId: { type: [string, "null"], format: uuid }
+        files: { type: integer }
+        bytes: { type: integer, format: int64 }
+        openUntil: { type: [string, "null"], format: date-time }
+        pausedUntil: { type: [string, "null"], format: date-time }
+        createdAt: { type: [string, "null"], format: date-time }
+    VaultFile:
+      type: object
+      required: [id, name, size, received, state, modified, createdAt, chunkSize]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        size: { type: integer, format: int64 }
+        received: { type: integer, format: int64 }
+        state: { type: string, enum: [partial, ready, damaged] }
+        modified: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        chunkSize: { type: integer, format: int64 }
     Download:
       type: object
       required: [id, userId, areaId, path, name, url, priority, state, size, received, sha256, speedLimit, attempts, nextTryAt,

@@ -106,12 +106,15 @@ func isUploadChunk(r *http.Request) bool {
 			return true
 		}
 	}
-	return false
+	// PUT /api/v1/vault/files/{id}/content (ADR-0033)
+	id, ok := strings.CutSuffix(strings.TrimPrefix(r.URL.Path, vaultFilesPrefix), "/content")
+	return ok && strings.HasPrefix(r.URL.Path, vaultFilesPrefix) && id != "" && !strings.Contains(id, "/")
 }
 
 const (
 	uploadsPrefix     = "/api/v1/files/uploads/"
 	dropUploadsPrefix = "/api/v1/drop/uploads/" // file request links (ADR-0031)
+	vaultFilesPrefix  = "/api/v1/vault/files/"  // vault (ADR-0033)
 )
 
 // limitBody caps request bodies. Upload chunks get files.MaxChunk instead,

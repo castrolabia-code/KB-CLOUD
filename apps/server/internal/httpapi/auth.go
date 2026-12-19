@@ -180,6 +180,9 @@ func (a *API) refresh(w http.ResponseWriter, r *http.Request) {
 func (a *API) logout(w http.ResponseWriter, r *http.Request) {
 	p := principal(r)
 	clearTokenCookies(w)
+	if a.Vault != nil {
+		a.Vault.LockSession(p.SessionID) // an open vault closes with the session
+	}
 	if err := a.Auth.RevokeSession(r.Context(), p.User.ID, p.SessionID, p.User.ID, "logout"); err != nil {
 		a.authError(w, r, err)
 		return

@@ -26,6 +26,7 @@ import (
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/storage"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/system"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/thumbs"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/vault"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/webui"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/winsvc"
 )
@@ -46,6 +47,7 @@ type API struct {
 	Thumbs    *thumbs.Cache      // photo thumbnails (ADR-0024); nil: no previews
 	Drops     *drops.Service     // file request links (ADR-0031)
 	Downloads *downloads.Service // download centre (ADR-0032)
+	Vault     *vault.Service     // encrypted vault (ADR-0033)
 	// Go runs long background work bound to the server's lifetime (cancelled
 	// and awaited on shutdown). Nil runs it with a background context.
 	Go func(func(ctx context.Context))
@@ -131,7 +133,8 @@ func (a *API) Handler() http.Handler {
 	a.albumRoutes(user)
 	a.dropOwnerRoutes(user)
 	a.downloadRoutes(user)
-	for _, p := range []string{"/api/v1/files/", "/api/v1/albums", "/api/v1/albums/", "/api/v1/auth/logout", "/api/v1/auth/me", "/api/v1/auth/password", "/api/v1/auth/sessions", "/api/v1/auth/sessions/", "/api/v1/auth/totp/"} {
+	a.vaultRoutes(user)
+	for _, p := range []string{"/api/v1/files/", "/api/v1/vault", "/api/v1/vault/", "/api/v1/albums", "/api/v1/albums/", "/api/v1/auth/logout", "/api/v1/auth/me", "/api/v1/auth/password", "/api/v1/auth/sessions", "/api/v1/auth/sessions/", "/api/v1/auth/totp/"} {
 		mux.Handle(p, a.requireAuth(user))
 	}
 
