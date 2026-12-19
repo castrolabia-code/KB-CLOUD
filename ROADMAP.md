@@ -98,7 +98,10 @@ Criterios (§14.3–14.4, §15): backup de fotos y videos manual y automático p
 - ✅ Restaurar archivos desde una copia a una carpeta nueva (panel web) y restauración completa / migración a otra PC por CLI con remapeo de áreas (`restore --map`), probada de punta a punta (misma huella, login, áreas). ⏳ En Windows real.
 - ✅ Importación desde FileBrowser Quantum (ADR-0035): detección de solo lectura de su `config.yaml` (puerto, carpetas), aviso de puerto en conflicto, usar la carpeta como área sin copiar o copiarla a un área; nunca se modifica FileBrowser ni se leen sus contraseñas. ⏳ Con la instalación real de `C:\FileBrowser`.
 - ✅ Credenciales de integración (ADR-0036): API v1, una carpeta por credencial, solo lectura o escritura, vencimiento, revocación inmediata, nunca administradoras. ✅ Protección preventiva: pausa a un dispositivo o integración tras más de 200 borrados/movimientos/renombres en 10 minutos hasta que un administrador lo revise; la sincronización de Windows se detiene. ⏳ Con programas de Castro Labs reales.
-## FASE 13 — Unidad virtual (Cloud Files API), auditoría integral, pruebas en dispositivos reales ⚪
+## FASE 13 — Unidad virtual (Cloud Files API), auditoría integral, pruebas en dispositivos reales 🟡
+- ✅ Unidad virtual de Windows sobre Cloud Files API (ADR-0037), probada en Windows real del CI. ⏳ Prueba en la PC del usuario.
+- ✅ Auditoría integral de seguridad, dependencias y rendimiento (`docs/security/auditoria-fase13.md`).
+- ✅ Plan de pruebas en equipos reales (`docs/development/pruebas-reales.md`). ⏳ Ejecución por el usuario.
 ## FASE 14 — Instaladores, APK/AAB, documentación final, distribución 🟡
 - ✅ (adelantado) Instaladores NSIS de Windows separados: **servidor** (motor + panel + app Admin) y **cliente** (app KB-CLOUD), que conviven en la misma PC; descarga verificada del runtime .NET, desinstalación que conserva datos. ⏳ Prueba en Windows real. ✅ Firma casera gratuita (`packages/installer/windows/firma-casera`, guía `docs/user-guides/firma-casera.md`) ⏳ prueba en Windows real. ⚪ Firma comercial (requiere certificado pago), AAB firmado.
 
