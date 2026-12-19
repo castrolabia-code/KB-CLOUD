@@ -58,6 +58,12 @@ tags:
       disconnected area answers `storage.area_unavailable`, never an empty
       folder. There is no overwrite: on a name clash `onConflict` is `fail`
       (default) or `rename` ("name (2).ext").
+  - name: admin-import
+    description: |
+      Bringing folders over from FileBrowser Quantum (ADR-0035). Detection only reads FileBrowser's config.yaml
+      (port and sources); its database, accounts and passwords are never read or reused, and nothing in its folder
+      or its sources is changed. A source can then be authorized as an area (POST /admin/storage/areas, which adds
+      the area marker file) or copied into a new folder of an area (the original is only read).
   - name: admin-backup
     description: |
       Server backups (ADR-0034). A plan copies the metadata database (consistent VACUUM INTO copy), config.json,
@@ -911,6 +917,75 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /admin/import/filebrowser:
+    get:
+      tags: [admin-import]
+      operationId: detectFileBrowser
+      summary: Find a FileBrowser Quantum installation and describe its folders (read-only)
+      parameters:
+        - { name: dir, in: query, schema: { type: string }, description: "FileBrowser folder (default C:\\FileBrowser on Windows)" }
+      responses:
+        "200":
+          description: Detection result and copy status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [defaultDir, report, active, last]
+                properties:
+                  defaultDir: { type: string }
+                  report: { oneOf: [{ $ref: "#/components/schemas/FileBrowserReport" }, { type: "null" }] }
+                  problem: { type: string, description: why nothing was found (technical detail) }
+                  active:
+                    type: [object, "null"]
+                    properties:
+                      source: { type: string }
+                      startedAt: { type: string, format: date-time }
+                      bytes: { type: integer, format: int64 }
+                      total: { type: integer, format: int64 }
+                  last:
+                    type: [object, "null"]
+                    properties:
+                      source: { type: string }
+                      entry: { oneOf: [{ $ref: "#/components/schemas/FileEntry" }, { type: "null" }] }
+                      files: { type: integer }
+                      skipped: { type: integer }
+                      error: { type: [string, "null"] }
+                      at: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/import/filebrowser/copy:
+    post:
+      tags: [admin-import]
+      operationId: copyFromFileBrowser
+      summary: Copy one FileBrowser source into a new folder of an area, in the background
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source, targetAreaId, name]
+              properties:
+                dir: { type: string, description: FileBrowser folder; the source is re-read from its config }
+                source: { type: integer, description: index in `report.sources` }
+                targetAreaId: { type: string }
+                targetPath: { type: string }
+                name: { type: string, description: "new folder name (\"name (2)\" when taken)" }
+      responses:
+        "202": { description: Started; see `active` and `last` }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: No FileBrowser configuration there (`import.not_found`) or unknown area
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "409":
+          description: A copy is already running (`import.busy`)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "422":
+          description: Not a source FileBrowser serves, or it overlaps the destination (`import.invalid_source`)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /admin/storage/areas:
     get:
       tags: [admin-storage]
@@ -2934,6 +3009,9 @@ components:
         - backup.dest_not_writable
         - backup.need_password
         - backup.snapshot_not_found
+        - import.not_found
+        - import.invalid_source
+        - import.busy
         - album.not_found
         - album.item_not_found
         - album.user_not_found
@@ -3517,6 +3595,34 @@ components:
         openUntil: { type: [string, "null"], format: date-time }
         pausedUntil: { type: [string, "null"], format: date-time }
         createdAt: { type: [string, "null"], format: date-time }
+    FileBrowserReport:
+      type: object
+      required: [dir, configFile, port, kbPort, conflict, sources, notes]
+      properties:
+        dir: { type: string }
+        configFile: { type: string }
+        port: { type: [integer, "null"] }
+        listen: { type: string }
+        portInUse: { type: [boolean, "null"], description: something answers on that port now }
+        kbPort: { type: integer }
+        conflict: { type: boolean, description: FileBrowser and KB-CLOUD use the same port }
+        database: { type: [string, "null"], description: "FileBrowser's database file: never opened" }
+        notes: { type: array, items: { type: string } }
+        sources:
+          type: array
+          items:
+            type: object
+            properties:
+              index: { type: integer }
+              name: { type: string }
+              path: { type: string }
+              exists: { type: boolean }
+              readOnly: { type: boolean }
+              disabled: { type: boolean }
+              areaId: { type: [string, "null"], description: KB-CLOUD area that already holds or overlaps it }
+              areaName: { type: [string, "null"] }
+              protected: { type: boolean, description: system folder; cannot become an area }
+              problem: { type: [string, "null"], enum: [missing, not_directory, null] }
     BackupPlanInput:
       type: object
       properties:

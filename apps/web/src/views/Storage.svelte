@@ -1,5 +1,6 @@
 <script lang="ts">
   import VersionPolicies from "./VersionPolicies.svelte";
+  import FileBrowserImport from "./FileBrowserImport.svelte";
   import { onMount } from "svelte";
   import { del, get, patch, post, put, storageKinds, type AreaUsage, type FileAccess, type FileGrant, type StorageArea, type StorageKind, type StorageUsage, type User } from "../lib/api";
   import { t, tError } from "../lib/i18n.svelte";
@@ -239,6 +240,7 @@
     <p class="muted">{t("web.storage.addHint")}</p>
   </section>
 
+  {#if loaded}<FileBrowserImport {areas} onchange={() => void load()} />{/if}
   {#if loaded}<VersionPolicies {areas} />{/if}
 </div>
 

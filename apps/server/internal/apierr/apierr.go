@@ -78,6 +78,9 @@ const (
 	BackupDestNotWritable  Code = "backup.dest_not_writable"
 	BackupNeedPassword     Code = "backup.need_password"
 	BackupSnapshotNotFound Code = "backup.snapshot_not_found"
+	ImportNotFound         Code = "import.not_found"
+	ImportInvalidSource    Code = "import.invalid_source"
+	ImportBusy             Code = "import.busy"
 
 	AlbumNotFound     Code = "album.not_found"
 	AlbumItemNotFound Code = "album.item_not_found"

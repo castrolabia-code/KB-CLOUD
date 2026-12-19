@@ -96,7 +96,8 @@ Criterios (§14.3–14.4, §15): backup de fotos y videos manual y automático p
 ## FASE 12 — Backups del servidor, restauración, migración (incl. FileBrowser Quantum), integraciones 🟡
 - ✅ Copias programadas del servidor (ADR-0034): instantáneas navegables con enlaces duros, base de datos en caliente, configuración e identidad cifrada sin guardar la contraseña, verificación SHA-256, retención, aviso de mismo disco físico y regla 3-2-1; panel web «Copias de seguridad». ⏳ Disco USB real en KB-SERVER.
 - ✅ Restaurar archivos desde una copia a una carpeta nueva (panel web) y restauración completa / migración a otra PC por CLI con remapeo de áreas (`restore --map`), probada de punta a punta (misma huella, login, áreas). ⏳ En Windows real.
-- ⚪ Importación desde FileBrowser Quantum. ⚪ Credenciales de integración y protección preventiva.
+- ✅ Importación desde FileBrowser Quantum (ADR-0035): detección de solo lectura de su `config.yaml` (puerto, carpetas), aviso de puerto en conflicto, usar la carpeta como área sin copiar o copiarla a un área; nunca se modifica FileBrowser ni se leen sus contraseñas. ⏳ Con la instalación real de `C:\FileBrowser`.
+- ⚪ Credenciales de integración y protección preventiva.
 ## FASE 13 — Unidad virtual (Cloud Files API), auditoría integral, pruebas en dispositivos reales ⚪
 ## FASE 14 — Instaladores, APK/AAB, documentación final, distribución 🟡
 - ✅ (adelantado) Instaladores NSIS de Windows separados: **servidor** (motor + panel + app Admin) y **cliente** (app KB-CLOUD), que conviven en la misma PC; descarga verificada del runtime .NET, desinstalación que conserva datos. ⏳ Prueba en Windows real. ✅ Firma casera gratuita (`packages/installer/windows/firma-casera`, guía `docs/user-guides/firma-casera.md`) ⏳ prueba en Windows real. ⚪ Firma comercial (requiere certificado pago), AAB firmado.

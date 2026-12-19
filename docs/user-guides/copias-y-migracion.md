@@ -54,3 +54,15 @@ Antes de escribir nada, `restore` comprueba la contraseña, la versión y los de
 nada. Al terminar deja un informe en `logs\restore-*.json` dentro de la carpeta de datos.
 
 `kbcloud-server backup verify --snapshot CARPETA` relee una copia sin restaurarla.
+
+## Traer tus carpetas de FileBrowser
+Panel web → **Almacenamiento** → **Traer desde FileBrowser**. Escribí la carpeta donde está FileBrowser (por defecto
+`C:\FileBrowser`) y tocá **Buscar**. KB-CLOUD lee solo su `config.yaml` y muestra las carpetas que sirve (por ejemplo
+«Nube Castro») y su puerto. Para cada carpeta podés:
+
+- **Usar esta carpeta (sin copiar)**: KB-CLOUD la usa donde está. Agrega un archivo oculto `.kbcloud-area.json` para
+  reconocer el disco; nada más cambia.
+- **Copiar a KB-CLOUD**: copia todo a una carpeta nueva dentro de un área; la original queda igual.
+
+FileBrowser, su base de datos y sus usuarios no se tocan: podés seguir usándolo mientras probás. Si los dos usan el
+mismo puerto, el panel lo avisa; el puerto de KB-CLOUD se elige en el asistente de instalación.

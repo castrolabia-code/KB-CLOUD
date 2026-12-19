@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/backup"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/events"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/fbimport"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/files"
 	"log/slog"
 	"net"
@@ -157,6 +158,8 @@ func Run(ctx context.Context, opts Options) (err error) {
 		ServerName: func() string { return cfg.ServerName }, Version: bi.Version, Log: log,
 		Notify: func(typ string, v any) { _ = hub.Publish(typ, v) }}
 
+	api.Import = &fbimport.Importer{Files: api.Files, Notify: func(typ string, v any) { _ = hub.Publish(typ, v) }}
+
 	// Align partial uploads with what the database confirmed (ADR-0016).
 	api.Files.RecoverUploads(context.Background())
 
@@ -194,6 +197,7 @@ func Run(ctx context.Context, opts Options) (err error) {
 	startBackground(bgCtx, &wg, log, database, sm, authSvc, api, cfg, id, &certPtr)
 	api.Go(api.Downloads.Run) // download centre queue (ADR-0032)
 	api.Backups.Go = api.Go
+	api.Import.Go = api.Go
 	api.Go(api.Backups.Run) // scheduled server backups (ADR-0034)
 
 	serveErr := make(chan error, 1)

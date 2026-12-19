@@ -12,6 +12,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - **Copias de seguridad** programadas a otro disco: archivos, base de datos, configuración e identidad del servidor cifrada con una contraseña que no se guarda; copias incrementales navegables, verificación, retención y aviso si el destino está en el mismo disco (ADR-0034).
 - **Restaurar** archivos o carpetas desde cualquier copia a una carpeta nueva (panel web) y el **servidor completo o mudarlo a otra PC** con `kbcloud-server restore --map ÁREA=CARPETA` (guía `docs/user-guides/copias-y-migracion.md`).
 
+- **Traer desde FileBrowser** (Almacenamiento): encuentra la instalación de FileBrowser Quantum, muestra sus carpetas y su puerto, y permite usarlas como áreas sin copiar o copiarlas; FileBrowser no se modifica (ADR-0035).
+
 ### Fixed
 - Panel web: las acciones que el servidor acepta con «202» sin contenido ya no muestran un error falso.
 

@@ -105,7 +105,10 @@
     "backup.invalid_dest": "That destination cannot hold backups: it must be an existing folder outside the storage areas and the server data, and not a system folder.",
     "backup.dest_not_writable": "The destination cannot be written to. Check that the disk is connected and has permissions.",
     "backup.need_password": "Enter a backup password, or confirm that the server identity is left out.",
-    "backup.snapshot_not_found": "That backup was not found (or a newer KB-CLOUD version made it)."
+    "backup.snapshot_not_found": "That backup was not found (or a newer KB-CLOUD version made it).",
+    "import.not_found": "No FileBrowser configuration (config.yaml) was found in that folder.",
+    "import.invalid_source": "That folder is not one FileBrowser serves, or it overlaps the destination.",
+    "import.busy": "A copy from FileBrowser is already running. Wait until it finishes."
   },
   "storage": {
     "status": {
@@ -866,6 +869,40 @@
       "history": "History",
       "problems": "{n} problems",
       "technical": "Technical details"
+    },
+    "fbimport": {
+      "title": "Bring over from FileBrowser",
+      "intro": "If you used FileBrowser Quantum, KB-CLOUD can find its folders and use or copy them. Only its config.yaml file is read: FileBrowser, its database and its users are not touched (accounts are created again in KB-CLOUD).",
+      "dir": "FileBrowser folder",
+      "detect": "Search",
+      "notFound": "FileBrowser was not found in that folder (no config.yaml).",
+      "found": "Configuration found: {file}",
+      "port": "FileBrowser uses port {port}; KB-CLOUD uses {kb}: they can run together.",
+      "portConflict": "FileBrowser uses port {port}, the same as KB-CLOUD: they cannot run at the same time. Change the port of one of them (KB-CLOUD's is chosen in the setup wizard).",
+      "running": "running now",
+      "untouched": "Nothing of FileBrowser is changed. You can keep using it while you try KB-CLOUD.",
+      "noSources": "The configuration has no folders.",
+      "readOnly": "read-only",
+      "disabled": "disabled",
+      "problem": {
+        "missing": "The folder does not exist (disk disconnected?).",
+        "not_directory": "Not a folder."
+      },
+      "inArea": "Already in KB-CLOUD as the area “{name}”.",
+      "useAsArea": "Use this folder (no copy)",
+      "copy": "Copy into KB-CLOUD",
+      "confirmArea": "{path} will be authorized as a KB-CLOUD area, without copying or moving anything. KB-CLOUD adds a hidden file “.kbcloud-area.json” inside to recognize the disk (FileBrowser will show it). Continue?",
+      "areaAdded": "Done: “{name}” is now a KB-CLOUD area.",
+      "copyIntro": "It is copied into a new folder; the original stays as it is.",
+      "targetArea": "Target area",
+      "targetFolder": "Inside folder",
+      "targetFolderHint": "Empty = the root",
+      "newName": "New folder name",
+      "copyStarted": "Copy started.",
+      "copying": "Copying {path}…",
+      "copyDone": "Copy finished: “{name}” with {files} files.",
+      "copyFailed": "The copy failed.",
+      "skipped": "{n} items were skipped (shortcuts or invalid names)."
     }
   },
   "admin": {

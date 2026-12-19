@@ -105,7 +105,10 @@
     "backup.invalid_dest": "Esse destino não serve para backups: deve ser uma pasta existente, fora das áreas de armazenamento e dos dados do servidor, e não uma pasta do sistema.",
     "backup.dest_not_writable": "Não é possível gravar no destino. Verifique se o disco está conectado e tem permissões.",
     "backup.need_password": "Informe uma senha de backup, ou confirme que a identidade do servidor fica de fora.",
-    "backup.snapshot_not_found": "Esse backup não foi encontrado (ou foi feito por uma versão mais nova do KB-CLOUD)."
+    "backup.snapshot_not_found": "Esse backup não foi encontrado (ou foi feito por uma versão mais nova do KB-CLOUD).",
+    "import.not_found": "Nenhuma configuração do FileBrowser (config.yaml) foi encontrada nessa pasta.",
+    "import.invalid_source": "Essa pasta não é uma das servidas pelo FileBrowser, ou se sobrepõe ao destino.",
+    "import.busy": "Já há uma cópia do FileBrowser em andamento. Aguarde terminar."
   },
   "storage": {
     "status": {
@@ -866,6 +869,40 @@
       "history": "Histórico",
       "problems": "{n} problemas",
       "technical": "Detalhes técnicos"
+    },
+    "fbimport": {
+      "title": "Trazer do FileBrowser",
+      "intro": "Se você usava o FileBrowser Quantum, o KB-CLOUD pode encontrar as pastas dele e usá-las ou copiá-las. Só o arquivo config.yaml é lido: o FileBrowser, seu banco de dados e seus usuários não são tocados (as contas são criadas de novo no KB-CLOUD).",
+      "dir": "Pasta do FileBrowser",
+      "detect": "Procurar",
+      "notFound": "O FileBrowser não foi encontrado nessa pasta (falta config.yaml).",
+      "found": "Configuração encontrada: {file}",
+      "port": "O FileBrowser usa a porta {port}; o KB-CLOUD usa a {kb}: podem funcionar juntos.",
+      "portConflict": "O FileBrowser usa a porta {port}, a mesma do KB-CLOUD: não podem funcionar ao mesmo tempo. Mude a porta de um dos dois (a do KB-CLOUD é escolhida no assistente de instalação).",
+      "running": "funcionando agora",
+      "untouched": "Nada do FileBrowser é alterado. Você pode continuar usando-o enquanto testa o KB-CLOUD.",
+      "noSources": "A configuração não tem pastas.",
+      "readOnly": "somente leitura",
+      "disabled": "desativada",
+      "problem": {
+        "missing": "A pasta não existe (disco desconectado?).",
+        "not_directory": "Não é uma pasta."
+      },
+      "inArea": "Já está no KB-CLOUD como a área “{name}”.",
+      "useAsArea": "Usar esta pasta (sem copiar)",
+      "copy": "Copiar para o KB-CLOUD",
+      "confirmArea": "{path} será autorizada como área do KB-CLOUD, sem copiar nem mover nada. O KB-CLOUD adiciona dentro um arquivo oculto “.kbcloud-area.json” para reconhecer o disco (o FileBrowser vai mostrá-lo). Continuar?",
+      "areaAdded": "Pronto: “{name}” agora é uma área do KB-CLOUD.",
+      "copyIntro": "A cópia vai para uma pasta nova; a original fica igual.",
+      "targetArea": "Área de destino",
+      "targetFolder": "Dentro da pasta",
+      "targetFolderHint": "Vazio = a raiz",
+      "newName": "Nome da pasta nova",
+      "copyStarted": "Cópia iniciada.",
+      "copying": "Copiando {path}…",
+      "copyDone": "Cópia concluída: “{name}” com {files} arquivos.",
+      "copyFailed": "A cópia falhou.",
+      "skipped": "{n} itens foram ignorados (atalhos ou nomes inválidos)."
     }
   },
   "admin": {
