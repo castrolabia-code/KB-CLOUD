@@ -66,7 +66,7 @@ Criterios: subida por bloques reanudable e idempotente; archivos parciales aisla
 ## FASE 06 — KB CLOUD WINDOWS 🟡
 Criterios: cliente de escritorio para todos los roles; varios servidores; transferencias en segundo plano; bandeja; sesión protegida; misma API y confianza por huella.
 - ✅ `KbCloud.exe` (ADR-0017) sobre la biblioteca compartida `KbCloud.Wpf`: servidores recordados con selector, conexión con huella SPKI, explorador y cola reanudable, sesión cifrada con DPAPI, ícono de bandeja que mantiene las transferencias con la ventana cerrada y avisa al terminar, instancia única. Compila y pasa su autotest en Windows real (CI).
-- ⏳ Uso interactivo en la PC del usuario. ⚪ Inicio con Windows (opcional), ✅ sincronización de carpetas (Fase 09), unidad virtual (Fase 13).
+- ⏳ Uso interactivo en la PC del usuario. ⚪ Inicio con Windows (opcional), ✅ sincronización de carpetas (Fase 09), ✅ unidad virtual (Fase 13, ⏳ prueba en la PC del usuario).
 ## FASE 07 — KB CLOUD ANDROID 🟡
 Criterios: app para todos los roles; varios servidores; conexión con huella; sesión protegida por el sistema; explorador; subidas y descargas en segundo plano, reanudables y con notificación; mismos textos y códigos de error.
 - ✅ App Kotlin + Compose (ADR-0018): huella SPKI, sesión cifrada con el Android Keystore, explorador, crear carpeta, papelera, subidas/descargas con WorkManager (reanudables, red requerida, notificación), conflicto conservar ambos / reemplazar, descargas a Descargas/KB-CLOUD. Probado en la JVM contra el motor real, con recorrido de pantallas y capturas (Robolectric); APK de depuración en CI.

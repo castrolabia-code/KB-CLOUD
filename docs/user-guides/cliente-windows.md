@@ -21,6 +21,8 @@ La app para todos los de la casa: cada persona entra con su propio usuario (no h
   y avisa cuando terminan. Para salir del todo: clic derecho en el ícono → "Salir".
 - **Sincronizar carpetas**: mantiene una carpeta de la PC igual a una de la nube, con conflictos y borrados
   protegidos (nada se borra para siempre). Ver [sincronizacion.md](sincronizacion.md).
+- **Unidad KB CLOUD**: toda la nube como una carpeta del Explorador, con archivos que se descargan al abrirlos.
+  Ver [unidad-virtual.md](unidad-virtual.md).
 - **Mi cuenta** abre el panel web para cambiar la contraseña, la verificación en dos pasos y ver tus dispositivos.
 
 ## Dónde guarda las cosas

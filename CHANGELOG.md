@@ -8,6 +8,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - Identidad visual: paleta tomada del logo oficial (grafito, acero, plata, oro bronce), logo integrado en el inicio de sesión y en la cabecera del panel web y de la app WPF; etiquetas en versalitas espaciadas, cifras tabulares, oro sólo para la acción principal y la sección activa. Contraste AA verificado en tema oscuro y claro.
 - Licencia: el código pasa a Apache-2.0 (decisión de Castro Labs). Nombre y logo reservados como marcas (`NOTICE`, `TRADEMARKS.md`).
 
+### Added — Fase 13: unidad virtual de Windows
+- **Unidad KB CLOUD** en la app de Windows: toda la nube aparece como una carpeta del Explorador sin ocupar espacio; los archivos se descargan al abrirlos, lo nuevo y lo editado se sube solo, borrar va a la papelera de la nube, renombrar y mover se hacen en el servidor y un cambio en los dos lados guarda las dos versiones. «Liberar espacio» y aviso claro en Windows sin el componente Cloud Files (ADR-0037, guía `docs/user-guides/unidad-virtual.md`). Sin controladores propios: usa la API Cloud Files de Windows.
+
 ### Added — Fase 12: copias del servidor
 - **Copias de seguridad** programadas a otro disco: archivos, base de datos, configuración e identidad del servidor cifrada con una contraseña que no se guarda; copias incrementales navegables, verificación, retención y aviso si el destino está en el mismo disco (ADR-0034).
 - **Restaurar** archivos o carpetas desde cualquier copia a una carpeta nueva (panel web) y el **servidor completo o mudarlo a otra PC** con `kbcloud-server restore --map ÁREA=CARPETA` (guía `docs/user-guides/copias-y-migracion.md`).
