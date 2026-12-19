@@ -4,6 +4,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
+    <PackageVersion Include="Microsoft.Windows.CsWin32" Version="0.3.382" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 </Project>

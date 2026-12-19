@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Windows virtual drive (ADR-0037): files on demand through the Windows Cloud Files API
+       (cldapi.dll, no kernel driver of our own). P/Invoke declarations are generated at build time
+       by Microsoft.Windows.CsWin32 from Microsoft's own Win32 metadata (NativeMethods.txt), never
+       written by hand. Compiles on Linux; runs only on Windows 10 1709+ with the Cloud Files filter. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>KbCloud.CloudFiles</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\KbCloud.Client\KbCloud.Client.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="KbCloud.CloudFiles.Tests" />
+  </ItemGroup>
+</Project>

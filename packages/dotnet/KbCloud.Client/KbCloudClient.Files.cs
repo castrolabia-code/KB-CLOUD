@@ -367,6 +367,63 @@ public sealed partial class KbCloudClient
         }
     }
 
+    /// <summary>
+    /// Streams bytes [<paramref name="offset"/>, offset + <paramref name="length"/>) of a server file to
+    /// <paramref name="sink"/>, but only while the file is still the version last modified at
+    /// <paramref name="modified"/> (HTTP If-Range): if it changed, nothing is sent and
+    /// <see cref="RemoteFileChangedException"/> is thrown, so on-demand files never mix two versions.
+    /// </summary>
+    public async Task ReadRangeAsync(string area, string path, long offset, long length, DateTimeOffset modified,
+        Func<ReadOnlyMemory<byte>, CancellationToken, ValueTask> sink, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(sink);
+        ArgumentOutOfRangeException.ThrowIfNegative(offset);
+        if (length <= 0)
+        {
+            return;
+        }
+        using var res = await SendRawAsync(() =>
+        {
+            var req = new HttpRequestMessage(HttpMethod.Get, Url($"files/download?{Q(area, path)}"));
+            req.Headers.Range = new RangeHeaderValue(offset, offset + length - 1);
+            req.Headers.IfRange = new RangeConditionHeaderValue(modified);
+            return req;
+        }, HttpCompletionOption.ResponseHeadersRead, TimeSpan.FromSeconds(60), ct).ConfigureAwait(false);
+        if (res.StatusCode is HttpStatusCode.OK or HttpStatusCode.RequestedRangeNotSatisfiable)
+        {
+            // 200 means If-Range did not match (the whole new file would follow); 416 that it shrank.
+            throw new RemoteFileChangedException(path);
+        }
+        await EnsureSuccess(res, ct).ConfigureAwait(false);
+        var buf = new byte[IoBuffer];
+        long done = 0;
+        try
+        {
+            await using var body = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+            while (done < length)
+            {
+                using var stall = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                stall.CancelAfter(TimeSpan.FromSeconds(60));
+                var n = await body.ReadAsync(buf.AsMemory(0, (int)Math.Min(buf.Length, length - done)), stall.Token).ConfigureAwait(false);
+                if (n == 0)
+                {
+                    break;
+                }
+                await DownloadLimit.WaitAsync(n, ct).ConfigureAwait(false);
+                await sink(buf.AsMemory(0, n), ct).ConfigureAwait(false);
+                done += n;
+            }
+        }
+        catch (Exception e) when (e is IOException or HttpRequestException || (e is OperationCanceledException && !ct.IsCancellationRequested))
+        {
+            throw new ApiException("server unreachable", e);
+        }
+        if (done != length)
+        {
+            throw new ApiException("server unreachable", new IOException("incomplete range"));
+        }
+    }
+
     // ---- Raw requests --------------------------------------------------
 
     /// <summary>Sends a request built by <paramref name="build"/> (called again
@@ -532,4 +589,25 @@ internal sealed class SliceStream(Stream inner, long length, BandwidthLimit limi
         }
         base.Dispose(disposing);
     }
+}
+
+/// <summary>The server file is no longer the version the caller knew (changed or deleted since).</summary>
+public sealed class RemoteFileChangedException : IOException
+{
+    public RemoteFileChangedException()
+    {
+    }
+
+    public RemoteFileChangedException(string path)
+        : base("the server file changed: " + path)
+    {
+        Path = path;
+    }
+
+    public RemoteFileChangedException(string message, Exception inner)
+        : base(message, inner)
+    {
+    }
+
+    public string? Path { get; }
 }

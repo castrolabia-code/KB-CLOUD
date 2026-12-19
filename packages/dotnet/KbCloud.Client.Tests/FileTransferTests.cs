@@ -42,6 +42,29 @@ public sealed class FileTransferTests(ServerFixture server) : IClassFixture<Serv
     }
 
     [Fact]
+    public async Task Range_reads_return_exact_bytes_and_refuse_a_changed_file()
+    {
+        server.RequireServer();
+        var ct = TestContext.Current.CancellationToken;
+        var (c, area) = await Admin(ct);
+        using (c)
+        {
+            var data = RandomNumberGenerator.GetBytes(300_000);
+            await File.WriteAllBytesAsync(Path.Combine(_disk, "v.bin"), data, ct);
+            var st = await c.StatAsync(area, "v.bin", ct);
+            using var got = new MemoryStream();
+            await c.ReadRangeAsync(area, "v.bin", 4096, 200_000, st.Modified, async (m, t) => await got.WriteAsync(m, t), ct);
+            Assert.Equal(data.AsSpan(4096, 200_000).ToArray(), got.ToArray());
+
+            // A new version on the server: the old one can no longer be read piecemeal.
+            await File.WriteAllBytesAsync(Path.Combine(_disk, "v.bin"), RandomNumberGenerator.GetBytes(300_000), ct);
+            File.SetLastWriteTimeUtc(Path.Combine(_disk, "v.bin"), st.Modified.UtcDateTime.AddMinutes(5));
+            await Assert.ThrowsAsync<RemoteFileChangedException>(() =>
+                c.ReadRangeAsync(area, "v.bin", 0, 4096, st.Modified, (_, _) => ValueTask.CompletedTask, ct));
+        }
+    }
+
+    [Fact]
     public async Task Explorer_operations_round_trip()
     {
         server.RequireServer();

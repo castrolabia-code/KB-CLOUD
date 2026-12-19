@@ -39,6 +39,8 @@ La biblioteca `KbCloud.Client` y la app WPF usan **sólo el framework** (System.
 | Paquete | Versión | Licencia | Uso |
 |---|---|---|---|
 | xunit.v3 | 4.0.4 | Apache-2.0 | sólo pruebas (Microsoft.Testing.Platform, `global.json`) |
+| Microsoft.Windows.CsWin32 | 0.3.382 | MIT | **sólo en compilación** (`developmentDependency`, `PrivateAssets=all`): genera las declaraciones P/Invoke de la API Cloud Files (`cldapi.dll`) para la unidad virtual (Fase 13, ADR-0037) a partir de los metadatos oficiales de Microsoft, en lugar de escribirlas a mano. Mantenido por Microsoft (github.com/microsoft/CsWin32). No se distribuye nada: el código generado queda dentro de `KbCloud.CloudFiles.dll` |
+| Microsoft.Windows.SDK.Win32Metadata / WDK.Win32Metadata / SDK.Win32Docs | 71.0.45-preview / 0.13.25-experimental / 0.1.42-alpha | Términos del Windows SDK (Microsoft) | arrastradas por CsWin32, **sólo en compilación**: son los metadatos y la documentación de las API de Windows que lee el generador; no se incluyen en ningún entregable |
 
 ## apps/android (Kotlin)
 Versiones centralizadas en `apps/android/gradle/libs.versions.toml`, verificadas contra Maven Central / Google Maven el 2026-12-13.

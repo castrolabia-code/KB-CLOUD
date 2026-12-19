@@ -2,6 +2,8 @@
   <Folder Name="/packages/">
     <Project Path="packages/dotnet/KbCloud.Client/KbCloud.Client.csproj" />
     <Project Path="packages/dotnet/KbCloud.Client.Tests/KbCloud.Client.Tests.csproj" />
+    <Project Path="packages/dotnet/KbCloud.CloudFiles/KbCloud.CloudFiles.csproj" />
+    <Project Path="packages/dotnet/KbCloud.CloudFiles.Tests/KbCloud.CloudFiles.Tests.csproj" />
     <Project Path="packages/dotnet/KbCloud.Wpf/KbCloud.Wpf.csproj" />
   </Folder>
   <Folder Name="/apps/">

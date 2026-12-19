@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Exercises the virtual drive against a real kbcloud-server on real Windows (CI: windows-latest).
+       Elsewhere, or where Windows lacks the Cloud Files filter, the tests are skipped, never faked. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <NoWarn>$(NoWarn);CA1707;CA2007;CA1515</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\KbCloud.Client.Tests\ServerFixture.cs" Link="ServerFixture.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\KbCloud.CloudFiles\KbCloud.CloudFiles.csproj" />
+  </ItemGroup>
+</Project>
