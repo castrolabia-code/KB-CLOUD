@@ -88,6 +88,8 @@ fun FilesScreen(m: AppModel) {
                                 )
                             }
                             HorizontalDivider()
+                            DropdownMenuItem(text = { Text(t("android.backup.title")) }, onClick = { menu = false; m.showBackup() })
+                            HorizontalDivider()
                             DropdownMenuItem(text = { Text(t("android.files.addServer")) }, onClick = { menu = false; m.addServer() })
                             DropdownMenuItem(text = { Text(t("auth.signOut")) }, onClick = { menu = false; m.signOut() })
                             DropdownMenuItem(text = { Text(t("android.files.forget")) }, onClick = { menu = false; confirmForget = true })

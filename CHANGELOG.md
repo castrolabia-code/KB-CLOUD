@@ -8,6 +8,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - Identidad visual: paleta tomada del logo oficial (grafito, acero, plata, oro bronce), logo integrado en el inicio de sesión y en la cabecera del panel web y de la app WPF; etiquetas en versalitas espaciadas, cifras tabulares, oro sólo para la acción principal y la sección activa. Contraste AA verificado en tema oscuro y claro.
 - Licencia: el código pasa a Apache-2.0 (decisión de Castro Labs). Nombre y logo reservados como marcas (`NOTICE`, `TRADEMARKS.md`).
 
+### Added — Fase 10: backup de fotos y videos (Android)
+- **Backup automático de fotos y videos** desde el teléfono (ADR-0023): elegís la carpeta de la nube y los álbumes; se suben los originales, ordenados por año y mes, cada pocas horas, al sacar fotos nuevas y con "Respaldar ahora". Sólo con Wi-Fi salvo que permitas datos móviles (con aviso), opcionalmente sólo cargando. Nunca borra nada del teléfono; lo ya respaldado no se vuelve a subir, ni tras reinstalar.
+
 ### Added — Fase 09: carpetas sincronizadas
 - **KB-CLOUD para Windows sincroniza carpetas** de la PC con carpetas de la nube, en los dos sentidos, cada 5 minutos, al cambiar algo y al volver la conexión, también con la ventana cerrada (ADR-0022, guía `sincronizacion.md`).
 - Nada se borra para siempre: lo reemplazado o borrado va a la papelera de la nube o a la Papelera de reciclaje (`.kbcloud-trash` en pendrives). Si un archivo cambió en los dos lados se guardan las dos versiones.

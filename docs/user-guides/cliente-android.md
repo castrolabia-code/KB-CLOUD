@@ -43,6 +43,24 @@ Podés agregar más servidores desde el nombre del servidor arriba a la izquierd
   papelera del servidor; no se borra).
 - **Cancelar** una subida la descarta: para continuarla habría que empezar de nuevo.
 
+## Backup de fotos y videos
+1. En el explorador abrí la carpeta de la nube donde querés las fotos (por ejemplo `Fotos/Teléfono de Ana`).
+2. Tocá el nombre del servidor arriba → **Backup de fotos y videos** → **Dar permiso** (elegí "Permitir todas";
+   si das acceso sólo a algunas, se respaldan sólo esas).
+3. **Usar la carpeta abierta en el explorador**, marcá los álbumes (la cámara viene marcada) y activá
+   **Backup automático**.
+
+Las fotos quedan ordenadas por año y mes (`2026/03/IMG_0001.jpg`) con su fecha original. Se respaldan solas cada
+pocas horas, poco después de sacar fotos y con **Respaldar ahora**. Por defecto sólo con Wi-Fi: "Usar también datos
+móviles" puede gastar mucho de tu plan. "Sólo mientras se carga" espera al cargador.
+
+- **Nunca se borra nada del teléfono.** Se suben los originales (con su ubicación si diste el permiso) y el servidor
+  verifica cada archivo antes de guardarlo.
+- Lo que ya está en la nube no se sube de nuevo, ni siquiera si reinstalás la app. Una foto distinta con el mismo
+  nombre se guarda aparte, no reemplaza a la otra.
+- Android puede demorar el backup para ahorrar batería; la pantalla muestra cuántas faltan y si hubo algún problema
+  (por ejemplo, espacio lleno en el servidor).
+
 ## Desde afuera de casa
 Con **Tailscale** en el teléfono y en el servidor podés usar KB-CLOUD con datos móviles o desde cualquier Wi-Fi.
 Ver la guía [Acceso desde afuera](acceso-remoto.md). La forma más fácil de sumar el servidor es escanear con la cámara el

@@ -129,6 +129,15 @@ class ScreensTest {
             waitText(t("web.files.restored"))
             compose.onAllNodesWithText("←").onFirst().performClick()
 
+            // Photo backup: the open folder becomes the destination; without media permission it asks for it.
+            click("Casa ▾")
+            click(t("android.backup.title"))
+            waitText(t("android.backup.needsPermission"))
+            click(t("android.backup.useCurrent"))
+            waitText("Casa · Fotos")
+            snap("android-backup")
+            compose.onAllNodesWithText("←").onFirst().performClick()
+
             // "Share → KB-CLOUD" from another app: pick the folder, upload, and the file reaches the server.
             it.onActivity { a -> a.handleShare(shareIntent()) }
             waitText(t("android.share.here"))

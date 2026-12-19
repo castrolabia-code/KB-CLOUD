@@ -8,6 +8,13 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.castrolabs.kbcloud.KbApp
+import com.castrolabs.kbcloud.backup.Album
+import com.castrolabs.kbcloud.backup.Backup
+import com.castrolabs.kbcloud.backup.BackupConfig
+import com.castrolabs.kbcloud.backup.BackupPlan
+import com.castrolabs.kbcloud.backup.BackupStore
+import com.castrolabs.kbcloud.backup.MediaStoreSource
+import com.castrolabs.kbcloud.backup.SqliteLedger
 import com.castrolabs.kbcloud.core.ApiException
 import com.castrolabs.kbcloud.core.FileEntry
 import com.castrolabs.kbcloud.core.FileListing
@@ -40,6 +47,7 @@ sealed interface Screen {
     data object Files : Screen
     data object Transfers : Screen
     data object Trash : Screen
+    data object Backup : Screen
 }
 
 /** All screen state. API calls are blocking and run on Dispatchers.IO; state changes on the main thread. */
@@ -254,6 +262,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     fun back(): Boolean = when (val sc = screen) {
         is Screen.Transfers -> { screen = Screen.Files; true }
         is Screen.Trash -> { screen = Screen.Files; true }
+        is Screen.Backup -> { screen = Screen.Files; true }
         is Screen.Files -> up()
         is Screen.Trust -> { screen = Screen.Connect; true }
         is Screen.Login -> { screen = Screen.Connect; true }
@@ -469,6 +478,72 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun showTransfers() { screen = Screen.Transfers }
+
+    // ---- photo and video backup (ADR-0023) ----
+
+    private val backupStore = BackupStore(app)
+    var backup by mutableStateOf(backupStore.config)
+        private set
+    var backupStatus by mutableStateOf(backupStore.status)
+        private set
+    /** Items backed up so far, and still to go (null until counted). */
+    var backupDone by mutableStateOf<Int?>(null)
+        private set
+    var backupPending by mutableStateOf<Int?>(null)
+        private set
+    /** The phone's albums; null without permission. */
+    var albums by mutableStateOf<List<Album>?>(null)
+        private set
+
+    fun showBackup() {
+        message = null
+        screen = Screen.Backup
+        refreshBackup()
+    }
+
+    fun refreshBackup() = viewModelScope.launch {
+        backupStatus = backupStore.status
+        val cfg = backup
+        val counted = io {
+            val src = MediaStoreSource(app)
+            val found = runCatching { src.albums() }.getOrNull()?.takeIf { MediaStoreSource.fullAccess(app) || MediaStoreSource.partialAccess(app) }
+            SqliteLedger(app).use { ledger ->
+                val pending = if (found == null) null else runCatching { BackupPlan.pending(src.items(cfg.videos), cfg, ledger.keys()).size }.getOrNull()
+                Triple(found, ledger.count(), pending)
+            }
+        }
+        albums = counted.first
+        backupDone = counted.second
+        backupPending = counted.third
+    }
+
+    fun updateBackup(next: BackupConfig) {
+        backupStore.update(next)
+        backup = backupStore.config
+        refreshBackup()
+    }
+
+    /** The folder open in the explorer becomes the destination (it must be writable). */
+    fun backupHere(): Boolean {
+        val s = server ?: return false
+        val r = root ?: return false
+        val l = listing?.takeIf { it.canWrite } ?: return false
+        val label = r.areaName + (if (l.path.isNotEmpty()) " / " + l.path.replace("/", " / ") else "")
+        // First time: the camera album, which is what most people mean by "my photos".
+        val albums = backup.albums.ifEmpty {
+            this.albums.orEmpty().filter { it.name.equals("Camera", true) || it.name.equals("Cámara", true) || it.name.equals("Câmera", true) }.map { it.id }.toSet()
+        }
+        updateBackup(backup.copy(serverId = s.serverId, areaId = r.areaId, basePath = l.path, baseLabel = label, albums = albums))
+        return true
+    }
+
+    fun backupNow() {
+        Backup.now(app)
+        message = t("android.backup.queued")
+    }
+
+    /** Name of the server the backup goes to. */
+    val backupServerName get() = servers.firstOrNull { it.serverId == backup.serverId }?.name
 
     // ---- plumbing ----
 

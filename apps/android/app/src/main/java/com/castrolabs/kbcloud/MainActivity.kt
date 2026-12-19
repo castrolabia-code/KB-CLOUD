@@ -18,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.castrolabs.kbcloud.ui.AppModel
+import com.castrolabs.kbcloud.ui.BackupScreen
 import com.castrolabs.kbcloud.ui.ConnectScreen
 import com.castrolabs.kbcloud.ui.FilesScreen
 import com.castrolabs.kbcloud.ui.KbTheme
@@ -49,6 +50,7 @@ class MainActivity : ComponentActivity() {
                         is Screen.Login -> LoginScreen(m, s)
                         Screen.Files -> FilesScreen(m)
                         Screen.Transfers -> TransfersScreen(m)
+                        Screen.Backup -> BackupScreen(m)
                         Screen.Trash -> TrashScreen(m)
                     }
                 }

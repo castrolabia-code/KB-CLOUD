@@ -70,7 +70,7 @@ Criterios: cliente de escritorio para todos los roles; varios servidores; transf
 ## FASE 07 — KB CLOUD ANDROID 🟡
 Criterios: app para todos los roles; varios servidores; conexión con huella; sesión protegida por el sistema; explorador; subidas y descargas en segundo plano, reanudables y con notificación; mismos textos y códigos de error.
 - ✅ App Kotlin + Compose (ADR-0018): huella SPKI, sesión cifrada con el Android Keystore, explorador, crear carpeta, papelera, subidas/descargas con WorkManager (reanudables, red requerida, notificación), conflicto conservar ambos / reemplazar, descargas a Descargas/KB-CLOUD. Probado en la JVM contra el motor real, con recorrido de pantallas y capturas (Robolectric); APK de depuración en CI.
-- ⏳ Prueba en un teléfono real. ✅ Menú Compartir de Android, renombrar, papelera/restaurar, abrir descargas, espacio usado. ⚪ Subida de carpetas, mover, vinculación por QR (Fase 08), backup de fotos (Fase 10), APK firmado (Fase 14).
+- ⏳ Prueba en un teléfono real. ✅ Menú Compartir de Android, renombrar, papelera/restaurar, abrir descargas, espacio usado. ⚪ Subida de carpetas, mover, vinculación por QR (Fase 08), ✅ backup de fotos (Fase 10), APK firmado (Fase 14).
 ## FASE 08 — Descubrimiento mDNS, QR, múltiples servidores, VPN (Tailscale), diagnóstico de red 🟡
 - ✅ Acceso desde afuera por Tailscale (ADR-0020): direcciones de Tailscale en el Panel, regla de firewall sólo para la red Tailscale (`firewall add --vpn`).
 - ✅ Corrección prioritaria de conectividad remota (ADR-0021, `docs/architecture/conectividad-remota.md`): sección **Conectividad remota** en el Panel (estado, direcciones, dominio, diagnóstico, dispositivos, QR, asistente); modos En casa / Fuera de casa / Sin conexión; mejor conexión automática y reconexión al cambiar de red en Android y Windows; alta por IP, nombre, dominio o QR; dominio HTTPS opcional (Cloudflare Tunnel preparado) con prueba de identidad firmada. ⏳ Pruebas físicas F1–F10 (datos móviles, otra red, reanudación, cambio de red, reinicio, QR). ⚪ mDNS.
@@ -79,7 +79,10 @@ Criterios: carpetas de la PC iguales a carpetas de la nube en ambos sentidos; co
 - ✅ Motor de sincronización en tres vías (ADR-0022) en `KbCloud.Client`, probado contra el motor real: conflictos conservan ambas versiones, borrados a la papelera del servidor y a la Papelera de reciclaje, confirmación de borrados masivos, carpeta ausente = detenerse.
 - ✅ App Windows: ventana "Carpetas sincronizadas", sincronización automática (5 min, cambios locales, cambio de red) también desde la bandeja, pausa y confirmación.
 - ⏳ Prueba en Windows real (Papelera, pendrive, corte de red, miles de archivos). ⚪ Sincronización en Android, endpoint de árbol/cambios en el servidor.
-## FASE 10 — Backup de fotos/videos, galería, álbum familiar, música, documentos ⚪
+## FASE 10 — Backup de fotos/videos, galería, álbum familiar, música, documentos 🟡
+Criterios (§14.3–14.4, §15): backup de fotos y videos manual y automático por álbum, originales, Wi-Fi/datos/carga, reintentos, detección de lo respaldado, integridad, estado, sin borrar del teléfono; galería con miniaturas, fechas, favoritos y búsqueda; álbumes familiares privados con miembros y permisos; reproductor de música básico; visor de PDF/imágenes/texto.
+- ✅ Backup de fotos y videos en Android (ADR-0023): álbumes elegidos, originales con ubicación, año/mes, Wi-Fi o datos (con aviso), sólo cargando, WorkManager (cada 6 h, fotos nuevas, ahora), registro local + detección en el servidor, SHA-256 verificado. Probado contra el motor real (JVM). ⏳ Teléfono real. ⚪ Compresión opcional.
+- ⚪ Miniaturas y galería. ⚪ Álbumes familiares. ⚪ Música. ⚪ Visor de documentos.
 ## FASE 11 — Duplicados, papelera, versiones, caja fuerte, búsqueda, ZIP, buzón, descargas ⚪
 ## FASE 12 — Backups del servidor, restauración, migración (incl. FileBrowser Quantum), integraciones ⚪
 ## FASE 13 — Unidad virtual (Cloud Files API), auditoría integral, pruebas en dispositivos reales ⚪
