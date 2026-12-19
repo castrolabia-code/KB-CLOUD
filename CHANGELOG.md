@@ -8,6 +8,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - Identidad visual: paleta tomada del logo oficial (grafito, acero, plata, oro bronce), logo integrado en el inicio de sesión y en la cabecera del panel web y de la app WPF; etiquetas en versalitas espaciadas, cifras tabulares, oro sólo para la acción principal y la sección activa. Contraste AA verificado en tema oscuro y claro.
 - Licencia: el código pasa a Apache-2.0 (decisión de Castro Labs). Nombre y logo reservados como marcas (`NOTICE`, `TRADEMARKS.md`).
 
+### Added — Fase 09: carpetas sincronizadas
+- **KB-CLOUD para Windows sincroniza carpetas** de la PC con carpetas de la nube, en los dos sentidos, cada 5 minutos, al cambiar algo y al volver la conexión, también con la ventana cerrada (ADR-0022, guía `sincronizacion.md`).
+- Nada se borra para siempre: lo reemplazado o borrado va a la papelera de la nube o a la Papelera de reciclaje (`.kbcloud-trash` en pendrives). Si un archivo cambió en los dos lados se guardan las dos versiones.
+- Muchos borrados de golpe esperan tu confirmación; un disco desconectado o una carpeta faltante detienen la sincronización sin tocar nada.
+
 ### Added — Conectividad remota (corrección prioritaria)
 - **Panel web → Conectividad remota**: estado del servidor, dirección local, dirección de Tailscale, dominio remoto con botón **Comprobar**, diagnóstico de errores, dispositivos conectados (por dónde entran, con **Cerrar sesión**), **código QR** para sumar el teléfono y asistente paso a paso. La app Admin tiene un botón que abre esta sección.
 - **Android y Windows eligen solos la mejor conexión** (casa → Tailscale → dominio) y vuelven a elegir al cambiar de Wi-Fi a datos móviles o de red. Indicador **En casa / Fuera de casa / Sin conexión**.

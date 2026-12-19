@@ -19,8 +19,10 @@ La app para todos los de la casa: cada persona entra con su propio usuario (no h
   en la lista de arriba. "Olvidar este servidor" lo quita de esta PC (no borra nada en el servidor).
 - **Cerrar la ventana**: si hay transferencias en curso, KB-CLOUD sigue en el área de notificación (junto al reloj)
   y avisa cuando terminan. Para salir del todo: clic derecho en el ícono → "Salir".
+- **Sincronizar carpetas**: mantiene una carpeta de la PC igual a una de la nube, con conflictos y borrados
+  protegidos (nada se borra para siempre). Ver [sincronizacion.md](sincronizacion.md).
 - **Mi cuenta** abre el panel web para cambiar la contraseña, la verificación en dos pasos y ver tus dispositivos.
 
 ## Dónde guarda las cosas
-- Ajustes y sesión: `%LOCALAPPDATA%\KB-CLOUD\Client`. Desinstalar la app no toca nada del servidor.
+- Ajustes y sesión: `%LOCALAPPDATA%\KB-CLOUD\Client` (el estado de cada carpeta sincronizada, en `sync\`). Desinstalar la app no toca nada del servidor.
 - Las descargas sin terminar quedan como `nombre.kbpart` en la carpeta elegida y se retoman al volver a descargar.

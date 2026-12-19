@@ -66,7 +66,7 @@ Criterios: subida por bloques reanudable e idempotente; archivos parciales aisla
 ## FASE 06 — KB CLOUD WINDOWS 🟡
 Criterios: cliente de escritorio para todos los roles; varios servidores; transferencias en segundo plano; bandeja; sesión protegida; misma API y confianza por huella.
 - ✅ `KbCloud.exe` (ADR-0017) sobre la biblioteca compartida `KbCloud.Wpf`: servidores recordados con selector, conexión con huella SPKI, explorador y cola reanudable, sesión cifrada con DPAPI, ícono de bandeja que mantiene las transferencias con la ventana cerrada y avisa al terminar, instancia única. Compila y pasa su autotest en Windows real (CI).
-- ⏳ Uso interactivo en la PC del usuario. ⚪ Inicio con Windows (opcional), sincronización de carpetas (Fase 09), unidad virtual (Fase 13).
+- ⏳ Uso interactivo en la PC del usuario. ⚪ Inicio con Windows (opcional), ✅ sincronización de carpetas (Fase 09), unidad virtual (Fase 13).
 ## FASE 07 — KB CLOUD ANDROID 🟡
 Criterios: app para todos los roles; varios servidores; conexión con huella; sesión protegida por el sistema; explorador; subidas y descargas en segundo plano, reanudables y con notificación; mismos textos y códigos de error.
 - ✅ App Kotlin + Compose (ADR-0018): huella SPKI, sesión cifrada con el Android Keystore, explorador, crear carpeta, papelera, subidas/descargas con WorkManager (reanudables, red requerida, notificación), conflicto conservar ambos / reemplazar, descargas a Descargas/KB-CLOUD. Probado en la JVM contra el motor real, con recorrido de pantallas y capturas (Robolectric); APK de depuración en CI.
@@ -74,7 +74,11 @@ Criterios: app para todos los roles; varios servidores; conexión con huella; se
 ## FASE 08 — Descubrimiento mDNS, QR, múltiples servidores, VPN (Tailscale), diagnóstico de red 🟡
 - ✅ Acceso desde afuera por Tailscale (ADR-0020): direcciones de Tailscale en el Panel, regla de firewall sólo para la red Tailscale (`firewall add --vpn`).
 - ✅ Corrección prioritaria de conectividad remota (ADR-0021, `docs/architecture/conectividad-remota.md`): sección **Conectividad remota** en el Panel (estado, direcciones, dominio, diagnóstico, dispositivos, QR, asistente); modos En casa / Fuera de casa / Sin conexión; mejor conexión automática y reconexión al cambiar de red en Android y Windows; alta por IP, nombre, dominio o QR; dominio HTTPS opcional (Cloudflare Tunnel preparado) con prueba de identidad firmada. ⏳ Pruebas físicas F1–F10 (datos móviles, otra red, reanudación, cambio de red, reinicio, QR). ⚪ mDNS.
-## FASE 09 — Sincronización, conflictos, modo offline ⚪
+## FASE 09 — Sincronización, conflictos, modo offline 🟡
+Criterios: carpetas de la PC iguales a carpetas de la nube en ambos sentidos; conflictos sin pérdida; borrados a la papelera; protección contra borrados masivos y unidades ausentes; funcionamiento sin conexión.
+- ✅ Motor de sincronización en tres vías (ADR-0022) en `KbCloud.Client`, probado contra el motor real: conflictos conservan ambas versiones, borrados a la papelera del servidor y a la Papelera de reciclaje, confirmación de borrados masivos, carpeta ausente = detenerse.
+- ✅ App Windows: ventana "Carpetas sincronizadas", sincronización automática (5 min, cambios locales, cambio de red) también desde la bandeja, pausa y confirmación.
+- ⏳ Prueba en Windows real (Papelera, pendrive, corte de red, miles de archivos). ⚪ Sincronización en Android, endpoint de árbol/cambios en el servidor.
 ## FASE 10 — Backup de fotos/videos, galería, álbum familiar, música, documentos ⚪
 ## FASE 11 — Duplicados, papelera, versiones, caja fuerte, búsqueda, ZIP, buzón, descargas ⚪
 ## FASE 12 — Backups del servidor, restauración, migración (incl. FileBrowser Quantum), integraciones ⚪
