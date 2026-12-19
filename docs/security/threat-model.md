@@ -38,6 +38,7 @@ servidor · base de metadatos · registros · contenido de la caja fuerte (Fase 
 | Actualizaciones maliciosas | Manifiesto firmado + SHA-256 | ⚪ Fase 14 |
 | Ransomware o sincronización rota que borra/renombra en masa desde un dispositivo | Pausa automática por cliente tras >200 cambios destructivos en 10 min, papelera, copias del servidor (ADR-0034, ADR-0036) | ✅ |
 | Programa integrado comprometido | Credencial `kbi_` limitada a una carpeta y a una lista cerrada de operaciones, nunca administradora, revocable, solo hash guardado (ADR-0036) | ✅ |
+| Unidad virtual de Windows: borrado o renombrado masivo desde el Explorador, edición perdida al liberar espacio | Borrar = papelera del servidor, áreas no borrables, protección preventiva, `VERIFY_IN_SYNC` al deshidratar, conflictos guardan ambas copias (ADR-0037) | ✅ ⏳ prueba real |
 | Pérdida del servidor o del disco de datos | Copias programadas a otro disco, identidad cifrada, restauración probada (ADR-0034) | ✅ ⏳ prueba real |
 
 ## Caja fuerte (Fase 11, ADR-0033)
