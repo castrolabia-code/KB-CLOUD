@@ -7,6 +7,7 @@
   import Dashboard from "./views/Dashboard.svelte";
   import Storage from "./views/Storage.svelte";
   import Files from "./views/Files.svelte";
+  import Albums from "./views/Albums.svelte";
   import Users from "./views/Users.svelte";
   import Sessions from "./views/Sessions.svelte";
   import Activity from "./views/Activity.svelte";
@@ -21,8 +22,8 @@
   let route = $state(location.hash.slice(2) || "");
   let theme = $state<Theme>(currentTheme());
 
-  const adminViews = ["dashboard", "connectivity", "files", "storage", "users", "sessions", "activity", "account"] as const;
-  const userViews = ["files", "account"] as const;
+  const adminViews = ["dashboard", "connectivity", "files", "albums", "storage", "users", "sessions", "activity", "account"] as const;
+  const userViews = ["files", "albums", "account"] as const;
   let views = $derived<readonly string[]>(me?.role === "admin" ? adminViews : userViews);
   let current = $derived(views.includes(route) ? route : views[0]);
 
@@ -95,6 +96,7 @@
       {#if current === "dashboard"}<Dashboard />
       {:else if current === "connectivity"}<Connectivity />
       {:else if current === "files"}<Files {me} />
+      {:else if current === "albums"}<Albums {me} />
       {:else if current === "storage"}<Storage />
       {:else if current === "users"}<Users {me} />
       {:else if current === "sessions"}<Sessions />

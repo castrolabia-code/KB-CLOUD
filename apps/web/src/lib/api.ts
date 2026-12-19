@@ -140,3 +140,13 @@ export interface AreaUsage { areaId: string; usedBytes: number | null; fileCount
 export interface UserBytes { userId: string; usedBytes: number }
 export interface StorageUsage { items: AreaUsage[]; users: UserBytes[] }
 export interface UserUsage { usedBytes: number; quotaBytes: number | null }
+
+// Family albums (ADR-0026)
+export type AlbumRole = "owner" | "contributor" | "viewer";
+export interface AlbumPerson { id: string; username: string; displayName: string }
+export interface Album { id: string; name: string; owner: AlbumPerson; role: AlbumRole; itemCount: number; cover: string | null; createdAt: string; updatedAt: string }
+export interface AlbumMember extends AlbumPerson { role: "viewer" | "contributor"; addedAt: string }
+export interface AlbumItem { id: string; name: string; kind: "image" | "video"; areaId: string | null; path: string | null; addedBy: AlbumPerson; addedAt: string }
+export interface AlbumDetail extends Album { members: AlbumMember[]; items: AlbumItem[] }
+export const albumItemUrl = (album: string, item: string, what: "thumbnail" | "download", size = 256) =>
+  `/api/v1/albums/${encodeURIComponent(album)}/items/${encodeURIComponent(item)}/${what}` + (what === "thumbnail" ? `?size=${size}` : "");

@@ -72,7 +72,12 @@
     "upload.incomplete": "Todavía no llegaron todos los datos del archivo.",
     "upload.hash_mismatch": "El archivo llegó dañado (la verificación SHA-256 no coincide). No se guardó; volvé a subirlo.",
     "upload.size_exceeded": "Se enviaron más datos que el tamaño declarado del archivo.",
-    "file.no_preview": "No hay vista previa para este archivo."
+    "file.no_preview": "No hay vista previa para este archivo.",
+    "album.not_found": "Ese álbum no existe o no está compartido con vos.",
+    "album.item_not_found": "Esta foto ya no está disponible (se movió, se borró o quien la compartió ya no tiene acceso).",
+    "album.user_not_found": "No hay ningún usuario activo con ese nombre.",
+    "album.not_media": "Sólo se pueden agregar fotos y videos.",
+    "album.full": "El álbum llegó al máximo de 10 000 fotos y videos."
   },
   "storage": {
     "status": {
@@ -124,7 +129,8 @@
       "sessions": "Dispositivos",
       "activity": "Actividad",
       "account": "Mi cuenta",
-      "connectivity": "Conectividad remota"
+      "connectivity": "Conectividad remota",
+      "albums": "Álbumes"
     },
     "login": {
       "useRecovery": "Usar un código de recuperación",
@@ -397,6 +403,47 @@
       "close": "Cerrar el reproductor",
       "position": "Tema {n} de {total}",
       "error": "Este navegador no puede reproducir este archivo."
+    },
+    "albums": {
+      "hint": "Álbumes familiares: elegí fotos y compartilas sólo con quien quieras. Un álbum es privado hasta que agregás miembros; las fotos no se copian ni se mueven.",
+      "name": "Nombre del álbum",
+      "create": "Crear álbum",
+      "empty": "Todavía no hay álbumes.",
+      "count": "{n} fotos y videos",
+      "mine": "Tuyo",
+      "sharedBy": "Compartido por {name}",
+      "all": "Todos los álbumes",
+      "delete": "Eliminar álbum",
+      "confirmDelete": "¿Eliminar el álbum «{name}»? Las fotos no se borran: siguen en sus carpetas.",
+      "deleted": "Álbum eliminado. Las fotos siguen en sus carpetas.",
+      "leave": "Salir del álbum",
+      "confirmLeave": "¿Salir del álbum «{name}»? Vas a dejar de verlo.",
+      "ownerHint": "Sólo vos y los miembros que agregues ven este álbum. Cada foto se muestra mientras quien la agregó siga teniendo acceso a ella.",
+      "contributorHint": "Podés agregar fotos desde la Galería.",
+      "members": "Miembros",
+      "private": "Privado: nadie más lo ve todavía.",
+      "username": "Usuario",
+      "roleLabel": "Permiso",
+      "share": "Compartir",
+      "memberAdded": "Ahora {name} ve este álbum.",
+      "revoke": "Quitar",
+      "confirmRevoke": "¿Quitarle el acceso a {name}? Deja de ver el álbum en el acto.",
+      "roleOf": "Permiso de {name}",
+      "role": {
+        "owner": "Dueño",
+        "viewer": "Puede ver",
+        "contributor": "Puede ver y agregar"
+      },
+      "photos": "Fotos y videos",
+      "noPhotos": "Sin fotos todavía. Agregalas desde Archivos → Galería.",
+      "addedBy": "Agregada por {name}",
+      "takeOut": "Quitar del álbum",
+      "itemRemoved": "Se quitó del álbum (la foto sigue en su carpeta).",
+      "select": "Elegir para un álbum",
+      "picked": "{n} elegidas",
+      "addTo": "Agregar al álbum",
+      "added": "Se agregaron {n} a «{album}».",
+      "noneToAdd": "Creá un álbum en la sección Álbumes para agregar fotos."
     }
   },
   "admin": {

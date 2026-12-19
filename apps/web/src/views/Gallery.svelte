@@ -6,6 +6,7 @@
   import { fileQuery, get, refreshSession, type MediaItem, type MediaPage } from "../lib/api";
   import { locale, t, tError } from "../lib/i18n.svelte";
   import { bytes, dateTime } from "../lib/format";
+  import AddToAlbum from "./AddToAlbum.svelte";
 
   let { area, path, onOpenFolder, onClose }: {
     area: string; path: string; onOpenFolder: (folder: string) => void; onClose: () => void;
@@ -22,6 +23,11 @@
   /** Thumbnails that failed once and were retried after refreshing the session. */
   const retried = new Set<string>();
   let failed = $state<Record<string, boolean>>({});
+  /** Selection for "add to album". */
+  let selecting = $state(false);
+  let picked = $state<Record<string, boolean>>({});
+  let pickedPaths = $derived(Object.keys(picked).filter((p) => picked[p]));
+  let notice = $state("");
 
   let shown = $derived(query.trim() ? items.filter((i) => i.name.toLowerCase().includes(query.trim().toLowerCase())) : items);
   let groups = $derived.by(() => {
@@ -70,6 +76,7 @@
   }
 
   function open(index: number) {
+    if (selecting) { const p = shown[index].path; picked[p] = !picked[p]; return; }
     if (shown[index]?.kind === "video") void download(shown[index]);
     else viewing = index;
   }
@@ -99,8 +106,16 @@
   <label class="search"><span class="sr">{t("web.gallery.search")}</span>
     <input type="search" placeholder={t("web.gallery.search")} bind:value={query} />
   </label>
+  <button class="small" aria-pressed={selecting} onclick={() => { selecting = !selecting; picked = {}; }}>{selecting ? t("common.cancel") : t("web.albums.select")}</button>
   <button class="small" onclick={onClose}>{t("web.gallery.back")}</button>
 </div>
+{#if selecting}
+  <div class="row pickbar" role="region" aria-label={t("web.albums.select")}>
+    <span>{t("web.albums.picked", { n: pickedPaths.length })}</span>
+    <AddToAlbum {area} paths={pickedPaths} onDone={(m) => { notice = m; selecting = false; picked = {}; }} />
+  </div>
+{/if}
+{#if notice}<p class="alert ok" role="status">{notice}</p>{/if}
 <p class="muted hint">{t("web.gallery.hint")}</p>
 {#if error}<p class="alert bad" role="alert">{error}</p>{/if}
 {#if truncated}<p class="alert info" role="status">{t("web.gallery.truncated")}</p>{/if}
@@ -115,7 +130,7 @@
     <ul class="grid">
       {#each g.items as { item, index } (item.path)}
         <li>
-          <button class="tile" onclick={() => open(index)} title={item.name + " · " + (dateTime(item.modified) ?? "")}>
+          <button class="tile" class:picked={picked[item.path]} aria-pressed={selecting ? !!picked[item.path] : undefined} onclick={() => open(index)} title={item.name + " · " + (dateTime(item.modified) ?? "")}>
             {#if item.kind === "video"}
               <span class="ph"><span class="play" aria-hidden="true">▶</span><span class="ext">{t("web.gallery.video")}</span></span>
             {:else if failed[item.path]}
@@ -141,6 +156,7 @@
       <span class="vname" title={current.path}>{current.name}</span>
       <span class="muted">{dateTime(current.modified)} · {bytes(current.size)}</span>
       <span class="spacer"></span>
+      <AddToAlbum {area} paths={[current.path]} onDone={(m) => { notice = m; viewing = null; }} />
       <button class="small" onclick={() => current && download(current)}>{t("web.files.download")}</button>
       <button class="small" onclick={() => { if (current) { onOpenFolder(folderOf(current.path)); viewing = null; } }}>{t("web.gallery.openFolder")}</button>
       <button class="small" onclick={() => (viewing = null)} aria-label={t("common.close")}>✕</button>
@@ -172,6 +188,10 @@
     overflow: hidden; background: var(--kb-steel-deep); min-height: 0;
   }
   .tile:hover:not(:disabled) { border-color: var(--kb-primary); background: var(--kb-steel-deep); }
+  .tile.picked { outline: 3px solid var(--kb-primary); outline-offset: -3px; }
+  .tile.picked img { opacity: 0.75; }
+  .pickbar { gap: var(--kb-space-3); flex-wrap: wrap; padding: var(--kb-space-2) 0; }
+  .vbar :global(select) { background: #131418; color: #E6E8EB; border-color: #3D4552; }
   .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .ph { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: var(--kb-space-1); color: var(--kb-text-muted); }
   .play { font-size: 1.8rem; color: var(--kb-primary); }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"io/fs"
 	"mime"
 	"net/http"
 	"os"
@@ -225,6 +226,11 @@ func (a *API) fileDownload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer f.Close()
+	serveDownload(w, r, f, fi)
+}
+
+// serveDownload sends an opened file as an attachment, resumable with Range.
+func serveDownload(w http.ResponseWriter, r *http.Request, f *os.File, fi fs.FileInfo) {
 	h := w.Header()
 	h.Set("Content-Type", "application/octet-stream")
 	h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": fi.Name()}))
@@ -297,28 +303,42 @@ func (a *API) fileView(w http.ResponseWriter, r *http.Request) {
 
 // fileThumbnail serves a JPEG thumbnail of a photo (256 or 1024 px), made on demand and cached.
 func (a *API) fileThumbnail(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	size := 256
-	if s := q.Get("size"); s != "" {
-		n, err := strconv.Atoi(s)
-		if err != nil || !thumbs.Sizes[n] {
-			apierr.Write(w, r, http.StatusBadRequest, apierr.BadRequest, "size must be 256 or 1024")
-			return
-		}
-		size = n
-	}
-	if a.Thumbs == nil {
-		noPreview(w, r)
+	size, ok := thumbSize(w, r)
+	if !ok {
 		return
 	}
-	area, rel := q.Get("area"), q.Get("path")
+	area, rel := r.URL.Query().Get("area"), r.URL.Query().Get("path")
 	f, fi, err := a.Files.Open(r.Context(), actor(r), area, rel) // permission, link and folder checks
 	if err != nil {
 		fileError(w, r, err)
 		return
 	}
 	defer f.Close()
-	path, etag, err := a.Thumbs.Get(r.Context(), area+"\x00"+rel, fi, size, func() (io.ReadCloser, error) { return io.NopCloser(f), nil })
+	a.serveThumb(w, r, area+"\x00"+rel, f, fi, size)
+}
+
+// thumbSize reads the size parameter (256 by default, or 1024).
+func thumbSize(w http.ResponseWriter, r *http.Request) (int, bool) {
+	s := r.URL.Query().Get("size")
+	if s == "" {
+		return 256, true
+	}
+	n, err := strconv.Atoi(s)
+	if err != nil || !thumbs.Sizes[n] {
+		apierr.Write(w, r, http.StatusBadRequest, apierr.BadRequest, "size must be 256 or 1024")
+		return 0, false
+	}
+	return n, true
+}
+
+// serveThumb answers with the cached (or freshly made) thumbnail of an opened
+// file; key names the file in the cache, whoever reaches it (files or album).
+func (a *API) serveThumb(w http.ResponseWriter, r *http.Request, key string, f *os.File, fi fs.FileInfo, size int) {
+	if a.Thumbs == nil {
+		noPreview(w, r)
+		return
+	}
+	path, etag, err := a.Thumbs.Get(r.Context(), key, fi, size, func() (io.ReadCloser, error) { return io.NopCloser(f), nil })
 	switch {
 	case errors.Is(err, thumbs.ErrUnsupported):
 		noPreview(w, r)

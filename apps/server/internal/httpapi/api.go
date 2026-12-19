@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/albums"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/apierr"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/auth"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo"
@@ -33,6 +34,7 @@ type API struct {
 	ID      *identity.Identity
 	Storage *storage.Manager
 	Files   *files.Service
+	Albums  *albums.Service
 	Auth    *auth.Service
 	Log     *slog.Logger
 	Started time.Time
@@ -115,7 +117,8 @@ func (a *API) Handler() http.Handler {
 	user.HandleFunc("POST /api/v1/auth/totp/confirm", a.totpConfirm)
 	user.HandleFunc("POST /api/v1/auth/totp/disable", a.totpDisable)
 	a.fileRoutes(user)
-	for _, p := range []string{"/api/v1/files/", "/api/v1/auth/logout", "/api/v1/auth/me", "/api/v1/auth/password", "/api/v1/auth/sessions", "/api/v1/auth/sessions/", "/api/v1/auth/totp/"} {
+	a.albumRoutes(user)
+	for _, p := range []string{"/api/v1/files/", "/api/v1/albums", "/api/v1/albums/", "/api/v1/auth/logout", "/api/v1/auth/me", "/api/v1/auth/password", "/api/v1/auth/sessions", "/api/v1/auth/sessions/", "/api/v1/auth/totp/"} {
 		mux.Handle(p, a.requireAuth(user))
 	}
 

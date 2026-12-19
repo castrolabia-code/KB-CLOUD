@@ -79,12 +79,12 @@ Criterios: carpetas de la PC iguales a carpetas de la nube en ambos sentidos; co
 - ✅ Motor de sincronización en tres vías (ADR-0022) en `KbCloud.Client`, probado contra el motor real: conflictos conservan ambas versiones, borrados a la papelera del servidor y a la Papelera de reciclaje, confirmación de borrados masivos, carpeta ausente = detenerse.
 - ✅ App Windows: ventana "Carpetas sincronizadas", sincronización automática (5 min, cambios locales, cambio de red) también desde la bandeja, pausa y confirmación.
 - ⏳ Prueba en Windows real (Papelera, pendrive, corte de red, miles de archivos). ⚪ Sincronización en Android, endpoint de árbol/cambios en el servidor.
-## FASE 10 — Backup de fotos/videos, galería, álbum familiar, música, documentos 🟡
+## FASE 10 — Backup de fotos/videos, galería, álbum familiar, música, documentos ✅ (salvo pruebas reales y extras ⚪)
 Criterios (§14.3–14.4, §15): backup de fotos y videos manual y automático por álbum, originales, Wi-Fi/datos/carga, reintentos, detección de lo respaldado, integridad, estado, sin borrar del teléfono; galería con miniaturas, fechas, favoritos y búsqueda; álbumes familiares privados con miembros y permisos; reproductor de música básico; visor de PDF/imágenes/texto.
 - ✅ Backup de fotos y videos en Android (ADR-0023): álbumes elegidos, originales con ubicación, año/mes, Wi-Fi o datos (con aviso), sólo cargando, WorkManager (cada 6 h, fotos nuevas, ahora), registro local + detección en el servidor, SHA-256 verificado. Probado contra el motor real (JVM). ⏳ Teléfono real. ⚪ Compresión opcional.
 - ✅ Miniaturas en el servidor y galería (ADR-0024): JPEG/PNG/GIF/WebP a 256 y 1024 px con caché en disco, listado de fotos y videos de una carpeta y sus subcarpetas; galería por mes con visor en el panel web y en Android. ⏳ Rendimiento en el Celeron con una biblioteca grande. ⚪ Miniaturas HEIC/video, favoritos.
 - ✅ Visor de documentos y reproductor de música en el panel web (ADR-0025): PDF, imágenes y texto sin descargar (lista cerrada de tipos, aislados); música con cola por carpeta, carátula, volumen y avance automático que sigue sonando al navegar. ⏳ PDF en Chrome/Edge/Firefox reales. ⚪ Reproductor en Android.
-- ⚪ Álbumes familiares.
+- ✅ Álbumes familiares (ADR-0026): privados por defecto, miembros por usuario con permiso ver o ver y agregar, revocación inmediata, fotos por referencia (nunca copias) servidas con el acceso actual de quien las agregó; sección Álbumes y "agregar al álbum" en la Galería del panel web. ⚪ Pantalla de álbumes en Android, favoritos, compresión opcional del backup.
 ## FASE 11 — Duplicados, papelera, versiones, caja fuerte, búsqueda, ZIP, buzón, descargas ⚪
 ## FASE 12 — Backups del servidor, restauración, migración (incl. FileBrowser Quantum), integraciones ⚪
 ## FASE 13 — Unidad virtual (Cloud Files API), auditoría integral, pruebas en dispositivos reales ⚪

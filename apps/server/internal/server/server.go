@@ -18,6 +18,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/albums"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/audit"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/auth"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo"
@@ -143,6 +144,8 @@ func Run(ctx context.Context, opts Options) (err error) {
 	api := &httpapi.API{Cfg: cfg, DB: database, ID: id, Storage: sm, Files: &files.Service{DB: database.DB, Storage: sm, Log: log, MaxTransfers: cfg.Limits.MaxConcurrentTransfers}, Auth: authSvc, Log: log, Started: time.Now(), Metrics: metrics, Events: hub, StreamHeartbeat: opts.EventHeartbeat,
 		// Thumbnails: half the cores at most (one on the N4020), 512 MiB of cache inside the data directory.
 		Thumbs: thumbs.New(filepath.Join(cfg.DataDir(), "cache", "thumbs"), 512<<20, runtime.NumCPU()/2)}
+
+	api.Albums = &albums.Service{DB: database.DB, Files: api.Files}
 
 	// Align partial uploads with what the database confirmed (ADR-0016).
 	api.Files.RecoverUploads(context.Background())

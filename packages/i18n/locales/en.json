@@ -72,7 +72,12 @@
     "upload.incomplete": "Not all of the file data has arrived yet.",
     "upload.hash_mismatch": "The file arrived damaged (SHA-256 check failed). It was not saved; upload it again.",
     "upload.size_exceeded": "More data was sent than the declared file size.",
-    "file.no_preview": "There is no preview for this file."
+    "file.no_preview": "There is no preview for this file.",
+    "album.not_found": "That album does not exist or is not shared with you.",
+    "album.item_not_found": "This photo is no longer available (moved, deleted, or whoever shared it lost access).",
+    "album.user_not_found": "There is no active user with that name.",
+    "album.not_media": "Only photos and videos can be added.",
+    "album.full": "The album reached the maximum of 10,000 photos and videos."
   },
   "storage": {
     "status": {
@@ -124,7 +129,8 @@
       "sessions": "Devices",
       "activity": "Activity",
       "account": "My account",
-      "connectivity": "Remote connectivity"
+      "connectivity": "Remote connectivity",
+      "albums": "Albums"
     },
     "login": {
       "useRecovery": "Use a recovery code",
@@ -397,6 +403,47 @@
       "close": "Close the player",
       "position": "Track {n} of {total}",
       "error": "This browser cannot play this file."
+    },
+    "albums": {
+      "hint": "Family albums: pick photos and share them only with whom you choose. An album is private until you add members; photos are not copied or moved.",
+      "name": "Album name",
+      "create": "Create album",
+      "empty": "No albums yet.",
+      "count": "{n} photos and videos",
+      "mine": "Yours",
+      "sharedBy": "Shared by {name}",
+      "all": "All albums",
+      "delete": "Delete album",
+      "confirmDelete": "Delete the album “{name}”? The photos are not deleted: they stay in their folders.",
+      "deleted": "Album deleted. The photos stay in their folders.",
+      "leave": "Leave album",
+      "confirmLeave": "Leave the album “{name}”? You will no longer see it.",
+      "ownerHint": "Only you and the members you add see this album. Each photo is shown as long as whoever added it still has access to it.",
+      "contributorHint": "You can add photos from the Gallery.",
+      "members": "Members",
+      "private": "Private: nobody else sees it yet.",
+      "username": "Username",
+      "roleLabel": "Permission",
+      "share": "Share",
+      "memberAdded": "{name} now sees this album.",
+      "revoke": "Remove",
+      "confirmRevoke": "Remove {name}'s access? They stop seeing the album at once.",
+      "roleOf": "{name}'s permission",
+      "role": {
+        "owner": "Owner",
+        "viewer": "Can view",
+        "contributor": "Can view and add"
+      },
+      "photos": "Photos and videos",
+      "noPhotos": "No photos yet. Add them from Files → Gallery.",
+      "addedBy": "Added by {name}",
+      "takeOut": "Remove from album",
+      "itemRemoved": "Removed from the album (the photo stays in its folder).",
+      "select": "Pick for an album",
+      "picked": "{n} picked",
+      "addTo": "Add to album",
+      "added": "{n} added to “{album}”.",
+      "noneToAdd": "Create an album in the Albums section to add photos."
     }
   },
   "admin": {

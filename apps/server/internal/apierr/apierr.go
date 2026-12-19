@@ -44,7 +44,13 @@ const (
 	FileTooDeep      Code = "file.too_deep"
 	FileInvalidGrant Code = "file.invalid_grant"
 	FileNoPreview    Code = "file.no_preview"
-	TrashNotFound    Code = "trash.not_found"
+
+	AlbumNotFound     Code = "album.not_found"
+	AlbumItemNotFound Code = "album.item_not_found"
+	AlbumUserNotFound Code = "album.user_not_found"
+	AlbumNotMedia     Code = "album.not_media"
+	AlbumFull         Code = "album.full"
+	TrashNotFound     Code = "trash.not_found"
 
 	QuotaDiskFull     Code = "quota.disk_full"
 	QuotaAreaExceeded Code = "quota.area_exceeded"
