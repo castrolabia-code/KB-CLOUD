@@ -81,7 +81,10 @@
     "archive.invalid": "The ZIP cannot be read: it is damaged, password-protected or uses an unsupported format.",
     "archive.unsafe": "The ZIP is unsafe: it has paths that leave the folder or is a decompression bomb. Nothing was extracted.",
     "archive.too_large": "The ZIP exceeds the extraction limits (number of files or size).",
-    "version.not_found": "That version was not found (it may have been removed by the retention policy)."
+    "version.not_found": "That version was not found (it may have been removed by the retention policy).",
+    "drop.not_found": "This link does not exist or is no longer valid (it expired, was revoked or is used up).",
+    "drop.limit_exceeded": "This link's size or file count limit would be exceeded.",
+    "drop.throttled": "Too many invalid links from this address. Wait a few minutes."
   },
   "storage": {
     "status": {
@@ -562,6 +565,48 @@
       "removed": "This folder no longer keeps new versions (existing ones are kept).",
       "confirmRemove": "Stop keeping new versions in “{folder}”? Existing versions are not deleted.",
       "edit": "Edit"
+    },
+    "drops": {
+      "open": "Request files",
+      "title": "Request files with a link",
+      "intro": "Create a link so that someone without an account can send you files into this folder. Whoever uses it does not see what the folder holds nor the final names; a name already taken is kept apart as \"name (2)\".",
+      "reach": "The link only works where the server is already reachable (your network, Tailscale or the configured domain). Nothing is opened to the Internet.",
+      "into": "Destination: {folder}",
+      "name": "Request name",
+      "namePlaceholder": "E.g. Birthday photos",
+      "days": "Expires in (days)",
+      "maxGiB": "Maximum size (GiB)",
+      "maxFiles": "Maximum number of files",
+      "create": "Create link",
+      "created": "Link created. Copy it and send it to whoever has to send you the files:",
+      "link": "Link to send files",
+      "copy": "Copy",
+      "copied": "Copied",
+      "once": "For security this link is shown only now: the server keeps just a fingerprint. If you lose it, revoke it and create another.",
+      "mine": "My links",
+      "none": "You have not created links yet.",
+      "folder": "Folder",
+      "state": "Status",
+      "received": "Received",
+      "expires": "Expires",
+      "usage": "{files}/{maxFiles} files · {used} of {max}",
+      "active": "Active",
+      "revoked": "Revoked",
+      "expired": "Expired",
+      "full": "Full",
+      "revoke": "Revoke",
+      "confirmRevoke": "Revoke the link \"{title}\"? It stops working at once; files already received stay."
+    },
+    "drop": {
+      "page": "Send files",
+      "intro": "Choose or drag the files you were asked for. You can only send: you do not see or change anything in the cloud.",
+      "limits": "You can send up to {files} more files, {size} in total, until {date}.",
+      "zone": "Area to drop files",
+      "dropHere": "Drag the files here",
+      "choose": "Choose files",
+      "sent": "Sent",
+      "waiting": "Waiting",
+      "privacy": "Do not close this page until every file says \"Sent\". If the connection drops, the upload retries by itself."
     }
   },
   "admin": {

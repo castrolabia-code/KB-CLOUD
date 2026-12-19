@@ -58,6 +58,12 @@ tags:
       disconnected area answers `storage.area_unavailable`, never an empty
       folder. There is no overwrite: on a name clash `onConflict` is `fail`
       (default) or `rename` ("name (2).ext").
+  - name: drop
+    description: |
+      File request links ("buzón", ADR-0031). No account: the link's token goes in the
+      `X-KB-Drop-Token` header (never in a URL). Unknown, expired, revoked and disabled-owner
+      links all answer 404 `drop.not_found`; 20 failed lookups in 10 minutes from one address
+      answer 429 `drop.throttled`. The sender never sees the folder or what it holds.
   - name: albums
     description: |
       Private family albums (ADR-0026): sets of photo and video references, never copies. Only the owner sees an
@@ -1250,6 +1256,180 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /files/requests:
+    get:
+      tags: [files]
+      operationId: listFileRequests
+      summary: "The caller's file request links, newest first (all of them for admins) (ADR-0031)"
+      responses:
+        "200":
+          description: Links (never with their token)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/FileRequest" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [files]
+      operationId: createFileRequest
+      summary: Create a link that lets anyone who has it upload into a folder the caller can write to
+      description: >-
+        The token is returned once and only its SHA-256 is stored. The public page is
+        `https://<server>/#/drop/<token>`; it works only where the server is already
+        reachable (LAN, VPN or the configured domain): nothing is opened to the Internet.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewFileRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [request, token]
+                properties:
+                  request: { $ref: "#/components/schemas/FileRequest" }
+                  token: { type: string, description: "43 characters, base64url of 32 random bytes" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+  /files/requests/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      tags: [files]
+      operationId: revokeFileRequest
+      summary: Revoke a link at once (owner or admin); files already received stay
+      responses:
+        "204": { description: Revoked }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /drop/info:
+    get:
+      tags: [drop]
+      operationId: getDropInfo
+      security: [{ dropToken: [] }]
+      summary: What the person with the link may still send
+      responses:
+        "200":
+          description: Link
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DropInfo" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /drop/uploads:
+    post:
+      tags: [drop]
+      operationId: createDropUpload
+      security: [{ dropToken: [] }]
+      summary: Start a resumable upload into the link's folder
+      description: >-
+        A taken name is kept apart as "name (2).ext"; the final name is never returned.
+        Pending uploads count against the link's limits (`drop.limit_exceeded`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, size]
+              properties:
+                name: { type: string }
+                size: { type: integer, format: int64, minimum: 0 }
+                modified: { type: string, format: date-time }
+      responses:
+        "201":
+          description: Session
+          headers:
+            Upload-Offset: { $ref: "#/components/headers/UploadOffset" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DropUpload" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413":
+          description: The link's limits would be exceeded (`drop.limit_exceeded`)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "507": { $ref: "#/components/responses/InsufficientStorage" }
+  /drop/uploads/{id}:
+    parameters:
+      - $ref: "#/components/parameters/UploadId"
+    get:
+      tags: [drop]
+      operationId: getDropUpload
+      security: [{ dropToken: [] }]
+      summary: Upload state; `received` is where to resume
+      responses:
+        "200":
+          description: Session
+          headers:
+            Upload-Offset: { $ref: "#/components/headers/UploadOffset" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DropUpload" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+    put:
+      tags: [drop]
+      operationId: putDropUploadChunk
+      security: [{ dropToken: [] }]
+      summary: Send the next chunk (same rules as putUploadChunk)
+      parameters:
+        - name: offset
+          in: query
+          required: true
+          schema: { type: integer, format: int64, minimum: 0 }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "200":
+          description: Chunk stored
+          headers:
+            Upload-Offset: { $ref: "#/components/headers/UploadOffset" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DropUpload" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "507": { $ref: "#/components/responses/InsufficientStorage" }
+    delete:
+      tags: [drop]
+      operationId: abortDropUpload
+      security: [{ dropToken: [] }]
+      summary: Cancel an upload started through the link
+      responses:
+        "204": { description: Cancelled }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /drop/uploads/{id}/complete:
+    parameters:
+      - $ref: "#/components/parameters/UploadId"
+    post:
+      tags: [drop]
+      operationId: completeDropUpload
+      security: [{ dropToken: [] }]
+      summary: Publish the file in the link's folder (never replaces an existing file)
+      responses:
+        "204": { description: Received }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "507": { $ref: "#/components/responses/InsufficientStorage" }
   /files/trash:
     get:
       tags: [files]
@@ -1936,6 +2116,11 @@ components:
         SameSite=Strict cookie by a login with `deviceKind: web`. Requests
         authenticated this way that are not GET/HEAD must also send the header
         `X-KB-CSRF: 1`, otherwise they are rejected with 403 `csrf_rejected`.
+    dropToken:
+      type: apiKey
+      in: header
+      name: X-KB-Drop-Token
+      description: Token of a file request link (ADR-0031).
   parameters:
     AlbumId:
       name: id
@@ -2068,6 +2253,9 @@ components:
         - archive.unsafe
         - archive.too_large
         - version.not_found
+        - drop.not_found
+        - drop.limit_exceeded
+        - drop.throttled
         - album.not_found
         - album.item_not_found
         - album.user_not_found
@@ -2639,6 +2827,52 @@ components:
         modified: { type: string, format: date-time }
         createdBy: { type: string }
         createdAt: { type: string, format: date-time, description: When it was replaced }
+    FileRequest:
+      type: object
+      required: [id, ownerId, areaId, path, title, expiresAt, maxBytes, maxFiles, usedBytes, usedFiles, revokedAt, lastUsedAt, createdAt, active]
+      properties:
+        id: { type: string, format: uuid }
+        ownerId: { type: string, format: uuid }
+        areaId: { type: string, format: uuid }
+        path: { type: string }
+        title: { type: string }
+        expiresAt: { type: string, format: date-time }
+        maxBytes: { type: integer, format: int64 }
+        maxFiles: { type: integer }
+        usedBytes: { type: integer, format: int64 }
+        usedFiles: { type: integer }
+        revokedAt: { type: [string, "null"], format: date-time }
+        lastUsedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        active: { type: boolean, description: "Not revoked, not expired and below its limits" }
+    NewFileRequest:
+      type: object
+      required: [areaId, path, title, validHours, maxBytes, maxFiles]
+      properties:
+        areaId: { type: string, format: uuid }
+        path: { type: string, description: Destination folder (must exist; the caller needs write access) }
+        title: { type: string, minLength: 1, maxLength: 120 }
+        validHours: { type: integer, minimum: 1, maximum: 720 }
+        maxBytes: { type: integer, format: int64, minimum: 1, maximum: 107374182400 }
+        maxFiles: { type: integer, minimum: 1, maximum: 10000 }
+    DropInfo:
+      type: object
+      required: [title, expiresAt, remainingBytes, remainingFiles, chunkSize]
+      properties:
+        title: { type: string }
+        expiresAt: { type: string, format: date-time }
+        remainingBytes: { type: integer, format: int64 }
+        remainingFiles: { type: integer }
+        chunkSize: { type: integer, format: int64 }
+    DropUpload:
+      type: object
+      required: [id, name, size, received, chunkSize]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, description: The name sent (not the final one) }
+        size: { type: integer, format: int64 }
+        received: { type: integer, format: int64 }
+        chunkSize: { type: integer, format: int64 }
     VersionList:
       type: object
       required: [items, policy]

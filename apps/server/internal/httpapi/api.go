@@ -20,6 +20,7 @@ import (
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/config"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/db"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/drops"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/identity"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/storage"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/system"
@@ -40,8 +41,9 @@ type API struct {
 	Log     *slog.Logger
 	Started time.Time
 	Metrics *MetricsCache
-	Events  *events.Hub   // live events (ADR-0013); nil disables the stream
-	Thumbs  *thumbs.Cache // photo thumbnails (ADR-0024); nil: no previews
+	Events  *events.Hub    // live events (ADR-0013); nil disables the stream
+	Thumbs  *thumbs.Cache  // photo thumbnails (ADR-0024); nil: no previews
+	Drops   *drops.Service // file request links (ADR-0031)
 	// Go runs long background work bound to the server's lifetime (cancelled
 	// and awaited on shutdown). Nil runs it with a background context.
 	Go func(func(ctx context.Context))
@@ -52,6 +54,7 @@ type API struct {
 	trashDays atomic.Int64 // trash retention in days, 0 = keep (ADR-0027)
 	dupes     dupJobs      // duplicate scans (ADR-0028)
 	archives  archiveJobs  // ZIP creation and extraction (ADR-0029)
+	dropFails failLimiter  // failed file-request token lookups per address (ADR-0031)
 }
 
 // MetricsCache holds the latest CPU and network samples, refreshed by a
@@ -111,6 +114,7 @@ func (a *API) Handler() http.Handler {
 
 	mux.HandleFunc("POST /api/v1/auth/login", a.login)
 	mux.HandleFunc("POST /api/v1/auth/refresh", a.refresh)
+	a.dropPublicRoutes(mux) // file request links: the token is the credential (ADR-0031)
 
 	user := http.NewServeMux()
 	user.HandleFunc("POST /api/v1/auth/logout", a.logout)
@@ -123,6 +127,7 @@ func (a *API) Handler() http.Handler {
 	user.HandleFunc("POST /api/v1/auth/totp/disable", a.totpDisable)
 	a.fileRoutes(user)
 	a.albumRoutes(user)
+	a.dropOwnerRoutes(user)
 	for _, p := range []string{"/api/v1/files/", "/api/v1/albums", "/api/v1/albums/", "/api/v1/auth/logout", "/api/v1/auth/me", "/api/v1/auth/password", "/api/v1/auth/sessions", "/api/v1/auth/sessions/", "/api/v1/auth/totp/"} {
 		mux.Handle(p, a.requireAuth(user))
 	}

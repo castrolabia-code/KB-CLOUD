@@ -11,6 +11,7 @@
   import Search from "./Search.svelte";
   import Duplicates from "./Duplicates.svelte";
   import Versions from "./Versions.svelte";
+  import FileRequests from "./FileRequests.svelte";
   import DocViewer from "./DocViewer.svelte";
   import { isCover, viewKind } from "../lib/viewer";
   import { playQueue } from "../lib/player.svelte";
@@ -40,6 +41,7 @@
   let newName = $state("");
   let viewing = $state<FileEntry | null>(null);
   let versionsOf = $state<FileEntry | null>(null);
+  let requesting = $state(false);
   let clip = $state<{ op: "copy" | "move"; area: string; entry: FileEntry } | null>(null);
 
   // ZIP (ADR-0029)
@@ -499,6 +501,7 @@
         <button class="small" disabled={busy || !canWrite} onclick={() => (newFolder = "")}>{t("web.files.newFolder")}</button>
         <button class="small primary" disabled={!canWrite} onclick={() => picker?.click()}>{t("web.upload.upload")}</button>
         <button class="small" disabled={!canWrite} onclick={() => folderPicker?.click()}>{t("web.upload.uploadFolder")}</button>
+        {#if me.role !== "guest"}<button class="small" disabled={!canWrite} onclick={() => (requesting = true)}>{t("web.drops.open")}</button>{/if}
         <input class="sr" type="file" multiple tabindex="-1" aria-hidden="true" bind:this={picker} onchange={picked} />
         <input class="sr" type="file" webkitdirectory tabindex="-1" aria-hidden="true" bind:this={folderPicker} onchange={pickedFolder} />
         <button class="small" disabled={busy} onclick={() => root && open(root, path)}>{t("web.files.refresh")}</button>
@@ -621,6 +624,9 @@
   </div>
 {/if}
 
+{#if requesting && root}
+  <FileRequests area={root.areaId} {path} folderName={crumbs[crumbs.length - 1]?.name ?? root.name} onClose={() => (requesting = false)} />
+{/if}
 {#if versionsOf && root}
   <Versions area={root.areaId} entry={versionsOf} admin={me.role === "admin"} {canWrite} onChanged={() => void reload()} onClose={() => (versionsOf = null)} />
 {/if}

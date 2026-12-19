@@ -14,9 +14,12 @@
   import Account from "./views/Account.svelte";
   import Connectivity from "./views/Connectivity.svelte";
   import Player from "./views/Player.svelte";
+  import Drop from "./views/Drop.svelte";
   import { stop } from "./lib/player.svelte";
   import logo from "$packages/design-system/assets/brand/kb-cloud-mark.svg";
 
+  // A file request link (ADR-0031) opens its public upload page, with no session.
+  const dropToken = location.hash.startsWith("#/drop/") ? decodeURIComponent(location.hash.slice(7)) : "";
   let phase = $state<"loading" | "login" | "app">("loading");
   let me = $state<User | null>(null);
   let route = $state(location.hash.slice(2) || "");
@@ -50,15 +53,17 @@
     setSessionLostHandler(() => { me = null; phase = "login"; });
     const onHash = () => (route = location.hash.slice(2));
     addEventListener("hashchange", onHash);
-    loadMe();
+    if (!dropToken) loadMe();
     return () => removeEventListener("hashchange", onHash);
   });
 
   $effect(() => { applyTheme(theme); });
-  $effect(() => { document.title = `${t("web.nav." + current)} · ${t("app.name")}`; });
+  $effect(() => { if (!dropToken) document.title = `${t("web.nav." + current)} · ${t("app.name")}`; });
 </script>
 
-{#if phase === "loading"}
+{#if dropToken}
+  <Drop token={dropToken} />
+{:else if phase === "loading"}
   <p class="center muted" role="status">{t("common.loading")}</p>
 {:else if phase === "login"}
   <Login onSignedIn={signedIn} />

@@ -91,3 +91,23 @@ func (s *Service) CheckFolder(ctx context.Context, a Actor, areaID, rel string) 
 	}
 	return err
 }
+
+// CheckWritableFolder reports whether the folder exists and the actor may write in it.
+func (s *Service) CheckWritableFolder(ctx context.Context, a Actor, areaID, rel string) error {
+	parts, err := clean(rel)
+	if err != nil {
+		return err
+	}
+	if _, err := s.need(ctx, a, areaID, parts, Write); err != nil {
+		return err
+	}
+	root, _, err := s.Storage.OpenRoot(ctx, areaID)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	if err := noLinks(root, parts); err != nil {
+		return err
+	}
+	return requireDir(root, parts)
+}

@@ -98,11 +98,21 @@ func securityHeaders(next http.Handler) http.Handler {
 // isUploadChunk reports a binary upload chunk (ADR-0016): the only request
 // that may carry a body other than JSON.
 func isUploadChunk(r *http.Request) bool {
-	return r.Method == http.MethodPut && strings.HasPrefix(r.URL.Path, uploadsPrefix) &&
-		!strings.Contains(strings.TrimPrefix(r.URL.Path, uploadsPrefix), "/")
+	if r.Method != http.MethodPut {
+		return false
+	}
+	for _, p := range []string{uploadsPrefix, dropUploadsPrefix} {
+		if strings.HasPrefix(r.URL.Path, p) && !strings.Contains(strings.TrimPrefix(r.URL.Path, p), "/") {
+			return true
+		}
+	}
+	return false
 }
 
-const uploadsPrefix = "/api/v1/files/uploads/"
+const (
+	uploadsPrefix     = "/api/v1/files/uploads/"
+	dropUploadsPrefix = "/api/v1/drop/uploads/" // file request links (ADR-0031)
+)
 
 // limitBody caps request bodies. Upload chunks get files.MaxChunk instead,
 // whatever the profile limit, and are streamed to disk, never buffered.

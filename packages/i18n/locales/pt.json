@@ -81,7 +81,10 @@
     "archive.invalid": "O ZIP não pode ser lido: está danificado, tem senha ou usa um formato não compatível.",
     "archive.unsafe": "O ZIP não é seguro: tem caminhos que saem da pasta ou é uma bomba de descompactação. Nada foi extraído.",
     "archive.too_large": "O ZIP excede os limites de extração (quantidade de arquivos ou tamanho).",
-    "version.not_found": "Essa versão não foi encontrada (pode ter sido removida pela política de retenção)."
+    "version.not_found": "Essa versão não foi encontrada (pode ter sido removida pela política de retenção).",
+    "drop.not_found": "Este link não existe ou não é mais válido (expirou, foi revogado ou foi usado por completo).",
+    "drop.limit_exceeded": "O limite de tamanho ou de quantidade de arquivos deste link seria excedido.",
+    "drop.throttled": "Muitos links inválidos a partir deste endereço. Aguarde alguns minutos."
   },
   "storage": {
     "status": {
@@ -562,6 +565,48 @@
       "removed": "Esta pasta não guarda mais versões novas (as existentes são mantidas).",
       "confirmRemove": "Parar de guardar versões novas em “{folder}”? As versões existentes não são excluídas.",
       "edit": "Editar"
+    },
+    "drops": {
+      "open": "Pedir arquivos",
+      "title": "Pedir arquivos com um link",
+      "intro": "Crie um link para que alguém sem conta envie arquivos para esta pasta. Quem usar não vê o que há na pasta nem os nomes finais; um nome já existente é guardado à parte como \"nome (2)\".",
+      "reach": "O link só funciona onde o servidor já é acessível (sua rede, Tailscale ou o domínio configurado). Nada é aberto para a Internet.",
+      "into": "Destino: {folder}",
+      "name": "Nome do pedido",
+      "namePlaceholder": "Ex.: Fotos do aniversário",
+      "days": "Expira em (dias)",
+      "maxGiB": "Tamanho máximo (GiB)",
+      "maxFiles": "Quantidade máxima de arquivos",
+      "create": "Criar link",
+      "created": "Link criado. Copie e envie para quem precisa mandar os arquivos:",
+      "link": "Link para enviar arquivos",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "once": "Por segurança, este link só é mostrado agora: o servidor guarda apenas uma impressão. Se perder, revogue e crie outro.",
+      "mine": "Meus links",
+      "none": "Você ainda não criou links.",
+      "folder": "Pasta",
+      "state": "Estado",
+      "received": "Recebido",
+      "expires": "Expira",
+      "usage": "{files}/{maxFiles} arquivos · {used} de {max}",
+      "active": "Ativo",
+      "revoked": "Revogado",
+      "expired": "Expirado",
+      "full": "Completo",
+      "revoke": "Revogar",
+      "confirmRevoke": "Revogar o link \"{title}\"? Para de funcionar na hora; os arquivos já recebidos ficam."
+    },
+    "drop": {
+      "page": "Enviar arquivos",
+      "intro": "Escolha ou arraste os arquivos que pediram. Você só pode enviar: não vê nem altera nada da nuvem.",
+      "limits": "Você pode enviar até mais {files} arquivos, {size} no total, até {date}.",
+      "zone": "Área para soltar arquivos",
+      "dropHere": "Arraste os arquivos aqui",
+      "choose": "Escolher arquivos",
+      "sent": "Enviado",
+      "waiting": "Aguardando",
+      "privacy": "Não feche esta página até que todos os arquivos digam \"Enviado\". Se a conexão cair, o envio tenta de novo sozinho."
     }
   },
   "admin": {

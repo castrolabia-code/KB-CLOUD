@@ -24,6 +24,7 @@ import (
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/config"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/db"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/drops"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/httpapi"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/identity"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/lock"
@@ -146,6 +147,7 @@ func Run(ctx context.Context, opts Options) (err error) {
 		Thumbs: thumbs.New(filepath.Join(cfg.DataDir(), "cache", "thumbs"), 512<<20, runtime.NumCPU()/2)}
 
 	api.Albums = &albums.Service{DB: database.DB, Files: api.Files}
+	api.Drops = &drops.Service{DB: database.DB, Files: api.Files}
 
 	// Align partial uploads with what the database confirmed (ADR-0016).
 	api.Files.RecoverUploads(context.Background())

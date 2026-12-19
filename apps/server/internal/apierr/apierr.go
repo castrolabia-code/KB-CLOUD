@@ -50,6 +50,10 @@ const (
 	ArchiveTooLarge Code = "archive.too_large"
 	VersionNotFound Code = "version.not_found"
 
+	DropNotFound  Code = "drop.not_found"
+	DropLimit     Code = "drop.limit_exceeded"
+	DropThrottled Code = "drop.throttled"
+
 	AlbumNotFound     Code = "album.not_found"
 	AlbumItemNotFound Code = "album.item_not_found"
 	AlbumUserNotFound Code = "album.user_not_found"
