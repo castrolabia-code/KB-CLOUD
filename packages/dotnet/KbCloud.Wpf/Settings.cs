@@ -35,9 +35,14 @@ public sealed record SyncFolder(string Id, string ServerId, string LocalRoot, st
     public string StateFile => Path.Combine(Settings.Folder, "sync", Id + ".json");
 }
 
+/// <summary>The virtual drive of one server (ADR-0037): where its folder is and whether it is on. Holds no secret.</summary>
+public sealed record DriveSetting(string ServerId, string LocalRoot, bool Enabled = true);
+
 public sealed class Settings
 {
     public List<SyncFolder> SyncFolders { get; set; } = [];
+
+    public List<DriveSetting> Drives { get; set; } = [];
 
     public string? Language { get; set; }
 

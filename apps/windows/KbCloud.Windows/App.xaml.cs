@@ -216,6 +216,9 @@ public partial class App : Application
                     var sync = main.SyncWindowForSnapshot();
                     Snapshots.Save(sync, snapshotDir, $"client-{lang}-sync");
                     sync.Close();
+                    var drive = main.DriveWindowForSnapshot();
+                    Snapshots.Save(drive, snapshotDir, $"client-{lang}-drive");
+                    drive.Close();
                     main.Explorer.Queue.Items.Clear();
                 }
                 main.Leave();

@@ -1422,5 +1422,35 @@
       "overlapLocal": "That folder overlaps one already synced: {folder}",
       "overlapRemote": "That cloud folder overlaps one already synced: {folder}"
     }
+  },
+  "drive": {
+    "open": "KB CLOUD drive",
+    "title": "KB CLOUD drive",
+    "intro": "Your whole cloud shows up as a folder in Windows File Explorer without taking up space: each file is downloaded only when you open it. Whatever you copy or change there is uploaded automatically, and changes made in the cloud appear within a few minutes. It works while this app is open (from the tray too).",
+    "folder": "Folder: {path}",
+    "choose": "Choose another folder…",
+    "pick": "Empty folder for the KB CLOUD drive",
+    "enable": "Turn on the drive",
+    "disable": "Turn off",
+    "openExplorer": "Open in File Explorer",
+    "refresh": "Refresh now",
+    "free": "Free up space",
+    "freed": "{size} freed. The files are still there and download again when opened.",
+    "notEmpty": "That folder is not empty. Choose an empty or new folder: the drive never mixes in files you already had.",
+    "unsupported": "This Windows lacks the files-on-demand component (Cloud Files), which is common in stripped-down editions. Use synced folders instead: they work the same but keep a full copy on this PC. Detail: {reason}",
+    "disableConfirm": "Turn off the KB CLOUD drive?\n\nThe folder stays on this PC with the files already downloaded. Files that were never opened can no longer be opened; you can delete the folder whenever you like. Nothing is deleted in the cloud.",
+    "skipped": "{n} cloud names are not valid on Windows and are not shown.",
+    "safety": "Whatever you delete in the drive goes to the cloud trash and can be recovered. If a file changed on both sides, both versions are kept. The top-level folders are the server's areas: they cannot be renamed or deleted from here.",
+    "error": "The drive could not be turned on: {reason}",
+    "ioProblem": "A file is in use or could not be read; it will be retried automatically.",
+    "changed": "A file changed in the cloud while downloading; the new version is shown.",
+    "state": {
+      "off": "Off",
+      "on": "On",
+      "starting": "Connecting…",
+      "ok": "Up to date · {when}",
+      "problem": "Warning: {reason}",
+      "unsupported": "Not available on this Windows"
+    }
   }
 }

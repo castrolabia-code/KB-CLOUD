@@ -1422,5 +1422,35 @@
       "overlapLocal": "Essa pasta se sobrepõe a outra já sincronizada: {folder}",
       "overlapRemote": "Essa pasta da nuvem se sobrepõe a outra já sincronizada: {folder}"
     }
+  },
+  "drive": {
+    "open": "Unidade KB CLOUD",
+    "title": "Unidade KB CLOUD",
+    "intro": "Toda a sua nuvem aparece como uma pasta do Explorador de Arquivos do Windows, sem ocupar espaço: cada arquivo é baixado só quando você o abre. O que você copiar ou alterar ali é enviado automaticamente, e o que mudar na nuvem aparece em poucos minutos. Funciona enquanto este app estiver aberto (também pela bandeja).",
+    "folder": "Pasta: {path}",
+    "choose": "Escolher outra pasta…",
+    "pick": "Pasta vazia para a unidade KB CLOUD",
+    "enable": "Ativar a unidade",
+    "disable": "Desativar",
+    "openExplorer": "Abrir no Explorador",
+    "refresh": "Atualizar agora",
+    "free": "Liberar espaço",
+    "freed": "{size} liberados. Os arquivos continuam ali e são baixados de novo ao abri-los.",
+    "notEmpty": "Essa pasta não está vazia. Escolha uma pasta vazia ou nova: a unidade não mistura arquivos que você já tinha.",
+    "unsupported": "Este Windows não tem o componente de arquivos sob demanda (Cloud Files), algo comum em edições reduzidas. Use as pastas sincronizadas: funcionam igual, mas guardam uma cópia completa neste PC. Detalhe: {reason}",
+    "disableConfirm": "Desativar a unidade KB CLOUD?\n\nA pasta fica neste PC com os arquivos já baixados. Os que nunca foram abertos deixam de poder ser abertos; você pode apagar a pasta quando quiser. Nada é apagado na nuvem.",
+    "skipped": "{n} nomes da nuvem não são válidos no Windows e não são mostrados.",
+    "safety": "O que você apagar na unidade vai para a lixeira da nuvem e pode ser recuperado. Se um arquivo mudou dos dois lados, as duas versões são mantidas. As pastas de primeiro nível são as áreas do servidor: não podem ser renomeadas nem apagadas daqui.",
+    "error": "Não foi possível ativar a unidade: {reason}",
+    "ioProblem": "Um arquivo está em uso ou não pôde ser lido; será tentado de novo automaticamente.",
+    "changed": "Um arquivo mudou na nuvem enquanto era baixado; a versão nova é mostrada.",
+    "state": {
+      "off": "Desativada",
+      "on": "Ativada",
+      "starting": "Conectando…",
+      "ok": "Em dia · {when}",
+      "problem": "Aviso: {reason}",
+      "unsupported": "Indisponível neste Windows"
+    }
   }
 }

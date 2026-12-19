@@ -1422,5 +1422,35 @@
       "overlapLocal": "Esa carpeta se superpone con otra ya sincronizada: {folder}",
       "overlapRemote": "Esa carpeta de la nube se superpone con otra ya sincronizada: {folder}"
     }
+  },
+  "drive": {
+    "open": "Unidad KB CLOUD",
+    "title": "Unidad KB CLOUD",
+    "intro": "Toda tu nube aparece como una carpeta del Explorador de archivos de Windows, sin ocupar espacio: cada archivo se descarga recién cuando lo abrís. Lo que copies o cambies ahí se sube solo, y lo que cambie en la nube aparece en pocos minutos. Funciona mientras esta app esté abierta (también desde la bandeja).",
+    "folder": "Carpeta: {path}",
+    "choose": "Elegir otra carpeta…",
+    "pick": "Carpeta vacía para la unidad KB CLOUD",
+    "enable": "Activar la unidad",
+    "disable": "Desactivar",
+    "openExplorer": "Abrir en el Explorador",
+    "refresh": "Actualizar ahora",
+    "free": "Liberar espacio",
+    "freed": "Se liberaron {size}. Los archivos siguen ahí y se vuelven a descargar al abrirlos.",
+    "notEmpty": "Esa carpeta no está vacía. Elegí una carpeta vacía o una nueva: la unidad no mezcla archivos que ya tenías.",
+    "unsupported": "Este Windows no tiene el componente de archivos a petición (Cloud Files), algo común en ediciones reducidas. Usá las carpetas sincronizadas: funcionan igual, pero guardan una copia completa en esta PC. Detalle: {reason}",
+    "disableConfirm": "¿Desactivar la unidad KB CLOUD?\n\nLa carpeta queda en esta PC con los archivos que ya se descargaron. Los que nunca se abrieron dejan de poder abrirse; podés borrar la carpeta cuando quieras. En la nube no se borra nada.",
+    "skipped": "{n} nombres de la nube no son válidos en Windows y no se muestran.",
+    "safety": "Lo que borres en la unidad va a la papelera de la nube y se puede recuperar. Si un archivo cambió en los dos lados se guardan las dos versiones. Las carpetas de primer nivel son las áreas del servidor: no se pueden renombrar ni borrar desde acá.",
+    "error": "No se pudo activar la unidad: {reason}",
+    "ioProblem": "Un archivo está en uso o no se pudo leer; se vuelve a intentar solo.",
+    "changed": "Un archivo cambió en la nube mientras se descargaba; se muestra la versión nueva.",
+    "state": {
+      "off": "Desactivada",
+      "on": "Activada",
+      "starting": "Conectando…",
+      "ok": "Al día · {when}",
+      "problem": "Aviso: {reason}",
+      "unsupported": "No disponible en este Windows"
+    }
   }
 }

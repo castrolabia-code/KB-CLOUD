@@ -81,6 +81,11 @@ public sealed class CloudDrive : IDisposable
     /// <summary>Raised (on a worker thread) when <see cref="Status"/> changes.</summary>
     public event Action<DriveStatus>? Changed;
 
+    /// <summary>Optional trace of what Windows asked and how it was answered (no file contents).</summary>
+    public Action<string>? Log { get; set; }
+
+    private void Trace(string what) => Log?.Invoke(what);
+
     // ---- Lifecycle -----------------------------------------------------
 
     /// <summary>
@@ -88,12 +93,13 @@ public sealed class CloudDrive : IDisposable
     /// it and starts keeping it current. The folder must exist; it should be empty the first time.
     /// </summary>
     public static async Task<CloudDrive> StartAsync(KbCloudClient client, string root, string serverId, string displayName,
-        string conflictLabel, CancellationToken ct = default)
+        string conflictLabel, Action<string>? log = null, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(client);
         var roots = await client.GetFileRootsAsync(ct).ConfigureAwait(false);
         Register(root, displayName, serverId);
-        var drive = new CloudDrive(client, root, new DriveMap(roots), conflictLabel);
+        var drive = new CloudDrive(client, root, new DriveMap(roots), conflictLabel) { Log = log };
+        drive.Trace($"registered {drive.Root}: {roots.Count} roots");
         try
         {
             drive.Connect();
@@ -103,6 +109,7 @@ public sealed class CloudDrive : IDisposable
             drive.Dispose();
             throw;
         }
+        await drive.RefreshAsync([drive.Root], ct).ConfigureAwait(false); // the area folders, before anyone looks
         drive.StartWatching();
         drive.Kick(null);
         return drive;
@@ -144,10 +151,13 @@ public sealed class CloudDrive : IDisposable
                 PlaceholderManagement = CF_PLACEHOLDER_MANAGEMENT_POLICY.CF_PLACEHOLDER_MANAGEMENT_POLICY_DEFAULT,
             };
             var path = Path.GetFullPath(root);
-            var hr = PInvoke.CfRegisterSyncRoot(path, reg, pol, CF_REGISTER_FLAGS.CF_REGISTER_FLAG_NONE);
+            // The top level (one folder per server area) is kept by the drive itself; folders below
+            // are listed by Windows on demand.
+            const CF_REGISTER_FLAGS Flags = CF_REGISTER_FLAGS.CF_REGISTER_FLAG_DISABLE_ON_DEMAND_POPULATION_ON_ROOT | CF_REGISTER_FLAGS.CF_REGISTER_FLAG_MARK_IN_SYNC_ON_ROOT;
+            var hr = PInvoke.CfRegisterSyncRoot(path, reg, pol, Flags);
             if (hr.Failed)
             {
-                var again = PInvoke.CfRegisterSyncRoot(path, reg, pol, CF_REGISTER_FLAGS.CF_REGISTER_FLAG_UPDATE);
+                var again = PInvoke.CfRegisterSyncRoot(path, reg, pol, Flags | CF_REGISTER_FLAGS.CF_REGISTER_FLAG_UPDATE);
                 Native.Check(again.Succeeded ? again : hr, "CfRegisterSyncRoot");
             }
         }
@@ -284,6 +294,7 @@ public sealed class CloudDrive : IDisposable
 
     private void Report(Exception e, int skipped = -1)
     {
+        Trace("problem: " + e.GetType().Name + ": " + e.Message);
         var code = e switch
         {
             ApiException a => a.Code,
@@ -406,7 +417,9 @@ public sealed class CloudDrive : IDisposable
 
     private unsafe void OnFetchPlaceholders(CF_CALLBACK_INFO* info, CF_CALLBACK_PARAMETERS* p)
     {
-        FetchPlaceholders(KeysOf(info), Relative(FullPath(info)));
+        var full = FullPath(info);
+        Trace("fetch placeholders: " + full);
+        FetchPlaceholders(KeysOf(info), Relative(full));
     }
 
     private void FetchPlaceholders(Keys keys, string? rel)
@@ -424,6 +437,7 @@ public sealed class CloudDrive : IDisposable
                 status = StatusOf(e);
                 Report(e);
             }
+            Trace($"listed {rel}: {items.Count} entries, status 0x{status.Value:X8}");
             TransferPlaceholders(keys, items, status);
         });
     }
@@ -458,12 +472,14 @@ public sealed class CloudDrive : IDisposable
     private unsafe void OnFetchData(CF_CALLBACK_INFO* info, CF_CALLBACK_PARAMETERS* p)
     {
         var keys = KeysOf(info);
-        var rel = Relative(FullPath(info));
+        var full = FullPath(info);
+        var rel = Relative(full);
         var fileSize = info->FileSize;
         var id = info->FileIdentityLength > 0
             ? DriveIdentity.From(new ReadOnlySpan<byte>(info->FileIdentity, (int)info->FileIdentityLength))
             : null;
         var (offset, length) = DriveTransfer.Clamp(p->FetchData.RequiredFileOffset, p->FetchData.RequiredLength, fileSize);
+        Trace($"fetch data: {full} [{offset}+{length}] of {fileSize}");
         FetchData(keys, rel, id, offset, length);
     }
 
@@ -563,6 +579,7 @@ public sealed class CloudDrive : IDisposable
         var keys = KeysOf(info);
         var full = FullPath(info);
         var undelete = p->Delete.Flags.HasFlag(CF_CALLBACK_DELETE_FLAGS.CF_CALLBACK_DELETE_FLAG_IS_UNDELETE);
+        Trace("delete: " + full);
         if (undelete || Suppressed(full))
         {
             AckDelete(keys, Native.Success);
@@ -608,6 +625,7 @@ public sealed class CloudDrive : IDisposable
         var source = FullPath(info);
         var target = Str(info->VolumeDosName) + Str(p->Rename.TargetPath);
         var targetInScope = p->Rename.Flags.HasFlag(CF_CALLBACK_RENAME_FLAGS.CF_CALLBACK_RENAME_FLAG_TARGET_IN_SCOPE);
+        Trace($"rename: {source} -> {target} (in scope: {targetInScope})");
         if (Suppressed(source))
         {
             AckRename(keys, Native.Success);
@@ -733,11 +751,6 @@ public sealed class CloudDrive : IDisposable
 
     private async Task<int> RefreshTopAsync(bool recursive, CancellationToken ct)
     {
-        var root = Local(Root);
-        if (root is null || root.Partial)
-        {
-            return 0; // never opened yet: Windows asks for the list when it is
-        }
         var local = LocalEntries(Root).ToDictionary(e => e.Name, StringComparer.OrdinalIgnoreCase);
         var create = new List<PlaceholderSpec>();
         var skipped = 0;
@@ -752,7 +765,9 @@ public sealed class CloudDrive : IDisposable
                 skipped += await RefreshDirAsync(Path.Combine(Root, le.Name), _map.Resolve(le.Name)!, recursive, ct).ConfigureAwait(false);
             }
         }
-        Native.Create(Root, create);
+        Trace($"top: {create.Count} new area folders");
+        var (hr, done) = Native.Create(Root, create);
+        Trace($"top: created {done}/{create.Count} (0x{hr:X8})");
         foreach (var le in local.Values)
         {
             // A top folder the user can no longer open: removed when nothing in it is waiting to upload.
@@ -785,6 +800,10 @@ public sealed class CloudDrive : IDisposable
             ct.ThrowIfCancellationRequested();
             var path = Path.Combine(dir, a.Name);
             var child = Child(t, a.Name);
+            if (a.Kind != DriveActionKind.Descend)
+            {
+                Trace($"refresh {a.Kind}: {path}");
+            }
             try
             {
                 switch (a.Kind)
@@ -839,7 +858,11 @@ public sealed class CloudDrive : IDisposable
                 Report(e); // this item is retried on the next refresh
             }
         }
-        Native.Create(dir, create);
+        if (create.Count > 0)
+        {
+            var (chr, cdone) = Native.Create(dir, create);
+            Trace($"{dir}: created {cdone}/{create.Count} (0x{chr:X8})");
+        }
         return skipped;
     }
 

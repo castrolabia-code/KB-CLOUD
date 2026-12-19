@@ -11,6 +11,7 @@
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
           <TextBlock x:Name="ModeText" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0" />
           <TextBlock x:Name="UserText" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0" />
+          <Button Content="{Binding [drive.open], Source={x:Static kb:Loc.Instance}}" Click="Drive_Click" />
           <Button Content="{Binding [sync.open], Source={x:Static kb:Loc.Instance}}" Click="Sync_Click" />
           <Button Content="{Binding [client.account], Source={x:Static kb:Loc.Instance}}" Click="Account_Click" />
           <Button Content="{Binding [auth.signOut], Source={x:Static kb:Loc.Instance}}" Click="SignOut_Click" Margin="0" />

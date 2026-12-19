@@ -166,15 +166,17 @@ internal static class Native
     }
 
     /// <summary>Creates placeholders in <paramref name="dir"/>; existing names are left as they are.</summary>
-    public static unsafe void Create(string dir, IReadOnlyList<PlaceholderSpec> items)
+    /// <returns>The call's result and how many entries were processed, for the trace.</returns>
+    public static unsafe (int Hr, uint Done) Create(string dir, IReadOnlyList<PlaceholderSpec> items)
     {
         if (items.Count == 0)
         {
-            return;
+            return (0, 0);
         }
         using var batch = new PlaceholderBatch(items);
-        PInvoke.CfCreatePlaceholders(dir, batch.Span, CF_CREATE_FLAGS.CF_CREATE_FLAG_NONE, out _);
-        // Per-entry results are ignored on purpose: a name that already exists stays untouched.
+        var hr = PInvoke.CfCreatePlaceholders(dir, batch.Span, CF_CREATE_FLAGS.CF_CREATE_FLAG_NONE, out var done);
+        // Per-entry failures are not errors: a name that already exists stays untouched.
+        return (hr.Value, done);
     }
 }
 

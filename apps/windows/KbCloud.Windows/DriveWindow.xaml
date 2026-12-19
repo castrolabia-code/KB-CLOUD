@@ -1,0 +1,32 @@
+<Window x:Class="KbCloud.Windows.DriveWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:kb="clr-namespace:KbCloud.Wpf;assembly=KbCloud.Wpf"
+        Style="{StaticResource AppWindow}"
+        Title="{Binding [drive.title], Source={x:Static kb:Loc.Instance}}"
+        Width="720" Height="520" MinWidth="560" MinHeight="380" WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="20">
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Text="{Binding [drive.title], Source={x:Static kb:Loc.Instance}}" Style="{StaticResource H1}" />
+      <TextBlock Text="{Binding [drive.intro], Source={x:Static kb:Loc.Instance}}" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,4,0,12" />
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Bottom" Text="{Binding [drive.safety], Source={x:Static kb:Loc.Instance}}" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,12,0,0" />
+    <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+      <StackPanel>
+        <TextBlock x:Name="StateText" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock x:Name="FolderText" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+        <TextBlock x:Name="DetailText" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed" />
+        <WrapPanel x:Name="OffButtons" Margin="0,12,0,0">
+          <Button x:Name="EnableButton" Style="{StaticResource PrimaryButton}" Content="{Binding [drive.enable], Source={x:Static kb:Loc.Instance}}" Click="Enable_Click" />
+          <Button x:Name="ChooseButton" Content="{Binding [drive.choose], Source={x:Static kb:Loc.Instance}}" Click="Choose_Click" />
+        </WrapPanel>
+        <WrapPanel x:Name="OnButtons" Margin="0,12,0,0" Visibility="Collapsed">
+          <Button Style="{StaticResource PrimaryButton}" Content="{Binding [drive.openExplorer], Source={x:Static kb:Loc.Instance}}" Click="Open_Click" />
+          <Button Content="{Binding [drive.refresh], Source={x:Static kb:Loc.Instance}}" Click="Refresh_Click" />
+          <Button Content="{Binding [drive.free], Source={x:Static kb:Loc.Instance}}" Click="Free_Click" />
+          <Button Content="{Binding [drive.disable], Source={x:Static kb:Loc.Instance}}" Click="Disable_Click" />
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+  </DockPanel>
+</Window>

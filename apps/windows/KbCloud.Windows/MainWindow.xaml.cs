@@ -17,7 +17,9 @@ public partial class MainWindow : Window
     private readonly ServerProfile _profile;
     private readonly IDisposable _watch;
     private readonly SyncService _sync;
+    private readonly DriveService _drive;
     private SyncWindow? _syncWindow;
+    private DriveWindow? _driveWindow;
 
     /// <summary>At home, away (Tailscale / domain) or offline: shown next to the user name.</summary>
     private void ShowMode(LinkMode m) => ModeText.Text = "● " + Loc.T(m switch
@@ -48,9 +50,11 @@ public partial class MainWindow : Window
         Explorer.Queue.Finished += OnFinished;
         FillServers();
         _sync = new SyncService(client, profile.ServerId);
+        _drive = new DriveService(client, profile);
         Loaded += async (_, _) =>
         {
             await Explorer.ShowAsync();
+            await _drive.ResumeAsync();
             await _sync.RunAllAsync();
         };
         Closing += OnClosing;
@@ -58,7 +62,9 @@ public partial class MainWindow : Window
         {
             _watch.Dispose();
             _sync.Dispose();
+            _drive.Dispose();
             _syncWindow?.Close();
+            _driveWindow?.Close();
             if (!_leaving)
             {
                 _client.Dispose();
@@ -84,8 +90,8 @@ public partial class MainWindow : Window
     /// <summary>Closing the window while files are moving keeps them going from the tray.</summary>
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
-        // Synced folders keep syncing from the tray too.
-        if (_leaving || App.Exiting || (!Explorer.Queue.Busy && !_sync.Folders.Any(f => !f.Paused)))
+        // Synced folders keep syncing from the tray too, and the drive needs the app to answer Windows.
+        if (_leaving || App.Exiting || (!Explorer.Queue.Busy && !_sync.Folders.Any(f => !f.Paused) && !_drive.Active))
         {
             return;
         }
@@ -138,6 +144,7 @@ public partial class MainWindow : Window
             Transfers.CancelItem(t);
         }
         _sync.Stop();
+        _drive.Stop();
         _client.Dispose();
         Close();
     }
@@ -168,6 +175,25 @@ public partial class MainWindow : Window
         }
         _syncWindow = new SyncWindow(_sync, _profile.ServerId, () => Explorer.CurrentFolder) { Owner = this };
         _syncWindow.Show();
+    }
+
+    private void Drive_Click(object sender, RoutedEventArgs e)
+    {
+        if (_driveWindow is { IsLoaded: true })
+        {
+            _driveWindow.Activate();
+            return;
+        }
+        _driveWindow = new DriveWindow(_drive) { Owner = this };
+        _driveWindow.Show();
+    }
+
+    /// <summary>CI snapshot of the drive window before it is turned on.</summary>
+    internal DriveWindow DriveWindowForSnapshot()
+    {
+        var w = new DriveWindow(_drive);
+        w.ShowSampleForSnapshot();
+        return w;
     }
 
     /// <summary>CI snapshot of the sync window with sample folders.</summary>

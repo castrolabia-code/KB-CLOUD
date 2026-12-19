@@ -78,7 +78,9 @@ public sealed class CloudDriveTests(ServerFixture server) : IClassFixture<Server
         await File.WriteAllTextAsync(Path.Combine(_disk, "top.txt"), "version 1", ct);
 
         var localName = new DriveMap(await c.GetFileRootsAsync(ct)).Roots.Single(r => r.Root.AreaId == area.Id).LocalName;
-        var drive = await CloudDrive.StartAsync(c, _root, probe.Info.ServerId, "KB-CLOUD test", "conflicto", ct);
+        var log = TestContext.Current.TestOutputHelper;
+        var drive = await CloudDrive.StartAsync(c, _root, probe.Info.ServerId, "KB-CLOUD test", "conflicto",
+            m => log?.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {m}"), ct);
         try
         {
             // Opening folders lists them from the server; nothing is downloaded yet.

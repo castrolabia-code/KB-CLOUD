@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\packages\dotnet\KbCloud.Client\KbCloud.Client.csproj" />
     <ProjectReference Include="..\..\..\packages\dotnet\KbCloud.Wpf\KbCloud.Wpf.csproj" />
+    <ProjectReference Include="..\..\..\packages\dotnet\KbCloud.CloudFiles\KbCloud.CloudFiles.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="..\..\..\packages\design-system\assets\brand\kb-cloud.ico" Link="Assets\kb-cloud.ico" />
