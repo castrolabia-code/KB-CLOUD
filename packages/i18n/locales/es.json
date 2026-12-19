@@ -1029,7 +1029,10 @@
     "unsigned": "Instalador sin firma digital: Windows puede mostrar «Windows protegió tu PC». Elegí «Más información» → «Ejecutar de todas formas» sólo si lo descargaste de tu propio servidor o de Castro Labs.",
     "runtimeDownloading": "Descargando el componente de Microsoft .NET 10 para escritorio (unos 60 MB, sólo esta vez)…",
     "runtimeFailed": "No se pudo instalar el componente de Microsoft .NET 10 para escritorio, que KB-CLOUD necesita. Revisá la conexión a Internet y volvé a ejecutar el instalador, o instalá «.NET Desktop Runtime 10» desde el sitio de Microsoft.",
-    "runtimeBadSignature": "El archivo descargado no tiene una firma válida de Microsoft y no se ejecutó. Volvé a intentar más tarde."
+    "runtimeBadSignature": "El archivo descargado no tiene una firma válida de Microsoft y no se ejecutó. Volvé a intentar más tarde.",
+    "nameServer": "KB-CLOUD VALHALLA Servidor",
+    "nameClient": "KB-CLOUD VALHALLA",
+    "runAdmin": "Abrir KB-CLOUD Admin"
   },
   "connectivity": {
     "open": "Ver todo en Conectividad remota →",

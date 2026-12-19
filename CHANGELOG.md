@@ -8,6 +8,16 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - Identidad visual: paleta tomada del logo oficial (grafito, acero, plata, oro bronce), logo integrado en el inicio de sesión y en la cabecera del panel web y de la app WPF; etiquetas en versalitas espaciadas, cifras tabulares, oro sólo para la acción principal y la sección activa. Contraste AA verificado en tema oscuro y claro.
 - Licencia: el código pasa a Apache-2.0 (decisión de Castro Labs). Nombre y logo reservados como marcas (`NOTICE`, `TRADEMARKS.md`).
 
+### Added — Fase 11: herramientas de archivos
+- **Papelera** con días de conservación configurables, vaciado, restaurar varios y limpieza automática (ADR-0027).
+- **Búsqueda avanzada y duplicados** en el panel web (ADR-0028); **ZIP**: comprimir y extraer de forma segura (ADR-0029); **versiones** por carpeta (ADR-0030).
+- **Pedir archivos (buzón)**: enlace temporal para que alguien suba a una carpeta sin ver nada, con vencimiento, límites y anulación (ADR-0031).
+- **Centro de descargas**: el servidor descarga URLs a tus carpetas con cola, pausa/reanudación, prioridades, límite de velocidad, reintentos, SHA-256 y protección contra SSRF (ADR-0032).
+- **Caja fuerte** cifrada por usuario: AES-256-GCM, contraseña aparte, clave de recuperación mostrada una vez, cierre automático; cifrado en el servidor, no de extremo a extremo (ADR-0033).
+
+### Changed — Instaladores
+- El instalador único se separa en dos: `KB-CLOUD-VALHALLA-<versión>-Server-Setup-x64.exe` (servidor + panel web + app Admin, en `Archivos de programa\KB-CLOUD`, actualiza una instalación anterior sin tocar el servicio ni los datos) y `KB-CLOUD-VALHALLA-<versión>-Setup-x64.exe` (la app KB-CLOUD para cualquier PC, en `Archivos de programa\KB-CLOUD Client`). Ambos instalan solos el componente .NET 10 si falta.
+
 ### Added — Fase 10: backup de fotos y videos (Android)
 - **Álbumes familiares** (ADR-0026): creá un álbum, elegí fotos desde la Galería y compartilo con usuarios del servidor (sólo ver, o ver y agregar). Es privado hasta que agregás miembros, quitar a alguien le corta el acceso en el acto y las fotos nunca se copian ni se borran.
 - **Ver documentos y escuchar música** en el panel web (ADR-0025): al tocar un PDF, una imagen o un texto se abre en pantalla; al tocar un tema suena la carpeta entera con anterior/siguiente, carátula y volumen, y sigue sonando mientras usás otras secciones. HTML, SVG y demás tipos se descargan, nunca se ejecutan en el panel.

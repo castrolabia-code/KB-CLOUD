@@ -85,11 +85,18 @@ Criterios (§14.3–14.4, §15): backup de fotos y videos manual y automático p
 - ✅ Miniaturas en el servidor y galería (ADR-0024): JPEG/PNG/GIF/WebP a 256 y 1024 px con caché en disco, listado de fotos y videos de una carpeta y sus subcarpetas; galería por mes con visor en el panel web y en Android. ⏳ Rendimiento en el Celeron con una biblioteca grande. ⚪ Miniaturas HEIC/video, favoritos.
 - ✅ Visor de documentos y reproductor de música en el panel web (ADR-0025): PDF, imágenes y texto sin descargar (lista cerrada de tipos, aislados); música con cola por carpeta, carátula, volumen y avance automático que sigue sonando al navegar. ⏳ PDF en Chrome/Edge/Firefox reales. ⚪ Reproductor en Android.
 - ✅ Álbumes familiares (ADR-0026): privados por defecto, miembros por usuario con permiso ver o ver y agregar, revocación inmediata, fotos por referencia (nunca copias) servidas con el acceso actual de quien las agregó; sección Álbumes y "agregar al álbum" en la Galería del panel web. ⚪ Pantalla de álbumes en Android, favoritos, compresión opcional del backup.
-## FASE 11 — Duplicados, papelera, versiones, caja fuerte, búsqueda, ZIP, buzón, descargas ⚪
+## FASE 11 — Duplicados, papelera, versiones, caja fuerte, búsqueda, ZIP, buzón, descargas ✅ (salvo pruebas reales ⏳)
+- ✅ Papelera con retención configurable, vaciado, restauración múltiple y limpieza automática (ADR-0027).
+- ✅ Búsqueda avanzada (nombre, tipo, tamaño, fecha) y duplicados por SHA-256 en el panel web (ADR-0028).
+- ✅ Crear y extraer ZIP con protección contra ZIP Slip y bombas de descompresión (ADR-0029).
+- ✅ Historial de versiones por carpeta, con restaurar (ADR-0030).
+- ✅ Buzón: enlaces temporales para que alguien suba sin ver nada, con límites y revocación (ADR-0031).
+- ✅ Centro de descargas: cola persistente, pausa/reanudación, prioridades, límite de velocidad, reintentos, SHA-256, protección SSRF (ADR-0032). ⏳ Descarga real desde Internet en KB-SERVER.
+- ✅ Caja fuerte cifrada por usuario (AES-256-GCM, contraseña aparte, clave de recuperación; no es de extremo a extremo) en el panel web (ADR-0033). ⚪ En las apps Windows y Android.
 ## FASE 12 — Backups del servidor, restauración, migración (incl. FileBrowser Quantum), integraciones ⚪
 ## FASE 13 — Unidad virtual (Cloud Files API), auditoría integral, pruebas en dispositivos reales ⚪
 ## FASE 14 — Instaladores, APK/AAB, documentación final, distribución 🟡
-- ✅ (adelantado) Instalador NSIS de Windows: cliente + servidor opcional, descarga verificada del runtime .NET, desinstalación que conserva datos. ⏳ Prueba en Windows real. ⚪ Firma de código, AAB firmado.
+- ✅ (adelantado) Instaladores NSIS de Windows separados: **servidor** (motor + panel + app Admin) y **cliente** (app KB-CLOUD), que conviven en la misma PC; descarga verificada del runtime .NET, desinstalación que conserva datos. ⏳ Prueba en Windows real. ⚪ Firma de código, AAB firmado.
 
 Los criterios completos de cada fase se detallan al iniciarla, a partir de la
 especificación maestra (§22–§23) y se registran aquí antes de implementar.

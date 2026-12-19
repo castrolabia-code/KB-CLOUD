@@ -32,12 +32,14 @@ servidor · base de metadatos · registros · contenido de la caja fuerte (Fase 
 | Corrupción por apagado abrupto | WAL + `synchronous=FULL`, escrituras atómicas, `quick_check` al iniciar | ✅ |
 | Dos instancias sobre los mismos datos | Bloqueo de archivo del SO | ✅ |
 | Lectura de la clave privada por otros usuarios | Permisos 0600 / ACL por SID de servicio | ✅ Linux / ⏳ Windows |
-| SSRF (centro de descargas) | Bloqueo de loopback/link-local/privadas, validación de redirecciones | ⚪ Fase 11 |
-| ZIP Slip / bombas de descompresión | `CleanRelative` por entrada + límites de tamaño/ratio | ⚪ Fase 11 |
+| SSRF (centro de descargas) | Bloqueo de loopback/link-local/privadas y rangos reservados en cada conexión y redirección; sólo http/https (ADR-0032) | ✅ |
+| ZIP Slip / bombas de descompresión | `CleanRelative` por entrada + límites de tamaño/ratio (ADR-0029) | ✅ |
 | SO sin parches (Windows 10/X-Lite) | Diagnóstico advierte; recomendación de no exponer | ✅ |
 | Actualizaciones maliciosas | Manifiesto firmado + SHA-256 | ⚪ Fase 14 |
 
-## Caja fuerte (anticipo, Fase 11)
+## Caja fuerte (Fase 11, ADR-0033)
 El servidor descifra con la contraseña de la bóveda en memoria durante la
 sesión de apertura: **no es cifrado de extremo a extremo** y así se comunicará.
 Perder la contraseña ⇒ pérdida irrecuperable del contenido (salvo clave de recuperación exportada).
+AES-256-GCM por segmentos, clave maestra envuelta con Argon2id (contraseña) y con la clave de recuperación;
+se cierra al cerrar sesión, a los 15 min sin uso o a las 2 h; 5 fallos la pausan 15 min. Modelo de amenazas completo en ADR-0033.

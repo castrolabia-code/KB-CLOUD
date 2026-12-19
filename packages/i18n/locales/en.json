@@ -1029,7 +1029,10 @@
     "unsigned": "Installer without a digital signature: Windows may show \"Windows protected your PC\". Choose \"More info\" → \"Run anyway\" only if you downloaded it from your own server or from Castro Labs.",
     "runtimeDownloading": "Downloading the Microsoft .NET 10 desktop component (about 60 MB, only this once)…",
     "runtimeFailed": "The Microsoft .NET 10 desktop component that KB-CLOUD needs could not be installed. Check the Internet connection and run the installer again, or install \".NET Desktop Runtime 10\" from Microsoft's website.",
-    "runtimeBadSignature": "The downloaded file does not have a valid Microsoft signature and was not run. Try again later."
+    "runtimeBadSignature": "The downloaded file does not have a valid Microsoft signature and was not run. Try again later.",
+    "nameServer": "KB-CLOUD VALHALLA Server",
+    "nameClient": "KB-CLOUD VALHALLA",
+    "runAdmin": "Open KB-CLOUD Admin"
   },
   "connectivity": {
     "open": "See everything in Remote connectivity →",
