@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -27,6 +28,7 @@ import (
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/lock"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/logging"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/storage"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/thumbs"
 )
 
 // Options tune a server run.
@@ -138,7 +140,9 @@ func Run(ctx context.Context, opts Options) (err error) {
 	metrics := &httpapi.MetricsCache{DiskPath: opts.DataDir}
 	metrics.Refresh()
 	hub := events.NewHub(maxEventStreams)
-	api := &httpapi.API{Cfg: cfg, DB: database, ID: id, Storage: sm, Files: &files.Service{DB: database.DB, Storage: sm, Log: log, MaxTransfers: cfg.Limits.MaxConcurrentTransfers}, Auth: authSvc, Log: log, Started: time.Now(), Metrics: metrics, Events: hub, StreamHeartbeat: opts.EventHeartbeat}
+	api := &httpapi.API{Cfg: cfg, DB: database, ID: id, Storage: sm, Files: &files.Service{DB: database.DB, Storage: sm, Log: log, MaxTransfers: cfg.Limits.MaxConcurrentTransfers}, Auth: authSvc, Log: log, Started: time.Now(), Metrics: metrics, Events: hub, StreamHeartbeat: opts.EventHeartbeat,
+		// Thumbnails: half the cores at most (one on the N4020), 512 MiB of cache inside the data directory.
+		Thumbs: thumbs.New(filepath.Join(cfg.DataDir(), "cache", "thumbs"), 512<<20, runtime.NumCPU()/2)}
 
 	// Align partial uploads with what the database confirmed (ADR-0016).
 	api.Files.RecoverUploads(context.Background())

@@ -6,12 +6,14 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"os"
 	"strconv"
 	"time"
 
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/apierr"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/files"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/storage"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/thumbs"
 )
 
 // fileRoutes mounts the explorer API (ADR-0014) for any signed-in user;
@@ -21,6 +23,8 @@ func (a *API) fileRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/files/list", a.fileList)
 	mux.HandleFunc("GET /api/v1/files/stat", a.fileStat)
 	mux.HandleFunc("GET /api/v1/files/download", a.fileDownload)
+	mux.HandleFunc("GET /api/v1/files/thumbnail", a.fileThumbnail)
+	mux.HandleFunc("GET /api/v1/files/media", a.fileMedia)
 	mux.HandleFunc("POST /api/v1/files/mkdir", a.fileMkdir)
 	mux.HandleFunc("POST /api/v1/files/rename", a.fileRename)
 	mux.HandleFunc("POST /api/v1/files/copy", a.fileCopy)
@@ -224,6 +228,74 @@ func (a *API) fileDownload(w http.ResponseWriter, r *http.Request) {
 	h.Set("Cache-Control", "private, no-store")
 	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
 	http.ServeContent(w, r, "", fi.ModTime(), f)
+}
+
+// fileThumbnail serves a JPEG thumbnail of a photo (256 or 1024 px), made on demand and cached.
+func (a *API) fileThumbnail(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	size := 256
+	if s := q.Get("size"); s != "" {
+		n, err := strconv.Atoi(s)
+		if err != nil || !thumbs.Sizes[n] {
+			apierr.Write(w, r, http.StatusBadRequest, apierr.BadRequest, "size must be 256 or 1024")
+			return
+		}
+		size = n
+	}
+	if a.Thumbs == nil {
+		noPreview(w, r)
+		return
+	}
+	area, rel := q.Get("area"), q.Get("path")
+	f, fi, err := a.Files.Open(r.Context(), actor(r), area, rel) // permission, link and folder checks
+	if err != nil {
+		fileError(w, r, err)
+		return
+	}
+	defer f.Close()
+	path, etag, err := a.Thumbs.Get(r.Context(), area+"\x00"+rel, fi, size, func() (io.ReadCloser, error) { return io.NopCloser(f), nil })
+	switch {
+	case errors.Is(err, thumbs.ErrUnsupported):
+		noPreview(w, r)
+		return
+	case err != nil:
+		if r.Context().Err() == nil {
+			a.Log.Warn("thumbnail failed", "err", err)
+			apierr.Write(w, r, http.StatusInternalServerError, apierr.Internal, "thumbnail failed")
+		}
+		return
+	}
+	t, err := os.Open(path)
+	if err != nil {
+		apierr.Write(w, r, http.StatusInternalServerError, apierr.Internal, "thumbnail failed")
+		return
+	}
+	defer t.Close()
+	h := w.Header()
+	h.Set("Content-Type", "image/jpeg")
+	h.Set("ETag", etag)
+	h.Set("Cache-Control", "private, max-age=604800")
+	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	http.ServeContent(w, r, "", time.Time{}, t)
+}
+
+func noPreview(w http.ResponseWriter, r *http.Request) {
+	apierr.Write(w, r, http.StatusUnsupportedMediaType, apierr.FileNoPreview, "no preview for this file")
+}
+
+// fileMedia lists photos and videos under a folder and its subfolders, newest first (gallery).
+func (a *API) fileMedia(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	offset, _ := strconv.Atoi(q.Get("offset"))
+	limit, _ := strconv.Atoi(q.Get("limit"))
+	p, err := a.Files.Media(r.Context(), actor(r), q.Get("area"), q.Get("path"), offset, limit)
+	if err != nil {
+		if r.Context().Err() == nil {
+			fileError(w, r, err)
+		}
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
 }
 
 type mkdirReq struct {

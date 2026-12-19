@@ -71,7 +71,8 @@
     "upload.busy": "Este envio já está sendo feito de outra aba ou dispositivo.",
     "upload.incomplete": "Ainda não chegaram todos os dados do arquivo.",
     "upload.hash_mismatch": "O arquivo chegou danificado (a verificação SHA-256 não confere). Não foi salvo; envie-o novamente.",
-    "upload.size_exceeded": "Foram enviados mais dados do que o tamanho declarado do arquivo."
+    "upload.size_exceeded": "Foram enviados mais dados do que o tamanho declarado do arquivo.",
+    "file.no_preview": "Não há pré-visualização para este arquivo."
   },
   "storage": {
     "status": {

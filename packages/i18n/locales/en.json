@@ -71,7 +71,8 @@
     "upload.busy": "This upload is already being sent from another tab or device.",
     "upload.incomplete": "Not all of the file data has arrived yet.",
     "upload.hash_mismatch": "The file arrived damaged (SHA-256 check failed). It was not saved; upload it again.",
-    "upload.size_exceeded": "More data was sent than the declared file size."
+    "upload.size_exceeded": "More data was sent than the declared file size.",
+    "file.no_preview": "There is no preview for this file."
   },
   "storage": {
     "status": {

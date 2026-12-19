@@ -43,6 +43,7 @@ const (
 	FileAccessDenied Code = "file.access_denied"
 	FileTooDeep      Code = "file.too_deep"
 	FileInvalidGrant Code = "file.invalid_grant"
+	FileNoPreview    Code = "file.no_preview"
 	TrashNotFound    Code = "trash.not_found"
 
 	QuotaDiskFull     Code = "quota.disk_full"

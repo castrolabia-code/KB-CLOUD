@@ -10,6 +10,7 @@ Verificadas el 2026-12-13. Todas permisivas (BSD/MIT/Apache-2.0), compatibles co
 | golang.org/x/sys | v0.51.0 | BSD-3-Clause | servicio Windows, Win32, statfs, flock |
 | golang.org/x/crypto | v0.61.0 | BSD-3-Clause | Argon2id (Fase 02) |
 | golang.org/x/term | v0.49.0 | BSD-3-Clause | lectura de contraseñas sin eco en la CLI |
+| golang.org/x/image | v0.49.0 | BSD-3-Clause | miniaturas: escalado de calidad (`draw.BiLinear`) y lectura de WebP (Fase 10, ADR-0024). Mantenido por el equipo de Go; sin CGO |
 | github.com/google/uuid | v1.6.0 | BSD-3-Clause | indirecta (sqlite) |
 | github.com/dustin/go-humanize | v1.1.0 | MIT | indirecta |
 | github.com/mattn/go-isatty | v0.0.24 | MIT | indirecta |

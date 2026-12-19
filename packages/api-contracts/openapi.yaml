@@ -844,6 +844,62 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Unprocessable" }
         "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /files/thumbnail:
+    get:
+      tags: [files]
+      operationId: fileThumbnail
+      summary: JPEG thumbnail of a photo (JPEG, PNG, GIF, WebP), made on demand and cached (ADR-0024)
+      parameters:
+        - $ref: "#/components/parameters/FileArea"
+        - $ref: "#/components/parameters/FilePath"
+        - name: size
+          in: query
+          description: Longest side in pixels (grid or full-screen preview); never enlarged.
+          schema: { type: integer, enum: [256, 1024], default: 256 }
+      responses:
+        "200":
+          description: Thumbnail (ETag; revalidate with If-None-Match)
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        "304": { description: Not modified }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "415":
+          description: No preview for this file (format not supported, damaged or too large) — file.no_preview
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
+  /files/media:
+    get:
+      tags: [files]
+      operationId: listMedia
+      summary: Photos and videos under a folder and its subfolders, newest first (gallery)
+      parameters:
+        - $ref: "#/components/parameters/FileArea"
+        - $ref: "#/components/parameters/FilePath"
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1000, default: 1000 }
+      responses:
+        "200":
+          description: One page of the gallery
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "503": { $ref: "#/components/responses/AreaUnavailable" }
   /files/mkdir:
     post:
       tags: [files]
@@ -1432,6 +1488,7 @@ components:
         - file.access_denied
         - file.too_deep
         - file.invalid_grant
+        - file.no_preview
         - trash.not_found
         - quota.disk_full
         - quota.area_exceeded
@@ -1785,6 +1842,25 @@ components:
           items: { $ref: "#/components/schemas/FileEntry" }
         total: { type: integer }
         offset: { type: integer }
+    MediaItem:
+      allOf:
+        - $ref: "#/components/schemas/FileEntry"
+        - type: object
+          required: [kind]
+          properties:
+            kind: { type: string, enum: [image, video] }
+    MediaPage:
+      type: object
+      required: [areaId, path, items, total, offset, truncated]
+      properties:
+        areaId: { type: string, format: uuid }
+        path: { type: string }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/MediaItem" }
+        total: { type: integer }
+        offset: { type: integer }
+        truncated: { type: boolean, description: "More than 50 000 items: only the newest are listed" }
     MkdirRequest:
       type: object
       required: [area, name]

@@ -21,6 +21,7 @@ import (
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/identity"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/storage"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/system"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/thumbs"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/webui"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/winsvc"
 )
@@ -36,7 +37,8 @@ type API struct {
 	Log     *slog.Logger
 	Started time.Time
 	Metrics *MetricsCache
-	Events  *events.Hub // live events (ADR-0013); nil disables the stream
+	Events  *events.Hub   // live events (ADR-0013); nil disables the stream
+	Thumbs  *thumbs.Cache // photo thumbnails (ADR-0024); nil: no previews
 	// Go runs long background work bound to the server's lifetime (cancelled
 	// and awaited on shutdown). Nil runs it with a background context.
 	Go func(func(ctx context.Context))
