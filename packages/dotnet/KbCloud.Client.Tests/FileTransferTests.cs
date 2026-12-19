@@ -81,7 +81,9 @@ public sealed class FileTransferTests(ServerFixture server) : IClassFixture<Serv
             c.UploadLimit.BytesPerSecond = 8L << 20;
             using (var cut = CancellationTokenSource.CreateLinkedTokenSource(ct))
             {
-                var p = new Progress<TransferProgress>(x =>
+                // Synchronous: Progress<T> posts to the thread pool, so a late report
+                // could reach the token source after it is disposed.
+                var p = new SyncProgress(x =>
                 {
                     if (x.Phase == "sending" && x.Done >= 9L << 20)
                     {
