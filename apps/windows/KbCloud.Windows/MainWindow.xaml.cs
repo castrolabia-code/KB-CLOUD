@@ -1,3 +1,4 @@
+using System.IO;
 using System.Diagnostics;
 using System.Windows;
 using KbCloud.Client;
@@ -30,6 +31,9 @@ public partial class MainWindow : Window
     });
     private bool _leaving;
     private bool _hintShown;
+    private readonly System.Windows.Threading.DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(6) };
+    private UpdateAdvice? _advice;
+    private string? _dismissed;
 
     public MainWindow(KbCloudClient client, ServerProfile profile)
     {
@@ -55,12 +59,16 @@ public partial class MainWindow : Window
         {
             await Explorer.ShowAsync();
             await _drive.ResumeAsync();
+            _ = CheckUpdatesAsync();
+            _updateTimer.Start();
             await _sync.RunAllAsync();
         };
+        _updateTimer.Tick += (_, _) => _ = CheckUpdatesAsync();
         Closing += OnClosing;
         Closed += (_, _) =>
         {
             _watch.Dispose();
+            _updateTimer.Stop();
             _sync.Dispose();
             _drive.Dispose();
             _syncWindow?.Close();
@@ -71,6 +79,95 @@ public partial class MainWindow : Window
             }
         };
     }
+
+    // ---- New versions (ADR-0038) -------------------------------------------
+
+    /// <summary>Asks the server whether a newer app exists; the user decides when to install.</summary>
+    private async Task CheckUpdatesAsync()
+    {
+        try
+        {
+            var u = await _client.GetUpdatesAsync();
+            if (u is not null)
+            {
+                ShowUpdate(UpdateAdvice.For(u, AppVersion.WindowsInstaller, AppVersion.Current()));
+            }
+        }
+        catch (ApiException)
+        {
+            // Offline or an older server without update support: try again later.
+        }
+    }
+
+    private void ShowUpdate(UpdateAdvice advice)
+    {
+        _advice = advice;
+        var version = advice.Newer?.Version;
+        if (!advice.HasNews || (!advice.MustUpdate && version == _dismissed))
+        {
+            UpdateBar.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var current = AppVersion.Current();
+        UpdateText.Text = advice switch
+        {
+            { Offer: not null } => Loc.T("update.available", ("version", version ?? ""), ("current", current)),
+            { MustUpdate: true } => Loc.T("update.required", ("current", current)),
+            _ => Loc.T("update.notYet", ("version", version ?? "")),
+        };
+        UpdateButton.Visibility = advice.Offer is null ? Visibility.Collapsed : Visibility.Visible;
+        UpdateLater.Visibility = advice.MustUpdate && advice.Offer is null ? Visibility.Collapsed : Visibility.Visible;
+        UpdateBar.Visibility = Visibility.Visible;
+    }
+
+    private void UpdateLater_Click(object sender, RoutedEventArgs e)
+    {
+        _dismissed = _advice?.Newer?.Version;
+        UpdateBar.Visibility = Visibility.Collapsed;
+    }
+
+    private async void Update_Click(object sender, RoutedEventArgs e)
+    {
+        if (_advice?.Offer is not { } art || _advice.Newer is not { } rel)
+        {
+            return;
+        }
+        var notes = string.IsNullOrWhiteSpace(rel.Notes) ? "" : "\n\n" + rel.Notes.Trim();
+        var (choice, _) = PromptWindow.Ask(this, Loc.T("client.title"), Loc.T("update.confirm", ("version", rel.Version)) + notes, null,
+            Loc.T("update.install"), Loc.T("common.cancel"));
+        if (choice != 0)
+        {
+            return;
+        }
+        UpdateButton.IsEnabled = false;
+        try
+        {
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KB-CLOUD", "Client", "updates");
+            var progress = new Progress<TransferProgress>(p => Status(Loc.T("update.downloading", ("done", Format.Bytes(p.Done)), ("total", Format.Bytes(p.Total)))));
+            var path = await _client.DownloadUpdateAsync(art, dir, progress);
+            Status(Loc.T("update.verified"));
+            // The installer replaces the app's files: close everything first, then start it.
+            if (App.QuitNow())
+            {
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+        }
+        catch (Exception ex) when (ex is ApiException or IOException or System.ComponentModel.Win32Exception)
+        {
+            Status("");
+            var msg = ex is UpdateIntegrityException ? Loc.T("update.corrupt") : ex is ApiException ae ? Loc.Error(ae.Code) : ex.Message;
+            MessageBox.Show(this, msg, Loc.T("client.title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            UpdateButton.IsEnabled = true;
+        }
+    }
+
+    /// <summary>Self-test: shows the update bar with sample data so the snapshot covers it.</summary>
+    internal void ShowUpdateForSnapshot() => ShowUpdate(new UpdateAdvice(false,
+        new UpdateArtifact(AppVersion.WindowsInstaller, "KB-CLOUD-VALHALLA-0.4.0-Setup-x64.exe", 1_151_659, new string('0', 64), true),
+        new LatestRelease("0.4.0", DateTimeOffset.UtcNow, "", "0.3.0", [])));
 
     private void Status(string text) =>
         StatusText.Text = string.IsNullOrEmpty(text) ? "" : $"{DateTime.Now:t} · {text}";

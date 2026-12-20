@@ -81,7 +81,34 @@ public partial class MainWindow : Window
         await RefreshMetrics();
         _timer.Start();
         await LoadAccess();
+        await CheckServerUpdate();
     });
+
+    /// <summary>Shows a bar when the server knows a newer, verified release.</summary>
+    private async Task CheckServerUpdate()
+    {
+        try
+        {
+            var u = await _client.GetUpdatesAsync();
+            ShowServerUpdate(u?.Latest is { } l && AppVersion.Compare(l.Version, u.ServerVersion) > 0 ? l.Version : null);
+        }
+        catch (ApiException)
+        {
+            // An older server without update support.
+        }
+    }
+
+    private void ShowServerUpdate(string? version)
+    {
+        UpdateText.Text = version is null ? "" : Loc.T("admin.main.updateAvailable", ("version", version));
+        UpdateBar.Visibility = version is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    /// <summary>Self-test: shows the update bar with a sample version.</summary>
+    internal void ShowUpdateForSnapshot() => ShowServerUpdate("0.4.0");
+
+    private void OpenUpdates_Click(object sender, RoutedEventArgs e) =>
+        Process.Start(new ProcessStartInfo(_client.BaseUri + "#/updates") { UseShellExecute = true });
 
     private sealed record AccessRow(string Url, string Detail);
 

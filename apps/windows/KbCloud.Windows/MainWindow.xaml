@@ -31,6 +31,16 @@
       </DockPanel>
     </Border>
 
+    <Border x:Name="UpdateBar" DockPanel.Dock="Top" Visibility="Collapsed" Background="{StaticResource SteelDeep}" BorderBrush="{StaticResource Primary}" BorderThickness="0,0,0,1" Padding="18,8">
+      <DockPanel>
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+          <Button x:Name="UpdateButton" Style="{StaticResource PrimaryButton}" Content="{Binding [update.install], Source={x:Static kb:Loc.Instance}}" Click="Update_Click" />
+          <Button x:Name="UpdateLater" Content="{Binding [update.later], Source={x:Static kb:Loc.Instance}}" Click="UpdateLater_Click" Margin="0" />
+        </StackPanel>
+        <TextBlock x:Name="UpdateText" Foreground="{StaticResource Text}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
+      </DockPanel>
+    </Border>
+
     <Border DockPanel.Dock="Bottom" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="18,6">
       <TextBlock x:Name="StatusText" Style="{StaticResource Muted}" />
     </Border>

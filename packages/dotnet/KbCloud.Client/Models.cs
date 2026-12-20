@@ -5,7 +5,7 @@ namespace KbCloud.Client;
 // Mirrors packages/api-contracts/openapi.yaml (components.schemas).
 
 public sealed record ServerInfo(string ServerId, string ServerName, string Product, string Version,
-    string ApiVersion, string SpkiSha256, DateTimeOffset CertificateExpiry);
+    string ApiVersion, string SpkiSha256, DateTimeOffset CertificateExpiry, string? MinClientVersion = null);
 
 public sealed record User(string Id, string Username, string DisplayName, string Role, string Status,
     bool TotpEnabled, long? QuotaBytes, int FailedLogins, DateTimeOffset PasswordChangedAt,
@@ -68,6 +68,8 @@ internal sealed record RefreshRequest(string RefreshToken);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(ServerInfo))]
+[JsonSerializable(typeof(ClientUpdates))]
+[JsonSerializable(typeof(UpdateSettingsRequest))]
 [JsonSerializable(typeof(ServerProof))]
 [JsonSerializable(typeof(Tokens))]
 [JsonSerializable(typeof(SystemMetrics))]

@@ -1035,7 +1035,9 @@
       "usersHint": "Crear usuarios, restablecer contraseñas y cambiar roles: en el panel web.",
       "selectOtherUser": "Seleccioná un usuario que no seas vos.",
       "selectOtherSession": "Seleccioná un dispositivo distinto del actual.",
-      "openConnectivity": "Conectividad remota"
+      "openConnectivity": "Conectividad remota",
+      "openUpdates": "Ver en el panel",
+      "updateAvailable": "Hay una versión nueva del servidor: {version}. Revisá las novedades y decidí cuándo instalarla."
     },
     "files": {
       "up": "Volver",
@@ -1510,5 +1512,16 @@
       "problem": "Aviso: {reason}",
       "unsupported": "No disponible en este Windows"
     }
+  },
+  "update": {
+    "install": "Descargar e instalar",
+    "later": "Más tarde",
+    "available": "Hay una versión nueva de KB-CLOUD: {version} (tenés la {current}).",
+    "required": "Tu servidor necesita una versión más nueva de esta app (tenés la {current}). Pedile al administrador que la descargue en el panel → Actualizaciones.",
+    "notYet": "Existe la versión {version} de KB-CLOUD, pero el servidor todavía no la descargó.",
+    "confirm": "Se va a descargar la versión {version} desde tu servidor, comprobar que coincide con la versión firmada y, después, cerrar KB-CLOUD y abrir el instalador. Tus archivos y ajustes se conservan.",
+    "downloading": "Descargando actualización… {done} de {total}",
+    "verified": "Actualización verificada. Abriendo el instalador…",
+    "corrupt": "El paquete descargado no coincide con la versión firmada y se descartó. No se instaló nada."
   }
 }

@@ -27,6 +27,14 @@
       </DockPanel>
     </Border>
 
+    <!-- New server version (ADR-0038): installing stays the administrator's decision, in the web panel -->
+    <Border x:Name="UpdateBar" DockPanel.Dock="Top" Visibility="Collapsed" Background="{StaticResource SteelDeep}" BorderBrush="{StaticResource Primary}" BorderThickness="0,0,0,1" Padding="18,8">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{Binding [admin.main.openUpdates], Source={x:Static local:Loc.Instance}}" Click="OpenUpdates_Click" Margin="0" />
+        <TextBlock x:Name="UpdateText" Foreground="{StaticResource Text}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
+      </DockPanel>
+    </Border>
+
     <!-- Status line -->
     <Border DockPanel.Dock="Bottom" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="18,6">
       <TextBlock x:Name="StatusText" Style="{StaticResource Muted}" />

@@ -1035,7 +1035,9 @@
       "usersHint": "Create users, reset passwords and change roles in the web panel.",
       "selectOtherUser": "Select a user other than yourself.",
       "selectOtherSession": "Select a device other than this one.",
-      "openConnectivity": "Remote connectivity"
+      "openConnectivity": "Remote connectivity",
+      "openUpdates": "Open in the panel",
+      "updateAvailable": "A new server version is available: {version}. Review what's new and decide when to install it."
     },
     "files": {
       "up": "Back",
@@ -1510,5 +1512,16 @@
       "problem": "Warning: {reason}",
       "unsupported": "Not available on this Windows"
     }
+  },
+  "update": {
+    "install": "Download and install",
+    "later": "Later",
+    "available": "A new version of KB-CLOUD is available: {version} (you have {current}).",
+    "required": "Your server needs a newer version of this app (you have {current}). Ask the administrator to download it in the panel → Updates.",
+    "notYet": "KB-CLOUD {version} exists, but the server has not downloaded it yet.",
+    "confirm": "Version {version} will be downloaded from your server, checked against the signed release and then KB-CLOUD will close and open the installer. Your files and settings are kept.",
+    "downloading": "Downloading update… {done} of {total}",
+    "verified": "Update verified. Opening the installer…",
+    "corrupt": "The downloaded package does not match the signed release and was discarded. Nothing was installed."
   }
 }

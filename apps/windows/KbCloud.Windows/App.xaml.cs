@@ -178,6 +178,19 @@ public partial class App : Application
         w.Activate();
     }
 
+    /// <summary>Closes the app for good (tray included), asking first if files are moving.</summary>
+    public static bool QuitNow()
+    {
+        var main = Current.Windows.OfType<MainWindow>().FirstOrDefault();
+        if (main is not null && !main.ConfirmStop())
+        {
+            return false;
+        }
+        Exiting = true;
+        Current.Shutdown();
+        return true;
+    }
+
     private static void Quit()
     {
         var main = Current.Windows.OfType<MainWindow>().FirstOrDefault();
@@ -212,6 +225,7 @@ public partial class App : Application
                 {
                     Snapshots.Save(connect, snapshotDir, $"client-{lang}-connect");
                     main.Explorer.ShowSampleForSnapshot();
+                    main.ShowUpdateForSnapshot();
                     Snapshots.Save(main, snapshotDir, $"client-{lang}-main");
                     var sync = main.SyncWindowForSnapshot();
                     Snapshots.Save(sync, snapshotDir, $"client-{lang}-sync");
