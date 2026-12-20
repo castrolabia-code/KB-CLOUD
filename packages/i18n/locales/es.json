@@ -1288,7 +1288,8 @@
       "notifyFailed": "El backup de fotos se detuvo. Tocá para ver por qué."
     },
     "update": {
-      "allowInstall": "Para instalar la actualización, permití que KB-CLOUD instale apps y volvé a tocar «Descargar e instalar»."
+      "allowInstall": "Para instalar la actualización, permití que KB-CLOUD instale apps y volvé a tocar «Descargar e instalar».",
+      "fromStore": "Hay una versión nueva de KB-CLOUD: {version}. Actualizala desde la tienda de aplicaciones."
     }
   },
   "installer": {

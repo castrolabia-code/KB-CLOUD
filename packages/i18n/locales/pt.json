@@ -1288,7 +1288,8 @@
       "notifyFailed": "O backup de fotos parou. Toque para ver por quê."
     },
     "update": {
-      "allowInstall": "Para instalar a atualização, permita que o KB-CLOUD instale apps e toque de novo em “Baixar e instalar”."
+      "allowInstall": "Para instalar a atualização, permita que o KB-CLOUD instale apps e toque de novo em “Baixar e instalar”.",
+      "fromStore": "Há uma versão nova do KB-CLOUD: {version}. Atualize pela loja de aplicativos."
     }
   },
   "installer": {

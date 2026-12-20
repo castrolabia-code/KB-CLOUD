@@ -1288,7 +1288,8 @@
       "notifyFailed": "Photo backup stopped. Tap to see why."
     },
     "update": {
-      "allowInstall": "To install the update, allow KB-CLOUD to install apps and tap “Download and install” again."
+      "allowInstall": "To install the update, allow KB-CLOUD to install apps and tap “Download and install” again.",
+      "fromStore": "A new version of KB-CLOUD is out: {version}. Update it from the app store."
     }
   },
   "installer": {

@@ -1,8 +1,22 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
+
+// Release signing (spec: keys outside the repository). KBCLOUD_ANDROID_SIGNING names a
+// keystore.properties file (storeFile, storePassword, keyAlias, keyPassword) kept elsewhere;
+// apps/android/keystore.properties also works and is ignored by Git. Without it the release
+// APK/AAB is built unsigned.
+val signingProps: Properties? = (System.getenv("KBCLOUD_ANDROID_SIGNING")?.let { file(it) } ?: rootProject.file("keystore.properties"))
+    .takeIf { it.isFile }
+    ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
+
+// -Pkbcloud.play=true: build for Google Play, which updates the app itself, so the
+// in-app installer permission (ADR-0038) is left out of the manifest.
+val forPlay = (findProperty("kbcloud.play") as String?) == "true"
 
 android {
     namespace = "com.castrolabs.kbcloud"
@@ -22,13 +36,27 @@ android {
         versionName = "0.3.0-dev"
     }
 
+    signingConfigs {
+        if (signingProps != null) {
+            create("release") {
+                storeFile = file(signingProps.getProperty("storeFile"))
+                storePassword = signingProps.getProperty("storePassword")
+                keyAlias = signingProps.getProperty("keyAlias")
+                keyPassword = signingProps.getProperty("keyPassword")
+            }
+        }
+    }
+
+    sourceSets {
+        if (forPlay) getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")
+    }
+
     buildTypes {
         release {
+            if (signingProps != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signing keys stay outside the repository (spec): the release is signed
-            // only when keystore.properties exists on the build machine.
         }
         // Optimized like the release (R8, resources shrunk: a few MB instead of ~37) but signed
         // with the debug key, so it can be handed to testers. Not a publication build.

@@ -391,6 +391,7 @@ private fun UpdateBanner(m: AppModel, u: com.castrolabs.kbcloud.core.UpdateAdvic
                 when {
                     u.offer != null -> t("update.available", "version" to v, "current" to m.appVersion)
                     u.mustUpdate -> t("update.required", "current" to m.appVersion)
+                    !m.canSelfUpdate -> t("android.update.fromStore", "version" to v)
                     else -> t("update.notYet", "version" to v)
                 },
             )

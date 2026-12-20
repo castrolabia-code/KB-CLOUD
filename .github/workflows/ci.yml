@@ -204,7 +204,7 @@ jobs:
           path: dist/KB-CLOUD-VALHALLA-*-Setup-x64.exe*
 
   android:
-    name: Android — unit, server integration and screen tests, lint, debug APK
+    name: Android — unit, server integration and screen tests, lint, debug APK, Play bundle
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -244,6 +244,36 @@ jobs:
           path: |
             apps/android/app/build/outputs/apk/debug/app-debug.apk
             apps/android/app/build/outputs/apk/preview/app-preview.apk
+      # Google Play bundle (spec §24): built without the in-app installer permission. It is signed
+      # only when the repository owner has stored a release key in the Actions secrets; otherwise
+      # it stays unsigned and is not publishable. No key ever lives in the repository.
+      - name: Play bundle (AAB)
+        working-directory: apps/android
+        env:
+          KEYSTORE_B64: ${{ secrets.KBCLOUD_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.KBCLOUD_ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KBCLOUD_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KBCLOUD_ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            umask 077
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "$RUNNER_TEMP/release.keystore" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > "$RUNNER_TEMP/keystore.properties"
+            export KBCLOUD_ANDROID_SIGNING="$RUNNER_TEMP/keystore.properties"
+            echo "Signing the bundle with the release key from the Actions secrets."
+          else
+            echo "No release key in the Actions secrets: the bundle is unsigned."
+          fi
+          ./gradlew --no-daemon -Pkbcloud.play=true :app:bundleRelease
+          rm -f "$RUNNER_TEMP/release.keystore" "$RUNNER_TEMP/keystore.properties"
+          cd app/build/outputs/bundle/release && sha256sum app-release.aab | tee app-release.aab.sha256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kbcloud-android-bundle-${{ github.sha }}
+          path: |
+            apps/android/app/build/outputs/bundle/release/app-release.aab
+            apps/android/app/build/outputs/bundle/release/app-release.aab.sha256
 
   contracts:
     name: API contract and i18n

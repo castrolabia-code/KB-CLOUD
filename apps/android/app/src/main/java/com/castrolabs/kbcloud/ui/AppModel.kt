@@ -309,10 +309,19 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: "0.0.0"
     }
 
+    val canSelfUpdate: Boolean by lazy {
+        runCatching {
+            app.packageManager.getPackageInfo(app.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+                .requestedPermissions.orEmpty().contains(android.Manifest.permission.REQUEST_INSTALL_PACKAGES)
+        }.getOrDefault(false)
+    }
+
     private fun checkUpdates() = viewModelScope.launch {
         val a = api ?: return@launch
         val u = runCatching { io { a.updates() } }.getOrNull() ?: return@launch
-        val advice = com.castrolabs.kbcloud.core.UpdateAdvice.of(u, appVersion)
+        var advice = com.castrolabs.kbcloud.core.UpdateAdvice.of(u, appVersion)
+        // Builds without the installer permission (Google Play) only tell; Play installs the update.
+        if (!canSelfUpdate) advice = advice.copy(offer = null)
         update = if (!advice.hasNews || (!advice.mustUpdate && advice.newer?.version == updateDismissed)) null else advice
     }
 
