@@ -35,7 +35,7 @@ servidor · base de metadatos · registros · contenido de la caja fuerte (Fase 
 | SSRF (centro de descargas) | Bloqueo de loopback/link-local/privadas y rangos reservados en cada conexión y redirección; sólo http/https (ADR-0032) | ✅ |
 | ZIP Slip / bombas de descompresión | `CleanRelative` por entrada + límites de tamaño/ratio (ADR-0029) | ✅ |
 | SO sin parches (Windows 10/X-Lite) | Diagnóstico advierte; recomendación de no exponer | ✅ |
-| Actualizaciones maliciosas | Manifiesto firmado + SHA-256 | ⚪ Fase 14 |
+| Actualizaciones maliciosas | Manifiesto firmado con Ed25519 por claves de confianza explícitas (sin claves no se acepta nada), re-verificado en cada lectura; paquetes aceptados sólo con tamaño y SHA-256 firmados, descargados por https con guarda SSRF; nunca se instala solo; clave privada fuera de Git (ADR-0038) | ✅ Fase 14 |
 | Ransomware o sincronización rota que borra/renombra en masa desde un dispositivo | Pausa automática por cliente tras >200 cambios destructivos en 10 min, papelera, copias del servidor (ADR-0034, ADR-0036) | ✅ |
 | Programa integrado comprometido | Credencial `kbi_` limitada a una carpeta y a una lista cerrada de operaciones, nunca administradora, revocable, solo hash guardado (ADR-0036) | ✅ |
 | Unidad virtual de Windows: borrado o renombrado masivo desde el Explorador, edición perdida al liberar espacio | Borrar = papelera del servidor, áreas no borrables, protección preventiva, `VERIFY_IN_SYNC` al deshidratar, conflictos guardan ambas copias (ADR-0037) | ✅ ⏳ prueba real |

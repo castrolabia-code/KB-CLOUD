@@ -18,6 +18,9 @@
 | `backup verify --snapshot COPIA` | Relee una copia y comprueba cada archivo y la base |
 | `init … --admin-user NOMBRE [--password-stdin]` | Crea además el administrador inicial |
 | `user list` | Cuentas, rol, estado, 2FA y fallos consecutivos |
+| `release keygen --out ARCHIVO` | Crea la clave para firmar versiones (se niega a escribir dentro de un repositorio Git; ver `actualizaciones.md`) |
+| `release sign --key ARCHIVO --version V [--notes ARCHIVO] [--min-client V] [--base-url URL] --out kbcloud-update.json PAQUETE…` | Firma el manifiesto de una versión |
+| `release verify --trust kbup1:… kbcloud-update.json` | Comprueba la firma y los paquetes que están al lado |
 | `user add --username U --role admin\|standard\|guest [--display-name N] [--password-stdin]` | Crea una cuenta |
 | `user passwd --username U` | Nueva contraseña (cierra todas sus sesiones) |
 | `user disable\|enable --username U` | Deshabilita (cierra sesiones) o reactiva |

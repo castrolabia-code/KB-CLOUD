@@ -7,7 +7,7 @@ Funciona en Android 10 o posterior.
 1. Pasá el archivo `KB-CLOUD-...-android-preview.apk` (unos 3 MB) al teléfono (por cable, o descargalo desde tu PC).
 2. Abrilo. Android va a pedir permitir "instalar apps desconocidas" para la app con la que lo abriste: aceptá
    sólo para esta instalación.
-3. Esta versión de prueba **no está firmada para publicación** (usa la clave de depuración). Para actualizarla
+3. Esta versión de prueba **no está firmada para publicación** (usa la clave de depuración; ver `actualizaciones.md`). Para actualizarla
    más adelante a una versión firmada habrá que desinstalarla primero.
 
 ## Conectar

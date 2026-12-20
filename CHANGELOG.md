@@ -8,6 +8,16 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - Identidad visual: paleta tomada del logo oficial (grafito, acero, plata, oro bronce), logo integrado en el inicio de sesión y en la cabecera del panel web y de la app WPF; etiquetas en versalitas espaciadas, cifras tabulares, oro sólo para la acción principal y la sección activa. Contraste AA verificado en tema oscuro y claro.
 - Licencia: el código pasa a Apache-2.0 (decisión de Castro Labs). Nombre y logo reservados como marcas (`NOTICE`, `TRADEMARKS.md`).
 
+### Added — Fase 14: actualizaciones y distribución
+- **Avisos de versión nueva** (ADR-0038, guía `docs/user-guides/actualizaciones.md`): el panel muestra versión instalada y disponible, notas y si cambia la base; descarga los instaladores y los acepta sólo si coinciden con el manifiesto firmado (Ed25519 + SHA-256). Las apps de Windows, Admin y Android avisan y, si confirmás, instalan la versión verificada que guarda tu servidor. Nada se instala solo.
+- `kbcloud-server release keygen | sign | verify` para firmar versiones (la clave privada nunca puede quedar dentro de un repositorio Git).
+- Copia automática de la base de datos antes de cada migración (`backups/pre-update`, las 3 últimas) y procedimiento de recuperación.
+- Versión mínima de app informada por el servidor; las apps avisan si tienen que actualizarse.
+- Android: firma opcional con claves fuera del repositorio y AAB para Google Play (sin el permiso de instalar paquetes) en el CI.
+
+### Fixed
+- Guardar otro ajuste del acceso remoto ya no devuelve la dirección pública al valor anterior.
+
 ### Added — Fase 13: unidad virtual de Windows
 - **Unidad KB CLOUD** en la app de Windows: toda la nube aparece como una carpeta del Explorador sin ocupar espacio; los archivos se descargan al abrirlos, lo nuevo y lo editado se sube solo, borrar va a la papelera de la nube, renombrar y mover se hacen en el servidor y un cambio en los dos lados guarda las dos versiones. «Liberar espacio» y aviso claro en Windows sin el componente Cloud Files (ADR-0037, guía `docs/user-guides/unidad-virtual.md`). Sin controladores propios: usa la API Cloud Files de Windows.
 
