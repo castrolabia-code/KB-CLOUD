@@ -19,7 +19,7 @@ var (
 
 // MinClientVersion is the oldest app version (Windows and Android) that works
 // with this server; clients older than this ask the user to update.
-const MinClientVersion = "0.3.0"
+const MinClientVersion = "0.3.0-dev"
 
 // APIVersion is the major version of the public REST API served under /api/v1.
 const APIVersion = "v1"

@@ -295,11 +295,74 @@ class AppModel(application: Application) : AndroidViewModel(application) {
 
     // ---- files ----
 
+    // ---- new versions (ADR-0038) ----
+
+    /** What the server says about newer versions of this app; null until known. */
+    var update by mutableStateOf<com.castrolabs.kbcloud.core.UpdateAdvice?>(null)
+        private set
+    /** Bytes received while downloading an update; null when idle. */
+    var updateProgress by mutableStateOf<Long?>(null)
+        private set
+    private var updateDismissed: String? = null
+
+    val appVersion: String by lazy {
+        runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: "0.0.0"
+    }
+
+    private fun checkUpdates() = viewModelScope.launch {
+        val a = api ?: return@launch
+        val u = runCatching { io { a.updates() } }.getOrNull() ?: return@launch
+        val advice = com.castrolabs.kbcloud.core.UpdateAdvice.of(u, appVersion)
+        update = if (!advice.hasNews || (!advice.mustUpdate && advice.newer?.version == updateDismissed)) null else advice
+    }
+
+    fun dismissUpdate() {
+        updateDismissed = update?.newer?.version
+        update = null
+    }
+
+    /** Downloads the APK from the server, checks it against the signed release and opens Android's installer. */
+    fun installUpdate() {
+        val a = api ?: return
+        val art = update?.offer ?: return
+        if (updateProgress != null) return
+        updateProgress = 0
+        viewModelScope.launch {
+            try {
+                val dir = java.io.File(app.cacheDir, "updates")
+                val apk = io {
+                    dir.listFiles()?.forEach { if (it.name != art.name) it.delete() }
+                    com.castrolabs.kbcloud.core.UpdateFiles.download(a, art, dir) { n -> updateProgress = n }
+                }
+                val pm = app.packageManager
+                if (!pm.canRequestPackageInstalls()) {
+                    message = t("android.update.allowInstall")
+                    app.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + app.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    return@launch
+                }
+                val uri = androidx.core.content.FileProvider.getUriForFile(app, app.packageName + ".updates", apk)
+                app.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e: com.castrolabs.kbcloud.core.UpdateIntegrityException) {
+                message = t("update.corrupt")
+            } catch (e: Exception) {
+                message = errorText(e)
+            } finally {
+                updateProgress = null
+            }
+        }
+    }
+
+    // ---- files (continued) ----
+
     private suspend fun showFiles() {
         offline = false
         screen = Screen.Files
         val a = api ?: return
         online(a.route)
+        if (update == null) checkUpdates()
         roots = io { a.roots() }
         usage = runCatching { io { a.usage() } }.getOrNull()
         root?.let { r -> roots?.firstOrNull { it.areaId == r.areaId && it.path == r.path }?.let { load(it, listing?.path ?: it.path) } }

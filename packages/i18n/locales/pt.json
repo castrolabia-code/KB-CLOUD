@@ -1286,6 +1286,9 @@
       "now": "Fazer backup agora",
       "queued": "O backup começa assim que houver uma conexão permitida.",
       "notifyFailed": "O backup de fotos parou. Toque para ver por quê."
+    },
+    "update": {
+      "allowInstall": "Para instalar a atualização, permita que o KB-CLOUD instale apps e toque de novo em “Baixar e instalar”."
     }
   },
   "installer": {

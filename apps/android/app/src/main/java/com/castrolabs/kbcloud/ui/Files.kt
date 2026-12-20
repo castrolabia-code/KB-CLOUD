@@ -23,6 +23,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -111,6 +112,7 @@ fun FilesScreen(m: AppModel) {
                 ModeBadge(m)
                 Feedback(m)
                 if (m.shared.isNotEmpty()) ShareBanner(m) { askNotify(); m.uploadShared() }
+                m.update?.let { UpdateBanner(m, it) }
             }
             when {
                 m.offline -> Offline(m, pending = active)
@@ -377,4 +379,33 @@ fun dateTime(iso: String?): String? = iso?.let {
         OffsetDateTime.parse(it).atZoneSameInstant(ZoneId.systemDefault())
             .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT))
     }.getOrNull()
+}
+
+/** A newer version (ADR-0038): the user decides; the APK comes from their own server and is verified first. */
+@Composable
+private fun UpdateBanner(m: AppModel, u: com.castrolabs.kbcloud.core.UpdateAdvice) {
+    Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val v = u.newer?.version ?: ""
+            Text(
+                when {
+                    u.offer != null -> t("update.available", "version" to v, "current" to m.appVersion)
+                    u.mustUpdate -> t("update.required", "current" to m.appVersion)
+                    else -> t("update.notYet", "version" to v)
+                },
+            )
+            val notes = u.newer?.notes.orEmpty()
+            if (u.offer != null && notes.isNotBlank()) Text(notes, style = MaterialTheme.typography.bodySmall, maxLines = 6, overflow = TextOverflow.Ellipsis)
+            val p = m.updateProgress
+            if (p != null) {
+                val total = u.offer?.size ?: 0L
+                if (total > 0) LinearProgressIndicator(progress = { (p.toFloat() / total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+                else LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (u.offer != null) Button(onClick = { m.installUpdate() }, enabled = p == null) { Text(t("update.install")) }
+                if (!(u.mustUpdate && u.offer == null)) TextButton(onClick = { m.dismissUpdate() }, enabled = p == null) { Text(t("update.later")) }
+            }
+        }
+    }
 }

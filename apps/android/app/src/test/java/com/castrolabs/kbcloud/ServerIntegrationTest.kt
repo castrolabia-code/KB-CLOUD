@@ -186,6 +186,24 @@ class ServerIntegrationTest {
         assertTrue(!again.hasStoredSession)
     }
 
+    @Test
+    fun updatesAreReadFromTheServer() {
+        requireServer()
+        val s = server!!
+        val p = KbApi.probe(s.base.removeSuffix("/").removePrefix("https://"))
+        val api = KbApi(ServerEndpoint(p.baseUrl, p.observedSpkiSha256, p.info.serverId), InMemoryTokenStore())
+        api.login(ADMIN, PASSWORD, "android-it")
+        val u = api.updates()
+        assertTrue(u.minClientVersion.isNotEmpty())
+        assertNull(u.latest) // no trusted manifest yet
+        try {
+            api.openUpdate("KB-CLOUD.apk").close()
+            fail("a package that is not on the server must be refused")
+        } catch (e: ApiException) {
+            assertEquals("update.not_available", e.code)
+        }
+    }
+
     private fun createArea(api: KbApi, path: File) = api.adminCreateArea("Fotos", path.path)
 
     private fun sha(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }

@@ -263,6 +263,18 @@ class KbApi(val endpoint: ServerEndpoint, private val tokens: TokenStore, http: 
         return res
     }
 
+    /** Server version, oldest accepted app version and the latest verified release (ADR-0038). */
+    fun updates(): ClientUpdates = call("GET", "updates", null, ClientUpdates.serializer())!!
+
+    /** Opens a package kept by the server; [UpdateFiles.download] checks it. */
+    fun openUpdate(name: String): Response {
+        val res = execute(authenticated = true) {
+            Request.Builder().url(url("updates/files/" + name.replace("/", ""), emptyMap())).get()
+        }
+        if (!res.isSuccessful) res.use { ensureSuccess(it) }
+        return res
+    }
+
     /** Admin-only API, not used by the app: lets the integration tests register a storage area. */
     internal fun adminCreateArea(name: String, path: String) {
         call<Unit>("POST", "admin/storage/areas", json(AreaCreate.serializer(), AreaCreate(name, path, "folder")), null)

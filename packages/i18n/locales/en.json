@@ -1286,6 +1286,9 @@
       "now": "Back up now",
       "queued": "The backup starts as soon as an allowed connection is available.",
       "notifyFailed": "Photo backup stopped. Tap to see why."
+    },
+    "update": {
+      "allowInstall": "To install the update, allow KB-CLOUD to install apps and tap “Download and install” again."
     }
   },
   "installer": {
