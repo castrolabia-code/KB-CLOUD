@@ -55,7 +55,7 @@ public sealed partial class KbCloudClient : IDisposable
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("KbCloud-Admin/0.3");
         _public = new Lazy<HttpClient>(() =>
         {
-            var c = new HttpClient(CreatePublicHandler(), disposeHandler: true) { Timeout = Timeout.InfiniteTimeSpan };
+            var c = new HttpClient(CreatePublicHandler(endpoint.SpkiSha256), disposeHandler: true) { Timeout = Timeout.InfiniteTimeSpan };
             c.DefaultRequestHeaders.UserAgent.ParseAdd("KbCloud-Admin/0.3");
             return c;
         });
@@ -178,12 +178,21 @@ public sealed partial class KbCloudClient : IDisposable
         }
     }
 
-    /// <summary>System CAs and host name, as any browser: only for public domains (see class remarks).</summary>
-    private static SocketsHttpHandler CreatePublicHandler() => new()
+    /// <summary>
+    /// For public addresses: the system CAs and host name, as any browser (a tunnel in front of the server),
+    /// or the server's own pinned key (a direct connection forwarded by the router, ADR-0039). Either way the
+    /// server must also sign a fresh nonce with the pinned key before anything is sent (EnsureVerifiedAsync).
+    /// </summary>
+    private static SocketsHttpHandler CreatePublicHandler(string? pin = null) => new()
     {
         PooledConnectionLifetime = TimeSpan.FromMinutes(5),
         ConnectTimeout = TimeSpan.FromSeconds(10),
-        SslOptions = new SslClientAuthenticationOptions { EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13 },
+        SslOptions = new SslClientAuthenticationOptions
+        {
+            EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
+            RemoteCertificateValidationCallback = (_, cert, _, errors) =>
+                errors == SslPolicyErrors.None || (pin is not null && cert is not null && Fingerprint.Matches(pin, Fingerprint.Compute(cert))),
+        },
     };
 
     public User? CurrentUser { get; private set; }

@@ -10,7 +10,7 @@ servidor · base de metadatos · registros · contenido de la caja fuerte (Fase 
 | Usuario/admin legítimo | Acceso autenticado | — |
 | Dispositivo en la misma LAN/Wi-Fi | Alcanza el puerto HTTPS | **No confiable**: Wi-Fi doméstica compartida |
 | Página web maliciosa en un navegador de la LAN o del servidor | Envía peticiones cross-site | Mitigado por chequeo CSRF + JSON obligatorio |
-| Atacante en Internet | Sin acceso | El servidor **no se expone** a Internet; acceso remoto sólo vía VPN privada |
+| Atacante en Internet | Sin acceso, o sólo a la conexión directa que el usuario decida abrir | Por defecto todo pedido desde una IP de Internet se rechaza. Con la conexión directa (ADR-0039, decisión explícita del usuario: él abre el puerto del router) se exige verificación en dos pasos para iniciar sesión, la administración queda sólo para la red de casa, la regla del firewall vale sólo en red privada, y siguen el bloqueo por intentos, Argon2id y TLS con huella |
 | Malware local con privilegios de administrador | Total | **Fuera de alcance** (puede leer todo el disco) |
 | Robo físico del equipo/disco externo | Lee el disco | Sólo la caja fuerte (Fase 11) protege contenido en reposo; BitLocker recomendado |
 

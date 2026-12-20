@@ -120,7 +120,13 @@
     "update.invalid_key": "A chave não é válida (deve começar com kbup1:).",
     "update.not_available": "Esse pacote não está baixado e verificado no servidor.",
     "update.busy": "Já há um download de atualização em andamento.",
-    "update.fetch_failed": "Não foi possível ler o endereço de atualizações."
+    "update.fetch_failed": "Não foi possível ler o endereço de atualizações.",
+    "auth.totp_setup_required": "Para entrar fora de casa, esta conta precisa da verificação em duas etapas. Ative-a em “Minha conta” estando em casa (ou entre pela rede de casa).",
+    "remote.direct_off": "A conexão direta pela Internet está desligada neste servidor.",
+    "remote.admin_local_only": "A administração só pode ser usada pela rede de casa.",
+    "remote.invalid_address": "Digite seu IP público (ex. 181.45.10.20) ou um nome (ex. minhanuvem.ddns.net), sem https:// nem porta.",
+    "remote.private_address": "Esse endereço é da rede da sua casa, não da Internet. Você precisa do IP público (o “IP WAN” que o roteador mostra).",
+    "remote.cgnat": "Esse endereço (100.64.x.x a 100.127.x.x) é CGNAT: seu provedor compartilha um IP entre muitos clientes e não deixa entrar conexões. Peça ao provedor um “IP público”."
   },
   "storage": {
     "status": {
@@ -1074,7 +1080,10 @@
       "remote": "A regra do firewall é criada no PC do servidor: abra este app lá.",
       "refresh": "Verificar novamente",
       "allowRemote": "Permitir acesso de fora (Tailscale)",
-      "allowRemoteConfirm": "Será criada uma regra no firewall do Windows que permite conexões na porta {port} somente a partir de endereços do Tailscale, ou seja, dos seus próprios dispositivos conectados à sua conta Tailscale. Nenhuma porta é aberta no roteador nem para a Internet. O Windows vai pedir permissão de administrador."
+      "allowRemoteConfirm": "Será criada uma regra no firewall do Windows que permite conexões na porta {port} somente a partir de endereços do Tailscale, ou seja, dos seus próprios dispositivos conectados à sua conta Tailscale. Nenhuma porta é aberta no roteador nem para a Internet. O Windows vai pedir permissão de administrador.",
+      "allowDirect": "Permitir conexão direta (porta do roteador)",
+      "allowDirectConfirm": "Será criada uma regra no firewall do Windows que permite conexões à porta {port} de qualquer endereço, só enquanto este PC estiver na rede da sua casa (privada). É o necessário para entrar de fora abrindo a porta no roteador; o KB-CLOUD não mexe no roteador. De fora é exigida a verificação em duas etapas e a administração fica só em casa. O Windows vai pedir permissão de administrador.",
+      "directAdded": "Pronto: o firewall do Windows aceita conexões diretas na porta {port}. Agora abra essa porta no roteador (veja “Conectividade remota” no painel)."
     }
   },
   "setup": {
@@ -1167,7 +1176,7 @@
     "certHint": "Na primeira vez, o navegador mostra um aviso de certificado: antes de aceitar, confira se a impressão digital coincide com a deste painel.",
     "remoteTitle": "Acesso de fora (dados móveis, trabalho)",
     "remoteHint": "Com o Tailscale aberto no celular ou no outro PC (mesma conta), use este endereço de qualquer lugar:",
-    "remoteNone": "Para usar o KB-CLOUD fora de casa, instale o Tailscale (gratuito para uso pessoal) neste PC e nos seus dispositivos, com a mesma conta. Não é preciso mexer no roteador. Veja o guia «Acesso de fora».",
+    "remoteNone": "Para usar o KB-CLOUD fora de casa, configure a “conexão direta” em Conectividade remota: basta abrir uma porta no roteador, sem instalar mais nada.",
     "remoteFirewallOk": "Firewall: permitido somente a partir dos seus dispositivos Tailscale.",
     "remoteFirewallMissing": "Falta a regra do firewall para entrar pelo Tailscale.",
     "remoteFirewallHowTo": "No PC do servidor use «Permitir acesso de fora» no app KB-CLOUD Admin, ou execute como administrador: kbcloud-server firewall add --vpn --yes",
@@ -1238,7 +1247,7 @@
     "mode": {
       "lan": "Em casa · rede local",
       "wanVpn": "Fora de casa · Tailscale",
-      "wanPublic": "Fora de casa · domínio remoto",
+      "wanPublic": "Fora de casa · pela Internet",
       "offline": "Sem conexão com o servidor"
     },
     "offline": {
@@ -1340,12 +1349,14 @@
         "ok": "Acesso de fora pronto",
         "warn": "Acesso de fora incompleto",
         "off": "Sem acesso de fora",
-        "unknown": "Verificando…"
+        "unknown": "Verificando…",
+        "untested": "Falta testar de fora"
       },
       "stateHint": {
         "ok": "Seus dispositivos podem entrar por dados móveis ou outras redes.",
         "warn": "Falta um passo: veja o diagnóstico.",
-        "off": "Por enquanto só é possível entrar pela rede de casa. Siga o assistente abaixo."
+        "off": "Por enquanto só a rede de casa entra. Siga os passos de “conexão direta”.",
+        "untested": "Este lado está pronto. Teste pelo celular com dados móveis; se não entrar, confira o redirecionamento da porta no roteador."
       }
     },
     "pair": {
@@ -1363,7 +1374,7 @@
       "lanFirewallOk": "Firewall: permitido a partir da rede de casa.",
       "lanFirewallMissing": "Falta a regra do firewall para a rede de casa.",
       "publicNetwork": "A rede «{detail}» está marcada como pública: o Windows bloqueia os outros dispositivos.",
-      "tailscaleMissing": "O Tailscale não está instalado: sem ele não há acesso de fora (exceto um domínio remoto).",
+      "tailscaleMissing": "Tailscale não está instalado (opcional: só outra forma de entrar de fora).",
       "tailscaleAddress": "O Tailscale tem endereço atribuído.",
       "tailscaleUnknown": "O Tailscale está instalado, mas não foi possível ler o estado.",
       "tailscaleRunning": "Tailscale conectado: {detail}",
@@ -1383,7 +1394,10 @@
         "invalid_response": "O domínio não respondeu como um servidor KB-CLOUD."
       },
       "noRemote": "Ainda não há nenhuma forma de entrar de fora de casa.",
-      "certExpiring": "O certificado do servidor vence em breve ({detail}); é renovado ao reiniciar."
+      "certExpiring": "O certificado do servidor vence em breve ({detail}); é renovado ao reiniciar.",
+      "directOn": "Conexão direta ativada: {detail}",
+      "directFirewallOk": "Firewall: conexões diretas permitidas (só na rede de casa).",
+      "directFirewallMissing": "Falta a regra do firewall para a conexão direta: use “Permitir conexão direta” no KB-CLOUD Admin."
     },
     "level": {
       "ok": "OK",
@@ -1404,8 +1418,8 @@
       "unknown": "Desconhecida"
     },
     "wizard": {
-      "title": "Assistente: usar o KB-CLOUD de qualquer lugar",
-      "intro": "Recomendado: Tailscale. Gratuito para uso pessoal, não abre portas no roteador e funciona mesmo com CGNAT ou IP que muda.",
+      "title": "Alternativa opcional: Tailscale",
+      "intro": "Só se você não puder abrir a porta do roteador (ex. o provedor usa CGNAT). Tailscale é um programa à parte, gratuito, que faz a ponte sem abrir portas.",
       "s1": "Instale o Tailscale neste PC (tailscale.com/download).",
       "s2": "Entre no Tailscale neste PC (por exemplo com sua conta Google).",
       "s3": "No KB-CLOUD Admin, toque em «Permitir acesso de fora (Tailscale)» (porta {port}, só seus dispositivos).",
@@ -1416,11 +1430,44 @@
     "mode": {
       "lan": "Em casa · rede local",
       "wanVpn": "Fora de casa · Tailscale",
-      "wanPublic": "Fora de casa · domínio remoto",
+      "wanPublic": "Fora de casa · pela Internet",
       "offline": "Sem conexão com o servidor"
     },
     "link": {
       "mismatch": "O servidor que responde não tem a impressão digital indicada pelo link. Nada foi salvo."
+    },
+    "direct": {
+      "title": "De fora: conexão direta (sem intermediários)",
+      "intro": "Seu celular ou qualquer computador se conecta direto a este servidor pelo seu roteador, com Wi-Fi ou dados móveis. Sem contas nem serviços de terceiros.",
+      "detect": "Perguntar o endereço ao roteador",
+      "detecting": "Consultando o roteador…",
+      "router": {
+        "public": "Seu roteador tem o IP público {address}. Preenchi abaixo.",
+        "cgnat": "Seu roteador recebe {address}, que é CGNAT: o provedor não deixa entrar conexões. Peça um “IP público”; sem isso a conexão direta não funciona.",
+        "private": "Seu roteador recebe {address}, privado: há outro aparelho na frente (ex. o modem do provedor). Abra a porta nos dois, ou coloque o modem em modo “bridge”.",
+        "no_answer": "O roteador não respondeu (UPnP desligado, tudo bem). Veja o “IP WAN” na página de status do roteador e digite abaixo.",
+        "unsupported": "O roteador respondeu mas não informa o IP. Veja o “IP WAN” na página de status e digite abaixo.",
+        "invalid": "A resposta do roteador não foi entendida. Veja o “IP WAN” na página de status e digite abaixo."
+      },
+      "address": "IP público ou nome da sua casa",
+      "port": "Porta aberta no roteador",
+      "enable": "Permitir entrar pela Internet",
+      "enableConfirm": "Você vai permitir o acesso a este servidor pela Internet. Qualquer um pode tentar conectar, mas:\n• só entra quem tem usuário e senha e, de fora, o código de verificação em duas etapas;\n• após várias tentativas falhas a conta é bloqueada por um tempo;\n• a administração continua só em casa;\n• tudo viaja criptografado.\nAtivar a conexão direta?",
+      "save": "Salvar",
+      "saved": "Conexão direta salva.",
+      "url": "Endereço para usar de fora:",
+      "stepsTitle": "Passos (uma vez só)",
+      "s1": "No roteador (abra {router} neste PC): redirecionamento de portas / “Servidor virtual”: TCP, porta externa {port}, IP interno {lan}, porta interna {serverPort}.",
+      "s1fixed": "Faça o roteador dar sempre o mesmo IP a este PC ({lan}): procure “reserva DHCP”.",
+      "s2": "No KB-CLOUD Admin (neste PC), toque “Permitir conexão direta” para liberar o firewall do Windows.",
+      "s3": "Digite acima seu IP público, marque “Permitir entrar pela Internet” e salve.",
+      "s4": "Ative a verificação em duas etapas em “Minha conta” (necessária para entrar de fora).",
+      "s5": "Com o celular em casa, escaneie o QR desta página com o app KB-CLOUD.",
+      "s6": "Desligue o Wi-Fi do celular e abra seus arquivos com dados móveis.",
+      "ipChanges": "Se o provedor mudar seu IP (ex. ao reiniciar o roteador), toque de novo “Perguntar o endereço ao roteador”, salve e escaneie o QR de novo em casa. Se o roteador tiver “DDNS”, use esse nome no lugar do IP e ele nunca muda.",
+      "browser": "De qualquer computador (ex. no trabalho) abra esse endereço no navegador. Na primeira vez ele avisa que o certificado não é de uma autoridade conhecida: é o do seu servidor; confira a impressão digital acima e continue.",
+      "firewallOk": "Firewall do Windows: pronto para conexões diretas.",
+      "firewallMissing": "Falta a permissão no firewall do Windows: use “Permitir conexão direta” no KB-CLOUD Admin."
     }
   },
   "sync": {

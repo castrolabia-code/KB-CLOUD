@@ -120,7 +120,13 @@
     "update.invalid_key": "La clave no es válida (debe empezar con kbup1:).",
     "update.not_available": "Ese paquete no está descargado ni verificado en el servidor.",
     "update.busy": "Ya hay una descarga de actualización en curso.",
-    "update.fetch_failed": "No se pudo leer la dirección de actualizaciones."
+    "update.fetch_failed": "No se pudo leer la dirección de actualizaciones.",
+    "auth.totp_setup_required": "Para entrar desde afuera de casa, esta cuenta necesita la verificación en dos pasos. Activala en «Mi cuenta» estando en casa (o entrá desde la red de la casa).",
+    "remote.direct_off": "La conexión directa desde Internet está apagada en este servidor.",
+    "remote.admin_local_only": "La administración sólo se puede usar desde la red de la casa.",
+    "remote.invalid_address": "Escribí tu IP pública (por ejemplo 181.45.10.20) o un nombre (por ejemplo minube.ddns.net), sin https:// ni puerto.",
+    "remote.private_address": "Esa dirección es de la red de tu casa, no de Internet. Necesitás la IP pública (la «IP WAN» que muestra tu router).",
+    "remote.cgnat": "Esa dirección (100.64.x.x a 100.127.x.x) es CGNAT: tu proveedor de Internet comparte una IP entre muchos clientes y no deja entrar conexiones. Pedile a tu proveedor una «IP pública» (a veces la dan gratis o con un costo pequeño)."
   },
   "storage": {
     "status": {
@@ -1074,7 +1080,10 @@
       "remote": "La regla del firewall se crea en la PC del servidor: abrí esta app allí.",
       "refresh": "Volver a comprobar",
       "allowRemote": "Permitir acceso desde afuera (Tailscale)",
-      "allowRemoteConfirm": "Se va a crear una regla en el firewall de Windows que permite conexiones al puerto {port} solo desde direcciones de Tailscale, es decir, desde tus propios dispositivos conectados a tu cuenta de Tailscale. No se abre ningún puerto en el router ni hacia Internet. Windows va a pedir permiso de administrador."
+      "allowRemoteConfirm": "Se va a crear una regla en el firewall de Windows que permite conexiones al puerto {port} solo desde direcciones de Tailscale, es decir, desde tus propios dispositivos conectados a tu cuenta de Tailscale. No se abre ningún puerto en el router ni hacia Internet. Windows va a pedir permiso de administrador.",
+      "allowDirect": "Permitir conexión directa (puerto del router)",
+      "allowDirectConfirm": "Se va a crear una regla en el firewall de Windows que permite conexiones al puerto {port} desde cualquier dirección, sólo mientras esta PC esté en la red de tu casa (red privada). Es lo que hace falta para entrar desde afuera abriendo el puerto en tu router; KB-CLOUD no toca el router. Desde afuera se pide la verificación en dos pasos y la administración queda sólo para casa. Windows va a pedir permiso de administrador.",
+      "directAdded": "Listo: el firewall de Windows acepta conexiones directas en el puerto {port}. Ahora abrí ese puerto en tu router (ver «Conectividad remota» en el panel)."
     }
   },
   "setup": {
@@ -1167,7 +1176,7 @@
     "certHint": "La primera vez, el navegador muestra un aviso de certificado: antes de aceptarlo, comprobá que la huella coincida con la de este panel.",
     "remoteTitle": "Acceso desde afuera (datos móviles, trabajo)",
     "remoteHint": "Con Tailscale abierto en el teléfono o en la otra PC (con la misma cuenta), usá esta dirección desde cualquier lugar:",
-    "remoteNone": "Para usar KB-CLOUD fuera de casa, instalá Tailscale (gratis para uso personal) en esta PC y en tus dispositivos, con la misma cuenta. No hace falta tocar el router. Ver la guía «Acceso desde afuera».",
+    "remoteNone": "Para usar KB-CLOUD fuera de casa, configurá la «conexión directa» en Conectividad remota: sólo hay que abrir un puerto en tu router, sin instalar nada más.",
     "remoteFirewallOk": "Firewall: permitido solo desde tus dispositivos de Tailscale.",
     "remoteFirewallMissing": "Falta la regla del firewall para entrar por Tailscale.",
     "remoteFirewallHowTo": "En la PC del servidor usá «Permitir acceso desde afuera» en la app KB-CLOUD Admin, o ejecutá como administrador: kbcloud-server firewall add --vpn --yes",
@@ -1238,7 +1247,7 @@
     "mode": {
       "lan": "En casa · red local",
       "wanVpn": "Fuera de casa · Tailscale",
-      "wanPublic": "Fuera de casa · dominio remoto",
+      "wanPublic": "Fuera de casa · por Internet",
       "offline": "Sin conexión con el servidor"
     },
     "offline": {
@@ -1340,12 +1349,14 @@
         "ok": "Acceso desde afuera listo",
         "warn": "Acceso desde afuera incompleto",
         "off": "Sin acceso desde afuera",
-        "unknown": "Comprobando…"
+        "unknown": "Comprobando…",
+        "untested": "Falta probar desde afuera"
       },
       "stateHint": {
         "ok": "Tus dispositivos pueden entrar desde datos móviles u otras redes.",
         "warn": "Falta un paso: revisá el diagnóstico.",
-        "off": "Por ahora sólo se puede entrar desde la red de la casa. Seguí el asistente de abajo."
+        "off": "Por ahora sólo se puede entrar desde la red de la casa. Seguí los pasos de «conexión directa».",
+        "untested": "Este lado está listo. Probá con el teléfono usando datos móviles; si no entra, revisá el reenvío del puerto en el router."
       }
     },
     "pair": {
@@ -1363,7 +1374,7 @@
       "lanFirewallOk": "Firewall: permitido desde la red de la casa.",
       "lanFirewallMissing": "Falta la regla del firewall para la red de la casa.",
       "publicNetwork": "La red «{detail}» está marcada como pública: Windows bloquea a los otros dispositivos.",
-      "tailscaleMissing": "Tailscale no está instalado: sin él no hay acceso desde afuera (salvo un dominio remoto).",
+      "tailscaleMissing": "Tailscale no está instalado (es opcional: sólo otra forma de entrar desde afuera).",
       "tailscaleAddress": "Tailscale tiene dirección asignada.",
       "tailscaleUnknown": "Tailscale está instalado, pero no se pudo leer su estado.",
       "tailscaleRunning": "Tailscale conectado: {detail}",
@@ -1383,7 +1394,10 @@
         "invalid_response": "El dominio no respondió como un servidor KB-CLOUD."
       },
       "noRemote": "Todavía no hay ninguna forma de entrar desde afuera de casa.",
-      "certExpiring": "El certificado del servidor vence pronto ({detail}); se renueva solo al reiniciar."
+      "certExpiring": "El certificado del servidor vence pronto ({detail}); se renueva solo al reiniciar.",
+      "directOn": "Conexión directa activada: {detail}",
+      "directFirewallOk": "Firewall: permitidas las conexiones directas (sólo en la red de la casa).",
+      "directFirewallMissing": "Falta la regla del firewall para la conexión directa: usá «Permitir conexión directa» en KB-CLOUD Admin."
     },
     "level": {
       "ok": "OK",
@@ -1404,8 +1418,8 @@
       "unknown": "Desconocida"
     },
     "wizard": {
-      "title": "Asistente: usar KB-CLOUD desde cualquier lugar",
-      "intro": "Recomendado: Tailscale. Es gratis para uso personal, no abre puertos en el router y funciona aunque tu proveedor use CGNAT o cambie tu IP.",
+      "title": "Alternativa opcional: Tailscale",
+      "intro": "Sólo si no podés abrir el puerto del router (por ejemplo, si tu proveedor usa CGNAT). Tailscale es un programa aparte, gratis, que hace de puente sin abrir puertos.",
       "s1": "Instalá Tailscale en esta PC (tailscale.com/download).",
       "s2": "Iniciá sesión en Tailscale en esta PC (por ejemplo con tu cuenta de Google).",
       "s3": "En KB-CLOUD Admin, tocá «Permitir acceso desde afuera (Tailscale)» (puerto {port}, sólo tus dispositivos).",
@@ -1416,11 +1430,44 @@
     "mode": {
       "lan": "En casa · red local",
       "wanVpn": "Fuera de casa · Tailscale",
-      "wanPublic": "Fuera de casa · dominio remoto",
+      "wanPublic": "Fuera de casa · por Internet",
       "offline": "Sin conexión con el servidor"
     },
     "link": {
       "mismatch": "El servidor que responde no tiene la huella que indica el enlace. No se guardó nada."
+    },
+    "direct": {
+      "title": "Desde afuera: conexión directa (sin intermediarios)",
+      "intro": "Tu teléfono o cualquier computadora se conecta directo a este servidor a través de tu router, con Wi-Fi o datos móviles. Sin cuentas ni servicios de nadie más.",
+      "detect": "Preguntarle la dirección a mi router",
+      "detecting": "Consultando al router…",
+      "router": {
+        "public": "Tu router tiene la IP pública {address}. La completé abajo.",
+        "cgnat": "Tu router recibe {address}, que es CGNAT: tu proveedor no deja entrar conexiones desde afuera. Pedile una «IP pública»; sin eso la conexión directa no puede funcionar.",
+        "private": "Tu router recibe {address}, que es privada: hay otro aparato adelante (por ejemplo el módem del proveedor). Hay que abrir el puerto en los dos, o poner el módem en modo «bridge».",
+        "no_answer": "El router no respondió (tiene UPnP apagado, y está bien). Mirá la «IP WAN» o «IP pública» en la página de estado del router y escribila abajo.",
+        "unsupported": "El router respondió pero no informa su IP. Mirá la «IP WAN» en su página de estado y escribila abajo.",
+        "invalid": "La respuesta del router no se entendió. Mirá la «IP WAN» en su página de estado y escribila abajo."
+      },
+      "address": "IP pública o nombre de tu casa",
+      "port": "Puerto abierto en el router",
+      "enable": "Permitir entrar desde Internet",
+      "enableConfirm": "Vas a permitir que se entre a este servidor desde Internet. Cualquiera puede intentar conectarse, pero:\n• sólo entra quien tenga usuario y contraseña, y desde afuera además el código de verificación en dos pasos;\n• después de varios intentos fallidos la cuenta se bloquea un rato;\n• la administración sigue siendo sólo desde casa;\n• todo viaja cifrado.\n¿Activar la conexión directa?",
+      "save": "Guardar",
+      "saved": "Conexión directa guardada.",
+      "url": "Dirección para usar desde afuera:",
+      "stepsTitle": "Pasos (una sola vez)",
+      "s1": "En el router (entrá a {router} desde esta PC): reenvío de puertos / «Port forwarding» / «Servidor virtual»: protocolo TCP, puerto externo {port}, IP interna {lan}, puerto interno {serverPort}.",
+      "s1fixed": "Conviene que el router le dé siempre la misma IP a esta PC ({lan}): buscá «reserva DHCP» o «IP fija».",
+      "s2": "En KB-CLOUD Admin (en esta PC), tocá «Permitir conexión directa» para abrir el firewall de Windows.",
+      "s3": "Escribí arriba tu IP pública, tildá «Permitir entrar desde Internet» y guardá.",
+      "s4": "Activá la verificación en dos pasos en «Mi cuenta» (hace falta para iniciar sesión desde afuera).",
+      "s5": "Con el teléfono en casa, escaneá el código QR de esta página con la app KB-CLOUD.",
+      "s6": "Apagá el Wi-Fi del teléfono y abrí tus archivos con datos móviles.",
+      "ipChanges": "Si tu proveedor te cambia la IP (por ejemplo al reiniciar el router), tocá de nuevo «Preguntarle la dirección a mi router», guardá y volvé a escanear el QR en casa. Si tu router tiene «DDNS», podés usar ese nombre en lugar de la IP y no cambia nunca.",
+      "browser": "Desde cualquier computadora (por ejemplo en el trabajo) abrí esa dirección en el navegador. La primera vez avisa que el certificado no es de una autoridad conocida: es el de tu servidor; comprobá que la huella coincida con la de arriba y continuá.",
+      "firewallOk": "Firewall de Windows: listo para conexiones directas.",
+      "firewallMissing": "Falta el permiso en el firewall de Windows: usá «Permitir conexión directa» en KB-CLOUD Admin."
     }
   },
   "sync": {

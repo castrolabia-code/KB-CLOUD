@@ -59,6 +59,17 @@ Las pruebas **F1–F10** de `docs/architecture/conectividad-remota.md` (datos m�
 otra red, ≥ 1 GB por Internet, reanudación, cambio de red, reinicio del servidor,
 dispositivo no autorizado, integridad, QR, dominio opcional).
 
+Conexión directa (ADR-0039), **prioritaria**:
+| # | Prueba | Cómo | Esperado |
+|---|---|---|---|
+| D1 | IP del router | Panel → Conectividad remota → «Preguntarle la dirección a mi router» | Muestra la IP pública, o avisa CGNAT/doble NAT, o pide leerla del router |
+| D2 | Reenvío y firewall | Reenviar TCP 8443 en el router; «Permitir conexión directa» en Admin; activar en el panel | Diagnóstico sin errores |
+| D3 | Teléfono con datos móviles | Wi-Fi apagado; abrir, subir y bajar archivos | «Fuera de casa · por Internet»; todo funciona |
+| D4 | Navegador del trabajo | Abrir `https://IP:8443/` | Aviso de certificado; huella igual a la de casa; entra con 2FA |
+| D5 | Sin 2FA desde afuera | Iniciar sesión desde afuera con una cuenta sin 2FA | Rechazado con el mensaje de activar 2FA |
+| D6 | Administración desde afuera | Abrir Usuarios desde datos móviles | «sólo desde la red de la casa» |
+| D7 | Apagado | Destildar «Permitir entrar desde Internet» | Desde afuera, rechazado aunque el puerto siga abierto |
+
 ## Registro de resultados
 | Fecha | Versión | Prueba | Resultado | Notas |
 |---|---|---|---|---|

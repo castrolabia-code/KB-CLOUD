@@ -32,10 +32,19 @@ export interface Connectivity {
   vpn: { addresses: ConnAddress[]; firewallRule: boolean | null;
          tailscale: { installed: boolean; backendState: string | null; dnsName: string | null; ips: string[]; online: boolean | null } };
   remote: { publicUrl: string | null; lastCheck: RemoteCheck | null };
+  direct: DirectConnection;
   devices: { sessionId: string; username: string; deviceName: string; deviceKind: string; lastUsedAt: string; lastIp: string | null;
              via: "local" | "lan" | "vpn" | "internet" | "unknown"; recent: boolean }[];
   diagnostics: { id: string; status: "ok" | "warn" | "error" | "info"; key: string; detail: string | null }[];
   pairingLink: string;
+}
+
+export interface DirectConnection {
+  enabled: boolean; address: string | null; port: number; serverPort: number; url: string | null; firewallRule: boolean | null;
+}
+export interface RouterInfo {
+  address: string | null; kind: "public" | "cgnat" | "private" | "unknown"; model: string | null;
+  error: "no_answer" | "unsupported" | "invalid" | null;
 }
 
 export interface SystemMetrics {

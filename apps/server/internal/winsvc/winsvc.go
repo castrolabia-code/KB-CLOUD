@@ -22,6 +22,11 @@ const VPNRuleName = DisplayName + " (Tailscale)"
 // and no port is opened on the router.
 const VPNRemoteIPs = "100.64.0.0/10,fd7a:115c:a1e0::/48"
 
+// InternetRuleName names the inbound rule for direct connections that the
+// user's router forwards to this PC ("firewall add --internet", ADR-0039).
+// It is never created implicitly: the user decides to open the port.
+const InternetRuleName = DisplayName + " (Internet)"
+
 // Description is shown in services.msc.
 const Description = "Private cloud storage engine by Castro Labs. Closing the admin panel does not stop this service."
 

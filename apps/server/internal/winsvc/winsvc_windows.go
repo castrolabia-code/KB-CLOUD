@@ -248,11 +248,40 @@ func AddVPNFirewallRule(exePath string, port int) error {
 	return nil
 }
 
-// RemoveFirewallRule deletes the rules created by AddFirewallRule and
-// AddVPNFirewallRule. It fails only when neither existed.
+// AddInternetFirewallRule creates the inbound rule for direct connections
+// from the Internet that the user's router forwards to this PC: TCP on the
+// server port, any source, only while this PC is on a Private network (at
+// home), so it never applies on a café or hotel Wi-Fi. The router port is
+// opened by the user, never by KB-CLOUD. Only called after explicit
+// confirmation ("firewall add --internet --yes").
+func AddInternetFirewallRule(exePath string, port int) error {
+	_ = exec.Command("netsh", "advfirewall", "firewall", "delete", "rule", "name="+InternetRuleName, "dir=in").Run()
+	out, err := exec.Command("netsh", "advfirewall", "firewall", "add", "rule",
+		"name="+InternetRuleName, "dir=in", "action=allow", "protocol=TCP",
+		fmt.Sprintf("localport=%d", port), "profile=private", "remoteip=any",
+		"program="+exePath, "enable=yes").CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("netsh: %v: %s", err, out)
+	}
+	return nil
+}
+
+// RemoveInternetFirewallRule deletes only the rule for direct connections.
+func RemoveInternetFirewallRule() error {
+	out, err := exec.Command("netsh", "advfirewall", "firewall", "delete", "rule", "name="+InternetRuleName).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("netsh: %v: %s", err, out)
+	}
+	return nil
+}
+
+// RemoveFirewallRule deletes the rules created by AddFirewallRule,
+// AddVPNFirewallRule and AddInternetFirewallRule. It fails only when none existed.
 func RemoveFirewallRule() error {
 	out, err := exec.Command("netsh", "advfirewall", "firewall", "delete", "rule", "name="+DisplayName).CombinedOutput()
-	if exec.Command("netsh", "advfirewall", "firewall", "delete", "rule", "name="+VPNRuleName).Run() == nil {
+	vpn := exec.Command("netsh", "advfirewall", "firewall", "delete", "rule", "name="+VPNRuleName).Run()
+	inet := exec.Command("netsh", "advfirewall", "firewall", "delete", "rule", "name="+InternetRuleName).Run()
+	if vpn == nil || inet == nil {
 		return nil
 	}
 	if err != nil {

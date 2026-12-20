@@ -26,8 +26,12 @@ class ConnectionTest {
         assertEquals(Route.LAN, Routes.classify("https://kb-server:8443/"))
         assertEquals(Route.LAN, Routes.classify("https://kb-server.local:8443/"))
         assertEquals(Route.VPN, Routes.classify("https://100.101.102.103:8443/"))
-        assertEquals(Route.LAN, Routes.classify("https://100.63.0.1:8443/")) // just outside 100.64.0.0/10
-        assertEquals(Route.LAN, Routes.classify("https://100.128.0.1:8443/"))
+        assertEquals(Route.PUBLIC, Routes.classify("https://100.63.0.1:8443/")) // just outside 100.64.0.0/10
+        assertEquals(Route.PUBLIC, Routes.classify("https://100.128.0.1:8443/"))
+        assertEquals(Route.PUBLIC, Routes.classify("https://181.45.10.20:8443/")) // the house's IP: direct connection
+        assertEquals(Route.LAN, Routes.classify("https://10.0.0.5:8443/"))
+        assertEquals(Route.LAN, Routes.classify("https://172.20.1.1:8443/"))
+        assertEquals(Route.PUBLIC, Routes.classify("https://[2800:810::5]:8443/"))
         assertEquals(Route.VPN, Routes.classify("https://kb-server.tail1234.ts.net:8443/"))
         assertEquals(Route.VPN, Routes.classify("https://[fd7a:115c:a1e0::1]:8443/"))
         assertEquals(Route.LAN, Routes.classify("https://[fe80::1]:8443/"))

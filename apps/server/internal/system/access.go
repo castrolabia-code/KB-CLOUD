@@ -39,6 +39,9 @@ type Access struct {
 	// (mobile data, work) on devices signed in to the same tailnet.
 	VPNAddresses    []LANAddress `json:"vpnAddresses"`
 	VPNFirewallRule *bool        `json:"vpnFirewallRule"`
+	// InternetFirewallRule: the rule for direct connections forwarded by the
+	// router (ADR-0039). Created only after explicit confirmation.
+	InternetFirewallRule *bool `json:"internetFirewallRule"`
 }
 
 // tailscaleNet is the range Tailscale assigns IPv4 addresses from. The same
@@ -64,7 +67,7 @@ func virtualAdapter(name string) bool {
 // up. listen is config.ListenAddress ("" = all interfaces). profiles and
 // firewall information come from the OS where available.
 // fresh discards cached OS information (e.g. right after adding the rule).
-func ReadAccess(ctx context.Context, listen string, port int, ruleName, vpnRuleName string, fresh bool) Access {
+func ReadAccess(ctx context.Context, listen string, port int, ruleName, vpnRuleName, internetRuleName string, fresh bool) Access {
 	acc := Access{Port: port, AllAddresses: listen == "" || listen == "0.0.0.0" || listen == "::", Addresses: []LANAddress{}, VPNAddresses: []LANAddress{}}
 	ifaces, err := net.Interfaces()
 	if err != nil {
@@ -75,7 +78,7 @@ func ReadAccess(ctx context.Context, listen string, port int, ruleName, vpnRuleN
 		osAt = time.Time{}
 		osMu.Unlock()
 	}
-	profiles, rule, vpnRule := osAccessInfo(ctx, ruleName, vpnRuleName)
+	profiles, rule, vpnRule, netRule := osAccessInfo(ctx, ruleName, vpnRuleName, internetRuleName)
 	for _, ifc := range ifaces {
 		if ifc.Flags&net.FlagUp == 0 || ifc.Flags&net.FlagLoopback != 0 {
 			continue
@@ -113,6 +116,7 @@ func ReadAccess(ctx context.Context, listen string, port int, ruleName, vpnRuleN
 	sort.SliceStable(acc.Addresses, func(i, j int) bool { return acc.Addresses[i].Interface < acc.Addresses[j].Interface })
 	acc.FirewallRule = rule
 	acc.VPNFirewallRule = vpnRule
+	acc.InternetFirewallRule = netRule
 	return acc
 }
 
@@ -148,16 +152,17 @@ var (
 	osProfiles map[string]NetworkProfile
 	osRule     *bool
 	osVPNRule  *bool
+	osNetRule  *bool
 	osAt       time.Time
 	osRunning  chan struct{}
 )
 
-func osAccessInfo(ctx context.Context, ruleName, vpnRuleName string) (map[string]NetworkProfile, *bool, *bool) {
+func osAccessInfo(ctx context.Context, ruleName, vpnRuleName, internetRuleName string) (map[string]NetworkProfile, *bool, *bool, *bool) {
 	osMu.Lock()
 	if time.Since(osAt) < accessMaxAge {
-		p, r, v := osProfiles, osRule, osVPNRule
+		p, r, v, n := osProfiles, osRule, osVPNRule, osNetRule
 		osMu.Unlock()
-		return p, r, v
+		return p, r, v, n
 	}
 	done := osRunning
 	if done == nil {
@@ -167,15 +172,16 @@ func osAccessInfo(ctx context.Context, ruleName, vpnRuleName string) (map[string
 			bg, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 			defer cancel()
 			var p map[string]NetworkProfile
-			var r, v *bool
+			var r, v, n *bool
 			var wg sync.WaitGroup
-			wg.Add(3)
+			wg.Add(4)
 			go func() { defer wg.Done(); p = networkProfiles(bg) }()
 			go func() { defer wg.Done(); r = firewallRuleExists(bg, ruleName) }()
 			go func() { defer wg.Done(); v = firewallRuleExists(bg, vpnRuleName) }()
+			go func() { defer wg.Done(); n = firewallRuleExists(bg, internetRuleName) }()
 			wg.Wait()
 			osMu.Lock()
-			osProfiles, osRule, osVPNRule, osAt, osRunning = p, r, v, time.Now(), nil
+			osProfiles, osRule, osVPNRule, osNetRule, osAt, osRunning = p, r, v, n, time.Now(), nil
 			osMu.Unlock()
 			close(done)
 		}()
@@ -188,5 +194,5 @@ func osAccessInfo(ctx context.Context, ruleName, vpnRuleName string) (map[string
 	}
 	osMu.Lock()
 	defer osMu.Unlock()
-	return osProfiles, osRule, osVPNRule
+	return osProfiles, osRule, osVPNRule, osNetRule
 }

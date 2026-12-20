@@ -25,8 +25,8 @@ public static class Routes
 {
     /// <summary>
     /// Classifies an address by its host, without any lookup. Tailscale: 100.64.0.0/10,
-    /// fd7a:115c:a1e0::/48 and *.ts.net. Literal IPs and single-label, .local, .lan names are the
-    /// home network; any other name is a public domain (e.g. a Cloudflare Tunnel).
+    /// fd7a:115c:a1e0::/48 and *.ts.net. Private, link-local and loopback IPs and single-label, .local,
+    /// .lan names are the home network; any other IP or name is public (direct connection or a tunnel).
     /// </summary>
     public static Route Classify(Uri u)
     {
@@ -41,9 +41,20 @@ public static class Routes
             var b = ip.GetAddressBytes();
             if (b.Length == 4)
             {
-                return b[0] == 100 && b[1] >= 64 && b[1] <= 127 ? Route.Vpn : Route.Lan;
+                if (b[0] == 100 && b[1] >= 64 && b[1] <= 127)
+                {
+                    return Route.Vpn;
+                }
+                // Home ranges (RFC 1918, link-local, loopback); any other IP is the house's Internet
+                // address, a direct connection forwarded by the router (ADR-0039).
+                return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168) ||
+                    (b[0] == 169 && b[1] == 254) || b[0] == 127 ? Route.Lan : Route.Public;
             }
-            return b[0] == 0xfd && b[1] == 0x7a && b[2] == 0x11 && b[3] == 0x5c && b[4] == 0xa1 && b[5] == 0xe0 ? Route.Vpn : Route.Lan;
+            if (b[0] == 0xfd && b[1] == 0x7a && b[2] == 0x11 && b[3] == 0x5c && b[4] == 0xa1 && b[5] == 0xe0)
+            {
+                return Route.Vpn;
+            }
+            return ip.IsIPv6LinkLocal || ip.IsIPv6UniqueLocal || System.Net.IPAddress.IsLoopback(ip) ? Route.Lan : Route.Public;
         }
         if (!host.Contains('.', StringComparison.Ordinal) || host.EndsWith(".local", StringComparison.Ordinal) ||
             host.EndsWith(".lan", StringComparison.Ordinal) || host.EndsWith(".home.arpa", StringComparison.Ordinal))

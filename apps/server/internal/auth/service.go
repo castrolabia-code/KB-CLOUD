@@ -27,6 +27,7 @@ var (
 	ErrThrottled          = errors.New("too many failed attempts; try again later")
 	ErrAccountDisabled    = errors.New("account disabled")
 	ErrTOTPRequired       = errors.New("two-factor code required")
+	ErrTOTPSetupRequired  = errors.New("two-factor authentication must be enabled to sign in from the Internet")
 	ErrTOTPInvalid        = errors.New("invalid two-factor or recovery code")
 	ErrInvalidToken       = errors.New("invalid or expired token")
 	ErrUserExists         = errors.New("username already exists")
@@ -416,6 +417,9 @@ type LoginRequest struct {
 	DeviceName   string
 	DeviceKind   string
 	RemoteIP     string
+	// RequireTOTP: the request came from the Internet (direct connection,
+	// ADR-0039); accounts without two-factor authentication are refused.
+	RequireTOTP bool
 }
 
 // Tokens is the result of a login or refresh.
@@ -473,6 +477,10 @@ func (s *Service) Login(ctx context.Context, r LoginRequest) (*Tokens, error) {
 	}
 	if status != "active" {
 		return fail(id, "disabled", ErrAccountDisabled)
+	}
+
+	if r.RequireTOTP && totpEnabled != 1 {
+		return fail(id, "totp_required_remote", ErrTOTPSetupRequired)
 	}
 
 	newStep := lastStep

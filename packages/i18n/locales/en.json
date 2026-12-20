@@ -120,7 +120,13 @@
     "update.invalid_key": "The key is not valid (it must start with kbup1:).",
     "update.not_available": "That package is not downloaded and verified on the server.",
     "update.busy": "An update download is already running.",
-    "update.fetch_failed": "The update address could not be read."
+    "update.fetch_failed": "The update address could not be read.",
+    "auth.totp_setup_required": "To sign in from outside home, this account needs two-step verification. Turn it on in “My account” while at home (or sign in from the home network).",
+    "remote.direct_off": "Direct connections from the Internet are turned off on this server.",
+    "remote.admin_local_only": "Administration is only available from the home network.",
+    "remote.invalid_address": "Enter your public IP (e.g. 181.45.10.20) or a host name (e.g. mycloud.ddns.net), without https:// or port.",
+    "remote.private_address": "That address belongs to your home network, not the Internet. You need the public IP (the “WAN IP” your router shows).",
+    "remote.cgnat": "That address (100.64.x.x to 100.127.x.x) is CGNAT: your Internet provider shares one IP among many customers and does not let connections in. Ask your provider for a “public IP”."
   },
   "storage": {
     "status": {
@@ -1074,7 +1080,10 @@
       "remote": "The firewall rule is created on the server PC: open this app there.",
       "refresh": "Check again",
       "allowRemote": "Allow access from outside (Tailscale)",
-      "allowRemoteConfirm": "A Windows firewall rule will be created that allows connections to port {port} only from Tailscale addresses, that is, from your own devices signed in to your Tailscale account. No port is opened on the router or to the Internet. Windows will ask for administrator permission."
+      "allowRemoteConfirm": "A Windows firewall rule will be created that allows connections to port {port} only from Tailscale addresses, that is, from your own devices signed in to your Tailscale account. No port is opened on the router or to the Internet. Windows will ask for administrator permission.",
+      "allowDirect": "Allow direct connection (router port)",
+      "allowDirectConfirm": "A Windows firewall rule will allow connections to port {port} from any address, only while this PC is on your home (private) network. That is what a router port forward needs; KB-CLOUD does not touch the router. From outside two-step verification is required and administration stays home-only. Windows will ask for administrator permission.",
+      "directAdded": "Done: the Windows firewall accepts direct connections on port {port}. Now forward that port on your router (see “Remote connectivity” in the panel)."
     }
   },
   "setup": {
@@ -1167,7 +1176,7 @@
     "certHint": "The first time, the browser shows a certificate warning: before accepting it, check that the fingerprint matches the one on this panel.",
     "remoteTitle": "Access from outside (mobile data, work)",
     "remoteHint": "With Tailscale running on the phone or the other PC (same account), use this address from anywhere:",
-    "remoteNone": "To use KB-CLOUD away from home, install Tailscale (free for personal use) on this PC and on your devices, with the same account. No router changes needed. See the \"Access from outside\" guide.",
+    "remoteNone": "To use KB-CLOUD away from home, set up the “direct connection” in Remote connectivity: you only forward one port on your router, nothing else to install.",
     "remoteFirewallOk": "Firewall: allowed only from your Tailscale devices.",
     "remoteFirewallMissing": "The firewall rule for access through Tailscale is missing.",
     "remoteFirewallHowTo": "On the server PC use \"Allow access from outside\" in the KB-CLOUD Admin app, or run as administrator: kbcloud-server firewall add --vpn --yes",
@@ -1238,7 +1247,7 @@
     "mode": {
       "lan": "At home · local network",
       "wanVpn": "Away · Tailscale",
-      "wanPublic": "Away · remote domain",
+      "wanPublic": "Away · over the Internet",
       "offline": "No connection to the server"
     },
     "offline": {
@@ -1340,12 +1349,14 @@
         "ok": "Access from outside ready",
         "warn": "Access from outside incomplete",
         "off": "No access from outside",
-        "unknown": "Checking…"
+        "unknown": "Checking…",
+        "untested": "Not tested from outside yet"
       },
       "stateHint": {
         "ok": "Your devices can connect from mobile data or other networks.",
         "warn": "One step is missing: check the diagnosis.",
-        "off": "For now the server is only reachable from the home network. Follow the wizard below."
+        "off": "For now only the home network can get in. Follow the “direct connection” steps.",
+        "untested": "This side is ready. Try from the phone on mobile data; if it cannot get in, check the port forward on the router."
       }
     },
     "pair": {
@@ -1363,7 +1374,7 @@
       "lanFirewallOk": "Firewall: allowed from the home network.",
       "lanFirewallMissing": "The firewall rule for the home network is missing.",
       "publicNetwork": "The network \"{detail}\" is marked as public: Windows blocks other devices.",
-      "tailscaleMissing": "Tailscale is not installed: without it there is no access from outside (unless a remote domain is set).",
+      "tailscaleMissing": "Tailscale is not installed (optional: just another way in from outside).",
       "tailscaleAddress": "Tailscale has an address assigned.",
       "tailscaleUnknown": "Tailscale is installed but its status could not be read.",
       "tailscaleRunning": "Tailscale connected: {detail}",
@@ -1383,7 +1394,10 @@
         "invalid_response": "The domain did not answer like a KB-CLOUD server."
       },
       "noRemote": "There is no way in from outside the home yet.",
-      "certExpiring": "The server certificate expires soon ({detail}); it renews on restart."
+      "certExpiring": "The server certificate expires soon ({detail}); it renews on restart.",
+      "directOn": "Direct connection on: {detail}",
+      "directFirewallOk": "Firewall: direct connections allowed (home network only).",
+      "directFirewallMissing": "The firewall rule for direct connections is missing: use “Allow direct connection” in KB-CLOUD Admin."
     },
     "level": {
       "ok": "OK",
@@ -1404,8 +1418,8 @@
       "unknown": "Unknown"
     },
     "wizard": {
-      "title": "Wizard: use KB-CLOUD from anywhere",
-      "intro": "Recommended: Tailscale. Free for personal use, opens no ports on the router and works even behind CGNAT or with a changing IP.",
+      "title": "Optional alternative: Tailscale",
+      "intro": "Only if you cannot open the router port (e.g. your provider uses CGNAT). Tailscale is a separate free program that bridges without opening ports.",
       "s1": "Install Tailscale on this PC (tailscale.com/download).",
       "s2": "Sign in to Tailscale on this PC (for example with your Google account).",
       "s3": "In KB-CLOUD Admin, press \"Allow access from outside (Tailscale)\" (port {port}, your devices only).",
@@ -1416,11 +1430,44 @@
     "mode": {
       "lan": "At home · local network",
       "wanVpn": "Away · Tailscale",
-      "wanPublic": "Away · remote domain",
+      "wanPublic": "Away · over the Internet",
       "offline": "No connection to the server"
     },
     "link": {
       "mismatch": "The server that answers does not have the fingerprint the link names. Nothing was saved."
+    },
+    "direct": {
+      "title": "From outside: direct connection (no third parties)",
+      "intro": "Your phone or any computer connects straight to this server through your router, on Wi-Fi or mobile data. No accounts or services of anyone else.",
+      "detect": "Ask my router for the address",
+      "detecting": "Asking the router…",
+      "router": {
+        "public": "Your router has the public IP {address}. I filled it in below.",
+        "cgnat": "Your router gets {address}, which is CGNAT: your provider does not let connections in. Ask for a “public IP”; without it a direct connection cannot work.",
+        "private": "Your router gets {address}, a private address: there is another device in front (e.g. the provider's modem). Forward the port on both, or put the modem in “bridge” mode.",
+        "no_answer": "The router did not answer (UPnP is off, which is fine). Read the “WAN IP” on the router's status page and type it below.",
+        "unsupported": "The router answered but does not report its IP. Read the “WAN IP” on its status page and type it below.",
+        "invalid": "The router's answer could not be read. Read the “WAN IP” on its status page and type it below."
+      },
+      "address": "Public IP or host name of your home",
+      "port": "Port opened on the router",
+      "enable": "Allow access from the Internet",
+      "enableConfirm": "You are about to allow access to this server from the Internet. Anyone can try to connect, but:\n• only someone with a user and password gets in, plus the two-step code from outside;\n• after several failed attempts the account is locked for a while;\n• administration stays home-only;\n• everything travels encrypted.\nTurn on direct connections?",
+      "save": "Save",
+      "saved": "Direct connection saved.",
+      "url": "Address to use from outside:",
+      "stepsTitle": "Steps (only once)",
+      "s1": "On the router (open {router} from this PC): port forwarding / “Virtual server”: TCP, external port {port}, internal IP {lan}, internal port {serverPort}.",
+      "s1fixed": "Have the router always give this PC the same IP ({lan}): look for “DHCP reservation”.",
+      "s2": "In KB-CLOUD Admin (on this PC), tap “Allow direct connection” to open the Windows firewall.",
+      "s3": "Type your public IP above, tick “Allow access from the Internet” and save.",
+      "s4": "Turn on two-step verification in “My account” (needed to sign in from outside).",
+      "s5": "With the phone at home, scan this page's QR code with the KB-CLOUD app.",
+      "s6": "Turn off the phone's Wi-Fi and open your files on mobile data.",
+      "ipChanges": "If your provider changes your IP (e.g. when the router restarts), tap “Ask my router for the address” again, save and scan the QR again at home. If your router has “DDNS”, use that name instead of the IP and it never changes.",
+      "browser": "From any computer (e.g. at work) open that address in the browser. The first time it warns the certificate is not from a known authority: it is your server's; check the fingerprint matches the one above and continue.",
+      "firewallOk": "Windows firewall: ready for direct connections.",
+      "firewallMissing": "The Windows firewall permission is missing: use “Allow direct connection” in KB-CLOUD Admin."
     }
   },
   "sync": {

@@ -110,7 +110,7 @@ func (a *API) publicURL() string {
 
 func (a *API) connectivity(w http.ResponseWriter, r *http.Request) {
 	fresh := r.URL.Query().Get("refresh") == "1"
-	acc := system.ReadAccess(r.Context(), a.Cfg.ListenAddress, a.Cfg.Port, winsvc.DisplayName, winsvc.VPNRuleName, fresh)
+	acc := system.ReadAccess(r.Context(), a.Cfg.ListenAddress, a.Cfg.Port, winsvc.DisplayName, winsvc.VPNRuleName, winsvc.InternetRuleName, fresh)
 	ts := system.ReadTailscale(r.Context(), fresh)
 	devices, err := a.devices(r.Context())
 	if err != nil {
@@ -138,6 +138,7 @@ func (a *API) connectivity(w http.ResponseWriter, r *http.Request) {
 		"lan":         map[string]any{"addresses": acc.Addresses, "allAddresses": acc.AllAddresses, "firewallRule": acc.FirewallRule},
 		"vpn":         map[string]any{"addresses": acc.VPNAddresses, "firewallRule": acc.VPNFirewallRule, "tailscale": ts},
 		"remote":      map[string]any{"publicUrl": publicPtr, "lastCheck": check},
+		"direct":      a.directView(acc.InternetFirewallRule),
 		"devices":     devices,
 		"diagnostics": a.diagnose(acc, ts, check),
 		"pairingLink": a.pairingLink(acc, ts),
@@ -169,6 +170,7 @@ func (a *API) pairingLink(acc system.Access, ts system.Tailscale) string {
 	for _, x := range acc.VPNAddresses {
 		add(x.URL)
 	}
+	add(a.directURL())
 	if p := a.publicURL(); p != "" {
 		add(strings.TrimSuffix(p, "/") + "/")
 	}
@@ -237,7 +239,19 @@ func (a *API) diagnose(acc system.Access, ts system.Tailscale, check *RemoteChec
 	default:
 		add("publicUrl", "error", "connectivity.diag.publicUrl."+*check.Error, check.Detail)
 	}
-	if len(acc.VPNAddresses) == 0 && pub == "" {
+	direct := a.directSettings()
+	if direct.Enabled {
+		add("direct", "ok", "connectivity.diag.directOn", ptr(a.directURL()))
+		switch {
+		case acc.InternetFirewallRule == nil:
+			add("directFirewall", "info", "connectivity.diag.firewallUnknown", nil)
+		case *acc.InternetFirewallRule:
+			add("directFirewall", "ok", "connectivity.diag.directFirewallOk", nil)
+		default:
+			add("directFirewall", "error", "connectivity.diag.directFirewallMissing", nil)
+		}
+	}
+	if len(acc.VPNAddresses) == 0 && pub == "" && !direct.Enabled {
 		add("remote", "warn", "connectivity.diag.noRemote", nil)
 	}
 	if left := time.Until(a.ID.Cert.NotAfter); left < identity.RenewBefore {

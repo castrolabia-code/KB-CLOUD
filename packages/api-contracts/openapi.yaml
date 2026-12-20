@@ -652,6 +652,50 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /admin/connectivity/direct:
+    put:
+      tags: [admin-system]
+      operationId: setDirectConnection
+      summary: Turn direct connections from the Internet on or off (ADR-0039)
+      description: |
+        For a port the user forwards on their own router to this PC; KB-CLOUD never touches the router.
+        While off, any request whose TCP peer is an Internet address gets 403 `remote.direct_off`. While on,
+        such requests never reach `/admin/` (403 `remote.admin_local_only`) and can only sign in to accounts
+        with two-factor authentication (403 `auth.totp_setup_required`). `port` 0 means the server port.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled, address, port]
+              properties:
+                enabled: { type: boolean }
+                address: { type: string, description: "Public IP or host name of the house, without scheme or port", example: "181.45.10.20" }
+                port: { type: integer, minimum: 0, maximum: 65535 }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DirectConnection" }
+        "400": { description: "`remote.invalid_address`, `remote.private_address`, `remote.cgnat` or `bad_request`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/connectivity/router:
+    get:
+      tags: [admin-system]
+      operationId: getRouterAddress
+      summary: Ask the home router for its Internet address (UPnP, read-only)
+      description: GetExternalIPAddress over UPnP IGD on the local network only. Nothing is changed on the router and no outside service is contacted.
+      responses:
+        "200":
+          description: What the router answered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RouterInfo" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /admin/events:
     get:
       tags: [admin-system]
@@ -3355,6 +3399,12 @@ components:
         - auth.throttled
         - auth.account_disabled
         - auth.totp_required
+        - auth.totp_setup_required
+        - remote.direct_off
+        - remote.admin_local_only
+        - remote.invalid_address
+        - remote.private_address
+        - remote.cgnat
         - auth.totp_invalid
         - auth.totp_state
         - auth.password_too_short
@@ -3539,6 +3589,27 @@ components:
         vpnFirewallRule:
           type: [boolean, "null"]
           description: The inbound rule created by `firewall add --vpn` (Tailscale sources only) exists; `null` when unknown.
+        internetFirewallRule:
+          type: [boolean, "null"]
+          description: The inbound rule created by `firewall add --internet` (direct connections, Private profile) exists; `null` when unknown.
+    DirectConnection:
+      type: object
+      required: [enabled, address, port, serverPort, url, firewallRule]
+      properties:
+        enabled: { type: boolean }
+        address: { type: [string, "null"] }
+        port: { type: integer, description: Port opened on the router }
+        serverPort: { type: integer }
+        url: { type: [string, "null"], description: "Address phones use from outside, when enabled", example: "https://181.45.10.20:8443/" }
+        firewallRule: { type: [boolean, "null"] }
+    RouterInfo:
+      type: object
+      required: [address, kind, model, error]
+      properties:
+        address: { type: [string, "null"], description: The router's WAN address }
+        kind: { type: string, enum: [public, cgnat, private, unknown] }
+        model: { type: [string, "null"] }
+        error: { type: [string, "null"], enum: [no_answer, unsupported, invalid, null] }
     RemoteCheck:
       type: object
       required: [status, error, detail, checkedAt]
@@ -3551,7 +3622,7 @@ components:
         checkedAt: { type: string, format: date-time }
     Connectivity:
       type: object
-      required: [server, lan, vpn, remote, devices, diagnostics, pairingLink]
+      required: [server, lan, vpn, remote, direct, devices, diagnostics, pairingLink]
       properties:
         server:
           type: object
@@ -3593,6 +3664,7 @@ components:
             publicUrl: { type: [string, "null"] }
             lastCheck:
               oneOf: [{ $ref: "#/components/schemas/RemoteCheck" }, { type: "null" }]
+        direct: { $ref: "#/components/schemas/DirectConnection" }
         devices:
           type: array
           items:

@@ -166,6 +166,8 @@ func (a *API) Handler() http.Handler {
 	admin.HandleFunc("GET /api/v1/admin/connectivity", a.connectivity)
 	admin.HandleFunc("PUT /api/v1/admin/connectivity/public-url", a.setPublicURL)
 	admin.HandleFunc("POST /api/v1/admin/connectivity/check", a.checkPublicURL)
+	admin.HandleFunc("PUT /api/v1/admin/connectivity/direct", a.setDirect)
+	admin.HandleFunc("GET /api/v1/admin/connectivity/router", a.routerInfo)
 	a.backupRoutes(admin)
 	a.importRoutes(admin)
 	a.integrationAdminRoutes(admin)
@@ -195,7 +197,7 @@ func (a *API) Handler() http.Handler {
 	mux.Handle("/", webui.Handler())
 
 	maxBody := int64(a.Cfg.Limits.MaxRequestBodyMB) << 20
-	return chain(mux, requestLog(a.Log), recoverer(a.Log), securityHeaders, limitBody(maxBody), csrfGuard)
+	return chain(mux, requestLog(a.Log), recoverer(a.Log), securityHeaders, a.directGate, limitBody(maxBody), csrfGuard)
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -248,7 +250,7 @@ func (a *API) serverInfo(w http.ResponseWriter, r *http.Request) {
 // lanAccess reports the addresses other devices of the home network can use,
 // the Windows network category of each and whether the firewall rule exists.
 func (a *API) lanAccess(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, system.ReadAccess(r.Context(), a.Cfg.ListenAddress, a.Cfg.Port, winsvc.DisplayName, winsvc.VPNRuleName, r.URL.Query().Get("refresh") == "1"))
+	writeJSON(w, http.StatusOK, system.ReadAccess(r.Context(), a.Cfg.ListenAddress, a.Cfg.Port, winsvc.DisplayName, winsvc.VPNRuleName, winsvc.InternetRuleName, r.URL.Query().Get("refresh") == "1"))
 }
 
 func (a *API) metrics(w http.ResponseWriter, r *http.Request) {

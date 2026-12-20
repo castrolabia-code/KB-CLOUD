@@ -19,16 +19,25 @@ enum class LinkMode { LAN, WAN, OFFLINE }
 object Routes {
     /**
      * Classifies an address by its host. Tailscale uses 100.64.0.0/10, fd7a:115c:a1e0::/48 and *.ts.net names;
-     * private ranges, link-local and single-label or .local/.lan names are the home network; any other name is a
-     * public domain (e.g. a Cloudflare Tunnel). Nothing is resolved: classification never touches the network.
+     * private ranges, link-local and single-label or .local/.lan names are the home network; any other IP or name
+     * is public (a direct connection through the router, or a tunnel). Nothing is resolved: classification never touches the network.
      */
     fun classify(url: HttpUrl): Route {
         // HttpUrl.host is canonical: lowercase, IPv6 without brackets and with zeros compressed.
         val host = url.host.lowercase().trimEnd('.')
         if (host.endsWith(".ts.net")) return Route.VPN
-        if (':' in host) return if (host.startsWith("fd7a:115c:a1e0:")) Route.VPN else Route.LAN
+        if (':' in host) return when {
+            host.startsWith("fd7a:115c:a1e0:") -> Route.VPN
+            host.startsWith("fe80:") || host.startsWith("fc") || host.startsWith("fd") || host == "::1" -> Route.LAN
+            else -> Route.PUBLIC
+        }
         val v4 = host.split('.').takeIf { it.size == 4 }?.map { it.toIntOrNull() ?: -1 }?.takeIf { p -> p.all { it in 0..255 } }
-        if (v4 != null) return if (v4[0] == 100 && v4[1] in 64..127) Route.VPN else Route.LAN
+        if (v4 != null) return when {
+            v4[0] == 100 && v4[1] in 64..127 -> Route.VPN
+            // Home ranges; any other IP is the house's Internet address (direct connection, ADR-0039).
+            v4[0] == 10 || (v4[0] == 172 && v4[1] in 16..31) || (v4[0] == 192 && v4[1] == 168) || (v4[0] == 169 && v4[1] == 254) || v4[0] == 127 -> Route.LAN
+            else -> Route.PUBLIC
+        }
         if ('.' !in host || host.endsWith(".local") || host.endsWith(".lan") || host.endsWith(".home.arpa")) return Route.LAN
         return Route.PUBLIC
     }

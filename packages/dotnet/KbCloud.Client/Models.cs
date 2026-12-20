@@ -45,7 +45,7 @@ public sealed record ActivityEntry(long Id, DateTimeOffset At, string? Actor, st
 
 /// <summary>How other devices of the home network reach the server (GET admin/system/access).</summary>
 public sealed record LanAccess(int Port, bool AllAddresses, IReadOnlyList<LanAddress> Addresses, bool? FirewallRule,
-    IReadOnlyList<LanAddress>? VpnAddresses = null, bool? VpnFirewallRule = null);
+    IReadOnlyList<LanAddress>? VpnAddresses = null, bool? VpnFirewallRule = null, bool? InternetFirewallRule = null);
 
 public sealed record LanAddress(string Interface, string Address, string Url, NetworkProfile? Network);
 

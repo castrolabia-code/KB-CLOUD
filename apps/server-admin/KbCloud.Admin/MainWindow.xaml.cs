@@ -192,6 +192,8 @@ public partial class MainWindow : Window
             null => Loc.T("access.remote2fa"),
         };
         RemoteFirewall.Visibility = RemoteFirewall.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        // Direct connection (ADR-0039): offered whenever its rule is missing; the router port is the user's step.
+        AllowDirectButton.Visibility = a.InternetFirewallRule == false && ServerIsLocal && System.IO.File.Exists(ServerExe) ? Visibility.Visible : Visibility.Collapsed;
         AllowRemoteButton.Visibility = vpn.Count > 0 && a.VpnFirewallRule == false && ServerIsLocal && System.IO.File.Exists(ServerExe) ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -239,7 +241,14 @@ public partial class MainWindow : Window
     private async void AllowRemote_Click(object sender, RoutedEventArgs e) =>
         await AddFirewallRule(AllowRemoteButton, "admin.access.allowRemote", "admin.access.allowRemoteConfirm", vpn: true);
 
-    private async Task AddFirewallRule(System.Windows.Controls.Button button, string titleKey, string confirmKey, bool vpn)
+    /// <summary>
+    /// Same for "--internet": any source, Private profile only, for a port the user forwards on
+    /// their own router (ADR-0039). KB-CLOUD never touches the router.
+    /// </summary>
+    private async void AllowDirect_Click(object sender, RoutedEventArgs e) =>
+        await AddFirewallRule(AllowDirectButton, "admin.access.allowDirect", "admin.access.allowDirectConfirm", vpn: false, internet: true);
+
+    private async Task AddFirewallRule(System.Windows.Controls.Button button, string titleKey, string confirmKey, bool vpn, bool internet = false)
     {
         if (_access is null)
         {
@@ -256,7 +265,8 @@ public partial class MainWindow : Window
         try
         {
             var psi = new System.Diagnostics.ProcessStartInfo(ServerExe) { UseShellExecute = true, Verb = "runas", WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden };
-            foreach (var arg in vpn ? new[] { "firewall", "add", "--yes", "--vpn", "--port", port } : new[] { "firewall", "add", "--yes", "--port", port })
+            var mode = internet ? "--internet" : vpn ? "--vpn" : null;
+            foreach (var arg in mode is null ? new[] { "firewall", "add", "--yes", "--port", port } : new[] { "firewall", "add", "--yes", mode, "--port", port })
             {
                 psi.ArgumentList.Add(arg);
             }
@@ -266,7 +276,7 @@ public partial class MainWindow : Window
                 return;
             }
             await p.WaitForExitAsync();
-            Status(p.ExitCode == 0 ? Loc.T("admin.access.allowDone")
+            Status(p.ExitCode == 0 ? Loc.T(internet ? "admin.access.directAdded" : "admin.access.allowDone", ("port", port))
                 : Loc.T("admin.access.allowFailed", ("detail", "exit " + p.ExitCode.ToString(CultureInfo.InvariantCulture))));
         }
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)

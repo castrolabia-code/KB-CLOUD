@@ -10,9 +10,11 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -76,7 +78,58 @@ type Config struct {
 // RemoteConfig holds the optional public HTTPS address of the server, served
 // by a tunnel the user set up (e.g. Cloudflare Tunnel). Empty = none.
 type RemoteConfig struct {
-	PublicURL string `json:"publicUrl,omitempty"`
+	PublicURL string       `json:"publicUrl,omitempty"`
+	Direct    DirectConfig `json:"direct"`
+}
+
+// DirectConfig: direct connections from the Internet that the user's own
+// router forwards to this PC, without any third party (ADR-0039). Off by
+// default; while off, requests from Internet addresses are refused. Address
+// is the public IP or host name of the house (no scheme); Port is the port
+// opened on the router (0 = the server port).
+type DirectConfig struct {
+	Enabled bool   `json:"enabled"`
+	Address string `json:"address,omitempty"`
+	Port    int    `json:"port,omitempty"`
+}
+
+var hostRe = regexp.MustCompile(`^(?i)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$`)
+
+// cgnat is the shared address space of carrier-grade NAT (RFC 6598).
+var cgnat = netip.MustParsePrefix("100.64.0.0/10")
+
+// Direct address problems, stable for the i18n of the panel.
+var (
+	ErrDirectAddress = errors.New("address must be a public IP address or a host name, without https:// or port")
+	ErrDirectPrivate = errors.New("that address belongs to a home network, not to the Internet")
+	ErrDirectCGNAT   = errors.New("that address is carrier-grade NAT (100.64.0.0/10): the Internet provider shares it, so the router cannot receive connections from outside")
+)
+
+// ValidateDirect checks the direct-connection settings.
+func ValidateDirect(d DirectConfig) error {
+	if d.Port < 0 || d.Port > 65535 {
+		return fmt.Errorf("direct.port %d out of range", d.Port)
+	}
+	if d.Address == "" {
+		if d.Enabled {
+			return ErrDirectAddress
+		}
+		return nil
+	}
+	if ip, err := netip.ParseAddr(d.Address); err == nil {
+		ip = ip.Unmap()
+		switch {
+		case cgnat.Contains(ip):
+			return ErrDirectCGNAT
+		case ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() || ip.IsMulticast():
+			return ErrDirectPrivate
+		}
+		return nil
+	}
+	if len(d.Address) > 253 || !hostRe.MatchString(d.Address) {
+		return ErrDirectAddress
+	}
+	return nil
 }
 
 // TrashConfig: RetentionDays > 0 permanently deletes trash items older than
@@ -190,6 +243,9 @@ func (c *Config) Validate() error {
 	}
 	if c.ListenAddress != "" && net.ParseIP(c.ListenAddress) == nil {
 		errs = append(errs, fmt.Errorf("listenAddress %q is not an IP address", c.ListenAddress))
+	}
+	if err := ValidateDirect(c.Remote.Direct); err != nil {
+		return err
 	}
 	if err := ValidatePublicURL(c.Remote.PublicURL); err != nil {
 		errs = append(errs, err)

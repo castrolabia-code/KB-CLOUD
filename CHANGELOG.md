@@ -8,6 +8,13 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - Identidad visual: paleta tomada del logo oficial (grafito, acero, plata, oro bronce), logo integrado en el inicio de sesión y en la cabecera del panel web y de la app WPF; etiquetas en versalitas espaciadas, cifras tabulares, oro sólo para la acción principal y la sección activa. Contraste AA verificado en tema oscuro y claro.
 - Licencia: el código pasa a Apache-2.0 (decisión de Castro Labs). Nombre y logo reservados como marcas (`NOTICE`, `TRADEMARKS.md`).
 
+### Added — Acceso desde afuera sin intermediarios
+- **Conexión directa** (ADR-0039, guía `docs/user-guides/acceso-remoto.md`): el teléfono y cualquier computadora entran a tu servidor por Internet a través de tu router, sin Tailscale ni ningún servicio de terceros. El panel le pregunta la IP pública a tu router (sin servicios externos), detecta CGNAT, guía el reenvío del puerto y la incluye en el QR. KB-CLOUD Admin agrega la regla del firewall. Desde Internet se exige verificación en dos pasos y la administración queda sólo para la casa; apagada, todo lo que llega de afuera se rechaza.
+- Tailscale pasa a ser una alternativa opcional, sólo si no se puede abrir el puerto.
+
+### Fixed
+- Las apps de Android y Windows trataban cualquier IP numérica como red de la casa; ahora una IP pública cuenta como conexión desde afuera.
+
 ### Added — Fase 14: actualizaciones y distribución
 - **Avisos de versión nueva** (ADR-0038, guía `docs/user-guides/actualizaciones.md`): el panel muestra versión instalada y disponible, notas y si cambia la base; descarga los instaladores y los acepta sólo si coinciden con el manifiesto firmado (Ed25519 + SHA-256). Las apps de Windows, Admin y Android avisan y, si confirmás, instalan la versión verificada que guarda tu servidor. Nada se instala solo.
 - `kbcloud-server release keygen | sign | verify` para firmar versiones (la clave privada nunca puede quedar dentro de un repositorio Git).

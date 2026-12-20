@@ -103,6 +103,7 @@ func (a *API) authError(w http.ResponseWriter, r *http.Request, err error) {
 		{auth.ErrInvalidCredentials, http.StatusUnauthorized, apierr.AuthInvalidCredentials},
 		{auth.ErrAccountDisabled, http.StatusForbidden, apierr.AuthAccountDisabled},
 		{auth.ErrTOTPRequired, http.StatusUnauthorized, apierr.AuthTOTPRequired},
+		{auth.ErrTOTPSetupRequired, http.StatusForbidden, apierr.AuthTOTPSetupRequired},
 		{auth.ErrTOTPInvalid, http.StatusUnauthorized, apierr.AuthTOTPInvalid},
 		{auth.ErrTOTPState, http.StatusConflict, apierr.AuthTOTPState},
 		{auth.ErrInvalidToken, http.StatusUnauthorized, apierr.Unauthorized},
@@ -142,7 +143,8 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tok, err := a.Auth.Login(r.Context(), auth.LoginRequest{Username: req.Username, Password: req.Password, TOTPCode: req.TOTPCode,
-		RecoveryCode: req.RecoveryCode, DeviceName: req.DeviceName, DeviceKind: req.DeviceKind, RemoteIP: remoteIP(r)})
+		RecoveryCode: req.RecoveryCode, DeviceName: req.DeviceName, DeviceKind: req.DeviceKind, RemoteIP: remoteIP(r),
+		RequireTOTP: fromInternet(r)})
 	if err != nil {
 		a.authError(w, r, err)
 		return

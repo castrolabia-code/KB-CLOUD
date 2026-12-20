@@ -1,8 +1,64 @@
 # Usar KB-CLOUD desde afuera de casa (datos móviles, trabajo)
 
-KB-CLOUD no se publica en Internet ni toca el router. Para usarlo desde cualquier lugar se usa **Tailscale**, una red
-privada cifrada entre **tus** dispositivos. Es gratis para uso personal (hasta 6 personas). Tus archivos siguen
-viajando cifrados por KB-CLOUD, y además dentro del túnel de Tailscale.
+Hay dos formas. La principal no depende de nadie: **conexión directa** a tu servidor a través de tu router.
+
+# A. Conexión directa (sin intermediarios) — recomendada
+
+El teléfono, o cualquier computadora, entra directo a tu servidor por Internet. Sin cuentas ni programas de terceros.
+Lo único que KB-CLOUD no puede hacer por vos es abrir el puerto en tu router: se hace una sola vez, a mano.
+
+**Necesitás** que tu proveedor de Internet te dé una IP pública (la mayoría lo hace). Si usa **CGNAT**, la conexión
+directa no puede funcionar: pedile una «IP pública» o usá la forma B.
+
+## A1. En la PC del servidor
+1. Panel web → **Conectividad remota** → «Desde afuera: conexión directa».
+2. Tocá **Preguntarle la dirección a mi router**. Si el router responde, completa tu IP pública y te avisa si es CGNAT.
+   Si no responde, entrá a la página del router (suele ser `http://192.168.1.1`) y copiá la «IP WAN» o «IP pública».
+3. En el **router**, buscá «Reenvío de puertos», «Port forwarding», «NAT» o «Servidor virtual» y creá una regla:
+   protocolo **TCP**, puerto externo **8443**, IP interna **la de esta PC** (la que muestra el panel, por ejemplo
+   `192.168.1.110`), puerto interno **8443**. Conviene reservarle a esta PC siempre la misma IP («reserva DHCP»).
+4. En **KB-CLOUD Admin** tocá **Permitir conexión directa (puerto del router)** y aceptá el permiso de administrador.
+   Crea una regla del firewall de Windows que sólo vale mientras la PC está en la red de tu casa.
+   (Por consola, como administrador: `kbcloud-server firewall add --internet --yes`.)
+5. En el panel, tildá **Permitir entrar desde Internet** y **Guardar**.
+6. En **Mi cuenta**, activá la **verificación en dos pasos** (con una app de códigos en el teléfono). Desde afuera
+   no se puede iniciar sesión sin ella.
+
+## A2. En el teléfono
+1. Estando en casa, escaneá con la app KB-CLOUD el **código QR** de Conectividad remota (ya incluye la dirección
+   de afuera). Iniciá sesión.
+2. Apagá el Wi-Fi y abrí tus archivos con datos móviles. Arriba dice **Fuera de casa · por Internet**.
+   La app elige sola: en casa usa la red local, afuera la conexión directa.
+
+## A3. Desde cualquier computadora (trabajo, etc.)
+Abrí en el navegador la dirección del panel, por ejemplo `https://TU-IP:8443/`. La primera vez el navegador avisa que
+el certificado no es de una autoridad conocida: es el de tu propio servidor. Comprobá que la **huella** coincida
+con la que muestra el panel en casa y continuá. O instalá la app KB-CLOUD para Windows y agregá esa dirección.
+
+## Qué protege a tu servidor
+- Desde Internet sólo se entra con usuario, contraseña **y** código de dos pasos; tras varios intentos fallidos la
+  cuenta se bloquea un rato.
+- La **administración** (usuarios, áreas, ajustes) sólo funciona desde la red de casa.
+- Todo viaja cifrado (HTTPS) y las apps comprueban la huella del servidor: nadie puede hacerse pasar por él.
+- Si apagás «Permitir entrar desde Internet», el servidor rechaza todo lo que llegue de afuera aunque el puerto
+  siga abierto. Para cerrar del todo, borrá la regla del router.
+
+## Si tu IP cambia
+Muchos proveedores cambian la IP de vez en cuando (por ejemplo al reiniciar el router). Volvé a tocar
+**Preguntarle la dirección a mi router**, guardá y escaneá el QR de nuevo en casa. Si tu router tiene **DDNS**
+(un nombre fijo como `minube.ddns.net`), usá ese nombre en lugar de la IP y no hay que hacer nada más.
+
+## Si no conecta desde afuera
+- El diagnóstico del panel dice si falta la regla del firewall.
+- Revisá que el reenvío del router apunte a la IP actual de la PC y al puerto correcto.
+- Si el router dice que su IP WAN empieza con 100.64–100.127, o es 192.168.x / 10.x, hay CGNAT u otro módem adelante:
+  hay que pedir IP pública o poner el módem del proveedor en modo «bridge».
+- Probalo con datos móviles: desde el Wi-Fi de tu casa muchos routers no dejan usar la IP pública.
+
+# B. Alternativa: Tailscale (sólo si no podés abrir el puerto)
+
+Tailscale es un programa aparte, gratis para uso personal, que une tus dispositivos sin abrir puertos. Sirve si tu
+proveedor usa CGNAT.
 
 ## 1. En la PC del servidor (KB-SERVER)
 1. Descargá Tailscale para Windows desde **tailscale.com/download** e instalalo.

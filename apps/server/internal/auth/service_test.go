@@ -319,3 +319,18 @@ func TestCleanup(t *testing.T) {
 		t.Fatalf("%d stale sessions left", n)
 	}
 }
+
+func TestInternetLoginNeedsTOTP(t *testing.T) {
+	s, _ := newSvc(t)
+	mustUser(t, s, "ana", "standard")
+	_, err := s.Login(context.Background(), LoginRequest{Username: "ana", Password: pw, DeviceName: "Pixel 8", DeviceKind: "android", RemoteIP: "181.45.10.20", RequireTOTP: true})
+	if !errors.Is(err, ErrTOTPSetupRequired) {
+		t.Fatalf("internet login without 2FA: %v", err)
+	}
+	if _, err := s.Login(context.Background(), LoginRequest{Username: "ana", Password: "wrong password here", DeviceName: "Pixel 8", DeviceKind: "android", RemoteIP: "181.45.10.20", RequireTOTP: true}); !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("a wrong password must not reveal the 2FA rule: %v", err)
+	}
+	if _, err := login(s, "ana", pw); err != nil {
+		t.Fatalf("home login: %v", err)
+	}
+}

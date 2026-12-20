@@ -16,3 +16,5 @@ func GrantStorageAccess(string) error                  { return nil }
 func AddFirewallRule(string, int) error                { return ErrUnsupported }
 func RemoveFirewallRule() error                        { return ErrUnsupported }
 func AddVPNFirewallRule(string, int) error             { return ErrUnsupported }
+func AddInternetFirewallRule(string, int) error        { return ErrUnsupported }
+func RemoveInternetFirewallRule() error                { return ErrUnsupported }

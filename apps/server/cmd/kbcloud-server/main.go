@@ -41,7 +41,7 @@ Commands:
   init [flags]                  Initialize a new data directory (non-interactive)
   run                           Run the server in the foreground (Ctrl+C to stop)
   service install|uninstall|start|stop|status   Manage the Windows service
-  firewall add|remove --yes [--port N] [--vpn]  Add/remove a Private-profile, local-subnet-only firewall rule;
+  firewall add|remove --yes [--port N] [--vpn|--internet]  Add/remove a Private-profile, local-subnet-only firewall rule;
                        --vpn adds instead the rule for remote access through Tailscale (its addresses only)
   identity show                 Show the server ID and certificate fingerprint
   identity export-cert --out F  Write the public certificate (PEM) for a tunnel connector's caPool
@@ -300,6 +300,7 @@ func cmdFirewall(args []string) error {
 	yes := fs.Bool("yes", false, "confirm the change to the Windows firewall")
 	port := fs.Int("port", 0, "server port (default: the port in config.json)")
 	vpn := fs.Bool("vpn", false, "add the rule for remote access through Tailscale instead (sources 100.64.0.0/10 and fd7a:115c:a1e0::/48 only)")
+	inet := fs.Bool("internet", false, "add (or remove) the rule for direct connections that your router forwards to this PC: any source, Private networks only (ADR-0039)")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -323,6 +324,14 @@ func cmdFirewall(args []string) error {
 		if err != nil {
 			return err
 		}
+		if *inet {
+			if err := winsvc.AddInternetFirewallRule(exe, p); err != nil {
+				return err
+			}
+			fmt.Printf("Firewall rule %q is in place: TCP %d from any address, only while this PC is on a Private (home) network.\n", winsvc.InternetRuleName, p)
+			fmt.Println("KB-CLOUD does not touch the router: forward the port there yourself. Requests from the Internet need direct connections turned on in the panel, never reach administration and need two-factor sign-in.")
+			return nil
+		}
 		if *vpn {
 			if err := winsvc.AddVPNFirewallRule(exe, p); err != nil {
 				return err
@@ -338,6 +347,13 @@ func cmdFirewall(args []string) error {
 		fmt.Println("If other PCs still cannot connect, check that this PC's network is set to Private (Get-NetConnectionProfile).")
 		return nil
 	case "remove":
+		if *inet {
+			if err := winsvc.RemoveInternetFirewallRule(); err != nil {
+				return err
+			}
+			fmt.Println("Firewall rule for direct connections removed.")
+			return nil
+		}
 		if err := winsvc.RemoveFirewallRule(); err != nil {
 			return err
 		}
