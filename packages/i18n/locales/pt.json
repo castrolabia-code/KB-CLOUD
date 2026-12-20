@@ -177,7 +177,8 @@
       "downloads": "Downloads",
       "vault": "Cofre",
       "backups": "Backups",
-      "integrations": "Integrações e proteção"
+      "integrations": "Integrações e proteção",
+      "updates": "Atualizações"
     },
     "login": {
       "useRecovery": "Usar um código de recuperação",
@@ -962,6 +963,54 @@
       "revoked": "Credencial revogada: deixou de funcionar.",
       "confirmRevoke": "Revogar “{name}”? O programa que a usa perde o acesso na hora.",
       "howto": "O programa a envia como “Authorization: Bearer kbi_…” para a API v1 (veja docs/user-guides/integraciones.md)."
+    },
+    "updates": {
+      "versions": "Versões",
+      "installed": "Instalada",
+      "available": "Disponível",
+      "new": "Nova",
+      "upToDate": "em dia",
+      "none": "Nenhuma conhecida",
+      "checked": "Última verificação",
+      "never": "Nunca",
+      "signedBy": "Assinada por",
+      "check": "Verificar agora",
+      "import": "Carregar arquivo de atualização…",
+      "decide": "O KB-CLOUD nunca se atualiza sozinho: você decide quando instalar.",
+      "release": "Novidades da versão {version}",
+      "migrates": "Esta versão altera o banco de dados. Ao iniciar, o motor copia o banco automaticamente antes de alterá-lo; mesmo assim, faça antes uma cópia de segurança completa (Cópias de segurança → Copiar agora).",
+      "save": "Baixar para este PC",
+      "notDownloaded": "Não baixado",
+      "download": "Baixar e verificar no servidor",
+      "downloading": "Baixando… {done}",
+      "howTitle": "Como instalar",
+      "how1": "Baixe e verifique os pacotes (o servidor confere tamanho e SHA-256 com o arquivo assinado).",
+      "how2": "Faça uma cópia de segurança completa se a versão altera o banco de dados.",
+      "how3": "No KB-SERVER, execute o instalador do servidor: atualiza o serviço e mantém seus dados.",
+      "how4": "Em cada PC e telefone, os apps vão avisar e oferecer o próprio pacote a partir do servidor.",
+      "settings": "Origem e chaves confiáveis",
+      "settingsIntro": "Só são aceitos arquivos de atualização assinados por uma chave confiável. O endereço é opcional: sem ele você pode carregar o arquivo manualmente.",
+      "source": "Endereço do arquivo de atualização (https)",
+      "keys": "Chaves públicas confiáveis (uma por linha)",
+      "builtin": "Esta compilação também traz {n} chave(s) confiável(is) incluída(s).",
+      "auto": "Verificar uma vez por dia",
+      "saveSettings": "Salvar",
+      "saved": "Salvo.",
+      "copies": "Cópias do banco antes de atualizar",
+      "copiesIntro": "O motor copia o banco de dados antes de cada mudança de versão que o altera (as 3 últimas são mantidas, na pasta de dados → backups\\pre-update).",
+      "noCopies": "Ainda não houve atualizações que alterassem o banco.",
+      "problem": {
+        "no_keys": "Nenhuma chave confiável: adicione a chave pública abaixo.",
+        "bad_signature": "O último arquivo recebido não estava assinado por uma chave confiável e foi descartado.",
+        "invalid": "O último arquivo recebido não era válido e foi descartado.",
+        "fetch_failed": "Não foi possível ler o endereço de atualizações.",
+        "download_failed": "O último download falhou ou um pacote não correspondia à assinatura; não foi mantido."
+      },
+      "kind": {
+        "server-installer": "Instalador do servidor",
+        "client-installer": "App KB-CLOUD para Windows",
+        "android-apk": "App para Android"
+      }
     }
   },
   "admin": {

@@ -177,7 +177,8 @@
       "downloads": "Downloads",
       "vault": "Vault",
       "backups": "Backups",
-      "integrations": "Integrations and protection"
+      "integrations": "Integrations and protection",
+      "updates": "Updates"
     },
     "login": {
       "useRecovery": "Use a recovery code",
@@ -962,6 +963,54 @@
       "revoked": "Credential revoked: it no longer works.",
       "confirmRevoke": "Revoke “{name}”? The program using it loses access immediately.",
       "howto": "The program sends it as “Authorization: Bearer kbi_…” to API v1 (see docs/user-guides/integraciones.md)."
+    },
+    "updates": {
+      "versions": "Versions",
+      "installed": "Installed",
+      "available": "Available",
+      "new": "New",
+      "upToDate": "up to date",
+      "none": "None known",
+      "checked": "Last check",
+      "never": "Never",
+      "signedBy": "Signed by",
+      "check": "Check now",
+      "import": "Load update file…",
+      "decide": "KB-CLOUD never updates by itself: you decide when to install.",
+      "release": "What's new in {version}",
+      "migrates": "This version changes the database. On start-up the engine copies the database automatically before changing it; still, make a full backup first (Backups → Back up now).",
+      "save": "Download to this PC",
+      "notDownloaded": "Not downloaded",
+      "download": "Download and verify on the server",
+      "downloading": "Downloading… {done}",
+      "howTitle": "How to install",
+      "how1": "Download and verify the packages (the server checks size and SHA-256 against the signed file).",
+      "how2": "Make a full backup if the version changes the database.",
+      "how3": "On KB-SERVER, run the server installer: it updates the service and keeps your data.",
+      "how4": "On each PC and phone, the apps will tell you and offer their own package from the server.",
+      "settings": "Source and trusted keys",
+      "settingsIntro": "Only update files signed by a trusted key are accepted. The address is optional: without it you can load the file by hand.",
+      "source": "Address of the update file (https)",
+      "keys": "Trusted public keys (one per line)",
+      "builtin": "This build also carries {n} built-in trusted key(s).",
+      "auto": "Check once a day",
+      "saveSettings": "Save",
+      "saved": "Saved.",
+      "copies": "Database copies before updating",
+      "copiesIntro": "The engine copies the database before every version change that modifies it (the last 3 are kept, in the data folder → backups\\pre-update).",
+      "noCopies": "No update has changed the database yet.",
+      "problem": {
+        "no_keys": "No trusted keys: add the public key below.",
+        "bad_signature": "The last file received was not signed by a trusted key and was discarded.",
+        "invalid": "The last file received was not valid and was discarded.",
+        "fetch_failed": "The update address could not be read.",
+        "download_failed": "The last download failed or a package did not match the signature; it was not kept."
+      },
+      "kind": {
+        "server-installer": "Server installer",
+        "client-installer": "KB-CLOUD app for Windows",
+        "android-apk": "Android app"
+      }
     }
   },
   "admin": {

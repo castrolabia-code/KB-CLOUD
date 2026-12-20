@@ -177,7 +177,8 @@
       "downloads": "Descargas",
       "vault": "Caja fuerte",
       "backups": "Copias de seguridad",
-      "integrations": "Integraciones y protección"
+      "integrations": "Integraciones y protección",
+      "updates": "Actualizaciones"
     },
     "login": {
       "useRecovery": "Usar un código de recuperación",
@@ -962,6 +963,54 @@
       "revoked": "Credencial revocada: dejó de funcionar.",
       "confirmRevoke": "¿Revocar «{name}»? El programa que la usa deja de tener acceso en el acto.",
       "howto": "El programa la manda como «Authorization: Bearer kbi_…» a la API v1 (ver docs/user-guides/integraciones.md)."
+    },
+    "updates": {
+      "versions": "Versiones",
+      "installed": "Instalada",
+      "available": "Disponible",
+      "new": "Nueva",
+      "upToDate": "estás al día",
+      "none": "Ninguna conocida",
+      "checked": "Última búsqueda",
+      "never": "Nunca",
+      "signedBy": "Firmada por",
+      "check": "Buscar ahora",
+      "import": "Cargar archivo de actualización…",
+      "decide": "KB-CLOUD nunca se actualiza solo: vos decidís cuándo instalar.",
+      "release": "Novedades de la versión {version}",
+      "migrates": "Esta versión cambia la base de datos. Al iniciar, el motor hará una copia automática de la base antes de cambiarla; igual conviene hacer una copia de seguridad completa antes (Copias de seguridad → Hacer copia ahora).",
+      "save": "Descargar a esta PC",
+      "notDownloaded": "Sin descargar",
+      "download": "Descargar y verificar en el servidor",
+      "downloading": "Descargando… {done}",
+      "howTitle": "Cómo instalar",
+      "how1": "Descargá y verificá los paquetes (el servidor comprueba tamaño y SHA-256 contra el archivo firmado).",
+      "how2": "Hacé una copia de seguridad completa si la versión cambia la base de datos.",
+      "how3": "En KB-SERVER, ejecutá el instalador del servidor: actualiza el servicio y conserva tus datos.",
+      "how4": "En cada PC y teléfono, las apps te van a avisar y ofrecer su propio paquete desde el servidor.",
+      "settings": "Origen y claves de confianza",
+      "settingsIntro": "Solo se aceptan archivos de actualización firmados por una clave de confianza. La dirección es opcional: sin ella podés cargar el archivo a mano.",
+      "source": "Dirección del archivo de actualización (https)",
+      "keys": "Claves públicas de confianza (una por línea)",
+      "builtin": "Además, esta compilación trae {n} clave(s) de confianza incluida(s).",
+      "auto": "Buscar una vez por día",
+      "saveSettings": "Guardar",
+      "saved": "Guardado.",
+      "copies": "Copias de la base antes de actualizar",
+      "copiesIntro": "El motor copia la base de datos antes de cada cambio de versión que la modifica (se guardan las 3 últimas, en la carpeta de datos → backups\\pre-update).",
+      "noCopies": "Todavía no hubo actualizaciones que cambien la base.",
+      "problem": {
+        "no_keys": "No hay claves de confianza: agregá la clave pública abajo.",
+        "bad_signature": "El último archivo recibido no estaba firmado por una clave de confianza y se descartó.",
+        "invalid": "El último archivo recibido no era válido y se descartó.",
+        "fetch_failed": "No se pudo leer la dirección de actualizaciones.",
+        "download_failed": "La última descarga falló o un paquete no coincidía con la firma; no se guardó."
+      },
+      "kind": {
+        "server-installer": "Instalador del servidor",
+        "client-installer": "App KB-CLOUD para Windows",
+        "android-apk": "App para Android"
+      }
     }
   },
   "admin": {
