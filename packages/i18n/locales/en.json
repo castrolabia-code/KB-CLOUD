@@ -111,7 +111,16 @@
     "import.busy": "A copy from FileBrowser is already running. Wait until it finishes.",
     "protect.paused": "This device was paused because it deleted, moved or renamed many files in a short time. An administrator must review it and let it continue (Integrations and protection).",
     "integration.not_found": "That integration credential does not exist (or is still active).",
-    "integration.forbidden": "Integration credentials cannot use this feature."
+    "integration.forbidden": "Integration credentials cannot use this feature.",
+    "update.no_keys": "No trusted update key is set. Add the public key under Updates.",
+    "update.bad_signature": "The update file is not signed by a trusted key. It was not used.",
+    "update.invalid": "The update file is not valid.",
+    "update.no_source": "No update address is configured.",
+    "update.invalid_source": "The update address must start with https:// and carry no user name or password.",
+    "update.invalid_key": "The key is not valid (it must start with kbup1:).",
+    "update.not_available": "That package is not downloaded and verified on the server.",
+    "update.busy": "An update download is already running.",
+    "update.fetch_failed": "The update address could not be read."
   },
   "storage": {
     "status": {

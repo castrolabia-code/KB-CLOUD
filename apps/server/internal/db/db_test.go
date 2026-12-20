@@ -4,8 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func openTemp(t *testing.T) *DB {
@@ -91,5 +93,41 @@ func TestBackupIncludesUncheckpointedWAL(t *testing.T) {
 	}
 	if err := d.BackupTo(ctx, dest); err == nil {
 		t.Fatal("backup must refuse to overwrite an existing file")
+	}
+}
+
+func TestPreMigrationBackup(t *testing.T) {
+	ctx := context.Background()
+	d := openTemp(t)
+	dir := filepath.Join(t.TempDir(), "pre-update")
+	// New and up-to-date databases: nothing to copy.
+	if p, err := d.PreMigrationBackup(ctx, dir, 2); err != nil || p != "" {
+		t.Fatalf("fresh: %q %v", p, err)
+	}
+	if _, err := d.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if p, err := d.PreMigrationBackup(ctx, dir, 2); err != nil || p != "" {
+		t.Fatalf("current: %q %v", p, err)
+	}
+	// Pretend the last migration is pending, as after installing a newer build.
+	if _, err := d.ExecContext(ctx, `DELETE FROM schema_migrations WHERE version = ?`, LatestVersion()); err != nil {
+		t.Fatal(err)
+	}
+	var made []string
+	for i := 0; i < 3; i++ {
+		p, err := d.PreMigrationBackup(ctx, dir, 2)
+		if err != nil || p == "" {
+			t.Fatalf("pending: %q %v", p, err)
+		}
+		made = append(made, p)
+		time.Sleep(20 * time.Millisecond)
+	}
+	left, _ := filepath.Glob(filepath.Join(dir, "*.db"))
+	if len(left) != 2 {
+		t.Fatalf("kept %v", left)
+	}
+	if _, err := os.Stat(made[0]); !os.IsNotExist(err) {
+		t.Fatal("oldest copy kept")
 	}
 }

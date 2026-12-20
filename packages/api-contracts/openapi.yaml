@@ -65,6 +65,14 @@ tags:
       device or integration that makes more than 200 destructive changes (trash, move, rename, delete for good)
       within 10 minutes is paused (423 `protect.paused`) until an administrator resumes it; browser sessions are not
       watched.
+  - name: updates
+    description: |
+      New-version notifications (spec §21, ADR-0038). A release is described by a manifest signed with Ed25519
+      (`kbcloud-update.json`); the server trusts only keys compiled into its build or added by the administrator,
+      re-verifies the stored manifest with the keys trusted now, downloads packages only over https and keeps
+      them only if size and SHA-256 match the signed manifest. Nothing is ever installed automatically: the
+      administrator decides when to run the installer. Before migrating the database at start-up the engine
+      copies it to `backups/pre-update/`. Integration credentials cannot use these routes.
   - name: admin-import
     description: |
       Bringing folders over from FileBrowser Quantum (ADR-0035). Detection only reads FileBrowser's config.yaml
@@ -2982,6 +2990,155 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /admin/updates:
+    get:
+      tags: [updates]
+      operationId: getUpdateStatus
+      summary: Installed and available versions, update settings and pre-update database copies
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UpdateOverview" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/updates/settings:
+    put:
+      tags: [updates]
+      operationId: setUpdateSettings
+      summary: Set the manifest address, the trusted keys and the daily check
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                source: { type: string, description: https address of kbcloud-update.json; empty = none }
+                trustedKeys: { type: array, maxItems: 8, items: { type: string, pattern: "^kbup1:[A-Za-z0-9_-]{43}$" } }
+                autoCheck: { type: boolean, description: check once a day (only with a source) }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UpdateOverview" }
+        "400": { description: "`update.invalid_source` or `update.invalid_key`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/updates/check:
+    post:
+      tags: [updates]
+      operationId: checkUpdates
+      summary: Fetch the manifest from the source now and keep it if it verifies
+      responses:
+        "200":
+          description: Verified
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UpdateOverview" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "`update.no_source` or `update.no_keys`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "422": { description: "`update.bad_signature` or `update.invalid`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: "`update.fetch_failed`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /admin/updates/manifest:
+    post:
+      tags: [updates]
+      operationId: importUpdateManifest
+      summary: Give a signed manifest file directly (no Internet needed to learn about a version)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateEnvelope" }
+      responses:
+        "200":
+          description: Verified
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UpdateOverview" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "`update.no_keys`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "413": { description: "`payload_too_large` (over 1 MiB)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "422": { description: "`update.bad_signature` or `update.invalid`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /admin/updates/download:
+    post:
+      tags: [updates]
+      operationId: downloadUpdate
+      summary: Download and verify the packages of the available version in the background
+      responses:
+        "202":
+          description: Started; follow `status.downloading` or the `update.downloaded` event
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UpdateOverview" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "`update.not_available`: no verified manifest", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "`update.busy`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /updates:
+    get:
+      tags: [updates]
+      operationId: getClientUpdates
+      summary: For the apps - server version, oldest accepted app version and the latest verified release
+      description: Server installers are listed to administrators only.
+      responses:
+        "200":
+          description: Versions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [serverVersion, minClientVersion, latest]
+                properties:
+                  serverVersion: { type: string }
+                  minClientVersion: { type: string }
+                  latest:
+                    type: [object, "null"]
+                    required: [version, released, notes, artifacts]
+                    properties:
+                      version: { type: string }
+                      released: { type: string, format: date-time }
+                      notes: { type: string }
+                      minClientVersion: { type: string }
+                      artifacts:
+                        type: array
+                        items:
+                          type: object
+                          required: [kind, name, size, sha256, available]
+                          properties:
+                            kind: { $ref: "#/components/schemas/UpdateArtifactKind" }
+                            name: { type: string }
+                            size: { type: integer, format: int64 }
+                            sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+                            available: { type: boolean, description: downloaded and verified on this server }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /updates/files/{name}:
+    get:
+      tags: [updates]
+      operationId: getUpdateFile
+      summary: Download a verified package kept by the server (supports Range)
+      description: The app must check the bytes against `sha256` (also sent in `X-Content-SHA256`) before running them.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The package
+          headers:
+            X-Content-SHA256: { schema: { type: string }, description: SHA-256 from the signed manifest }
+            X-Update-Version: { schema: { type: string } }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "206": { description: Partial content }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "`update.not_available`", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 components:
   securitySchemes:
     bearerAuth:
@@ -3169,6 +3326,15 @@ components:
         - protect.paused
         - integration.not_found
         - integration.forbidden
+        - update.no_keys
+        - update.bad_signature
+        - update.invalid
+        - update.no_source
+        - update.invalid_source
+        - update.invalid_key
+        - update.not_available
+        - update.busy
+        - update.fetch_failed
         - album.not_found
         - album.item_not_found
         - album.user_not_found
@@ -3204,10 +3370,86 @@ components:
         apiVersion: { type: string, examples: [v1] }
         version: { type: string, description: Semantic version of the server }
         time: { type: string, format: date-time }
+    UpdateArtifactKind:
+      type: string
+      enum: [server-installer, client-installer, android-apk]
+    UpdateEnvelope:
+      type: object
+      required: [payload, signatures]
+      properties:
+        payload: { type: string, format: byte, description: "the manifest JSON; signed as `KBCLOUD-UPDATE-V1\\n` + payload bytes" }
+        signatures:
+          type: array
+          items:
+            type: object
+            required: [key, sig]
+            properties:
+              key: { type: string, description: "kbup1: public key" }
+              sig: { type: string, format: byte, description: Ed25519 signature }
+    UpdateManifest:
+      type: object
+      required: [format, product, version, released, notes, schema, minClientVersion, artifacts]
+      properties:
+        format: { type: integer, enum: [1] }
+        product: { type: string, enum: [kb-cloud-valhalla] }
+        version: { type: string }
+        released: { type: string, format: date-time }
+        notes: { type: string }
+        schema: { type: integer, description: database migration level of the server in this release }
+        minClientVersion: { type: string }
+        artifacts:
+          type: array
+          maxItems: 16
+          items:
+            type: object
+            required: [kind, name, url, size, sha256]
+            properties:
+              kind: { $ref: "#/components/schemas/UpdateArtifactKind" }
+              name: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" }
+              url: { type: string, description: absolute https or relative to the manifest address }
+              size: { type: integer, format: int64 }
+              sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+    UpdateOverview:
+      type: object
+      required: [status, settings, preUpdateCopies]
+      properties:
+        status:
+          type: object
+          required: [installed, schema, available, newer, migrates, signedBy, checkedAt, lastError, downloaded, downloading, progress]
+          properties:
+            installed: { type: string }
+            schema: { type: integer }
+            available: { oneOf: [{ $ref: "#/components/schemas/UpdateManifest" }, { type: "null" }] }
+            newer: { type: boolean }
+            migrates: { type: boolean, description: the new version changes the database }
+            signedBy: { type: [string, "null"] }
+            checkedAt: { type: [string, "null"], format: date-time }
+            lastError: { type: [string, "null"], enum: [no_keys, bad_signature, invalid, fetch_failed, download_failed, null] }
+            downloaded: { type: array, items: { type: string } }
+            downloading: { type: boolean }
+            progress: { type: integer, format: int64, description: bytes downloaded in the current run }
+        settings:
+          type: object
+          required: [source, trustedKeys, autoCheck, builtinKeys]
+          properties:
+            source: { type: string }
+            trustedKeys: { type: array, items: { type: string } }
+            autoCheck: { type: boolean }
+            builtinKeys: { type: array, items: { type: string }, description: keys compiled into this build }
+        preUpdateCopies:
+          type: array
+          items:
+            type: object
+            required: [name, size, created]
+            properties:
+              name: { type: string }
+              size: { type: integer, format: int64 }
+              created: { type: string, format: date-time }
     ServerInfo:
       type: object
       required: [serverId, serverName, product, version, apiVersion, spkiSha256, certificateExpiry]
       properties:
+        minClientVersion: { type: string, description: oldest app version that works with this server (ADR-0038) }
         serverId: { type: string, format: uuid }
         serverName: { type: string }
         product: { type: string }

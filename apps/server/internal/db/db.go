@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	_ "modernc.org/sqlite" // pure-Go SQLite driver (no CGO), BSD-3-Clause
 )
@@ -243,4 +244,35 @@ func (d *DB) BackupTo(ctx context.Context, dest string) error {
 func (d *DB) Checkpoint(ctx context.Context) error {
 	_, err := d.ExecContext(ctx, "PRAGMA wal_checkpoint(TRUNCATE)")
 	return err
+}
+
+// PreMigrationBackup copies the database into dir before pending migrations
+// change it (spec §21: backup before an update that migrates). It does nothing
+// on a new database or when nothing is pending. The newest keep copies stay;
+// older ones made by this function are removed. Returns the copy's path or "".
+func (d *DB) PreMigrationBackup(ctx context.Context, dir string, keep int) (string, error) {
+	current, err := d.SchemaVersion(ctx)
+	if err != nil || current == 0 || current >= LatestVersion() {
+		return "", err
+	}
+	dest := filepath.Join(dir, fmt.Sprintf("kbcloud-schema%04d-%s.db", current, time.Now().UTC().Format("20060102T150405.000Z")))
+	if err := d.BackupTo(ctx, dest); err != nil {
+		return "", err
+	}
+	old, _ := filepath.Glob(filepath.Join(dir, "kbcloud-schema*.db"))
+	if keep > 0 && len(old) > keep {
+		sort.Slice(old, func(i, j int) bool { return modTime(old[i]).Before(modTime(old[j])) })
+		for _, p := range old[:len(old)-keep] {
+			_ = os.Remove(p)
+		}
+	}
+	return dest, nil
+}
+
+func modTime(p string) time.Time {
+	fi, err := os.Stat(p)
+	if err != nil {
+		return time.Time{}
+	}
+	return fi.ModTime()
 }

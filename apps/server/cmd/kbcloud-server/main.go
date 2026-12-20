@@ -52,6 +52,10 @@ Commands:
   restore --from DIR [--map AREA=FOLDER]... [--copy-files] [--keep-sessions] [--no-identity] [--password-stdin]
                                 Rebuild a server from a backup (disaster recovery, moving to another PC);
                                 only into a data directory without a server
+  release keygen --out FILE     Create an update signing key (private key outside any Git repository)
+  release sign --key FILE --version V [--notes FILE] [--base-url URL] --out kbcloud-update.json PACKAGE...
+                                Sign an update manifest with the packages' sizes and SHA-256 (ADR-0038)
+  release verify --trust KEY kbcloud-update.json   Check a manifest and the packages next to it
 
 Common flags:
   --data-dir DIR   Data directory (default: ` + "%s" + `)
@@ -110,6 +114,8 @@ func run(args []string) int {
 		err = cmdBackup(rest)
 	case "restore":
 		err = cmdRestore(rest)
+	case "release":
+		err = cmdRelease(rest)
 	default:
 		fmt.Fprintf(os.Stderr, "unknown command %q\n\n", cmd)
 		fmt.Fprintf(os.Stderr, usage, config.DefaultDataDir())

@@ -111,7 +111,16 @@
     "import.busy": "Ya hay una copia desde FileBrowser en curso. Esperá a que termine.",
     "protect.paused": "Este dispositivo quedó en pausa porque borró, movió o renombró muchos archivos en poco tiempo. Un administrador tiene que revisarlo y dejarlo seguir (Integraciones y protección).",
     "integration.not_found": "No existe esa credencial de integración (o todavía está activa).",
-    "integration.forbidden": "Las credenciales de integración no pueden usar esta función."
+    "integration.forbidden": "Las credenciales de integración no pueden usar esta función.",
+    "update.no_keys": "No hay ninguna clave de confianza para actualizaciones. Agregá la clave pública en Actualizaciones.",
+    "update.bad_signature": "El archivo de actualización no está firmado por una clave de confianza. No se usó.",
+    "update.invalid": "El archivo de actualización no es válido.",
+    "update.no_source": "No hay una dirección de actualizaciones configurada.",
+    "update.invalid_source": "La dirección de actualizaciones debe empezar con https:// y no llevar usuario ni contraseña.",
+    "update.invalid_key": "La clave no es válida (debe empezar con kbup1:).",
+    "update.not_available": "Ese paquete no está descargado ni verificado en el servidor.",
+    "update.busy": "Ya hay una descarga de actualización en curso.",
+    "update.fetch_failed": "No se pudo leer la dirección de actualizaciones."
   },
   "storage": {
     "status": {

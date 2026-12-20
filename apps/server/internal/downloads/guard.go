@@ -105,7 +105,15 @@ func (s *Service) allowed(ip netip.Addr) bool {
 // newClient builds the HTTP client of the download centre: no proxy from the
 // environment (it would hide the real destination), full TLS verification,
 // every dialled address checked, at most 10 redirects, never https → http.
-func (s *Service) newClient() *http.Client {
+func (s *Service) newClient() *http.Client { return safeClient(s.allowed) }
+
+// NewSafeClient builds a client with the same protections for other services
+// (update checks, ADR-0038). allowPrivate admits local-network addresses.
+func NewSafeClient(allowPrivate bool) *http.Client {
+	return safeClient(func(ip netip.Addr) bool { return allowedAddr(ip, allowPrivate) })
+}
+
+func safeClient(allowed func(netip.Addr) bool) *http.Client {
 	dialer := &net.Dialer{
 		Timeout:   20 * time.Second,
 		KeepAlive: 30 * time.Second,
@@ -115,7 +123,7 @@ func (s *Service) newClient() *http.Client {
 				return &BlockedError{Addr: address}
 			}
 			ip, err := netip.ParseAddr(host)
-			if err != nil || !s.allowed(ip) {
+			if err != nil || !allowed(ip) {
 				return &BlockedError{Addr: host}
 			}
 			return nil

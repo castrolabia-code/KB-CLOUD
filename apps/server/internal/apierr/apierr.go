@@ -85,6 +85,16 @@ const (
 	IntegrationNotFound    Code = "integration.not_found"
 	IntegrationForbidden   Code = "integration.forbidden"
 
+	UpdateNoKeys        Code = "update.no_keys"
+	UpdateBadSignature  Code = "update.bad_signature"
+	UpdateInvalid       Code = "update.invalid"
+	UpdateNoSource      Code = "update.no_source"
+	UpdateInvalidSource Code = "update.invalid_source"
+	UpdateInvalidKey    Code = "update.invalid_key"
+	UpdateNotAvailable  Code = "update.not_available"
+	UpdateBusy          Code = "update.busy"
+	UpdateFetchFailed   Code = "update.fetch_failed"
+
 	AlbumNotFound     Code = "album.not_found"
 	AlbumItemNotFound Code = "album.item_not_found"
 	AlbumUserNotFound Code = "album.user_not_found"

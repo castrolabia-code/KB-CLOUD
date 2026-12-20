@@ -334,6 +334,7 @@ func (a *API) setPublicURL(w http.ResponseWriter, r *http.Request) {
 		apierr.Write(w, r, http.StatusInternalServerError, apierr.Internal, "could not save the configuration")
 		return
 	}
+	a.Cfg.Remote.PublicURL = u // later saves of other settings start from this
 	a.remote.publicURL, a.remote.lastCheck = u, nil
 	a.remote.mu.Unlock()
 	trustTunnelHeader.Store(u != "")

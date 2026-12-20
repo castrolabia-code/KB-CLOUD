@@ -12,6 +12,11 @@ VERSION="${VERSION:-0.3.0-dev}"
 COMMIT="$(git rev-parse --verify -q HEAD 2>/dev/null || echo unknown)"
 PKG=github.com/castrolabia-code/kb-cloud/apps/server/internal/buildinfo
 LDFLAGS="-s -w -X $PKG.Version=$VERSION -X $PKG.Commit=$COMMIT -X $PKG.Date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+# Public update keys to trust (ADR-0038), e.g. KBCLOUD_UPDATE_KEYS=kbup1:...; never a private key.
+if [ -n "${KBCLOUD_UPDATE_KEYS:-}" ]; then
+  [[ "$KBCLOUD_UPDATE_KEYS" =~ ^kbup1:[A-Za-z0-9_-]{43}(,kbup1:[A-Za-z0-9_-]{43})*$ ]] || { echo "KBCLOUD_UPDATE_KEYS: expected kbup1:... public keys" >&2; exit 1; }
+  LDFLAGS="$LDFLAGS -X $PKG.UpdateKeys=$KBCLOUD_UPDATE_KEYS"
+fi
 OUT="$ROOT/dist"
 mkdir -p "$OUT"
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o "$OUT/kbcloud-server-$VERSION-windows-amd64.exe" ./cmd/kbcloud-server

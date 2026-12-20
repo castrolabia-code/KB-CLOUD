@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -35,6 +36,7 @@ import (
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/logging"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/storage"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/thumbs"
+	"github.com/castrolabia-code/kb-cloud/apps/server/internal/updates"
 	"github.com/castrolabia-code/kb-cloud/apps/server/internal/vault"
 )
 
@@ -107,6 +109,12 @@ func Run(ctx context.Context, opts Options) (err error) {
 	if err := database.QuickCheck(ctx); err != nil {
 		return fmt.Errorf("database integrity check failed; restore from backup (see docs/user-guides/backups.md): %w", err)
 	}
+	// Spec §21: a copy of the database before an update changes it.
+	if pre, err := database.PreMigrationBackup(ctx, filepath.Join(opts.DataDir, config.DirBackups, "pre-update"), 3); err != nil {
+		return fmt.Errorf("could not copy the database before updating it; nothing was changed: %w", err)
+	} else if pre != "" {
+		log.Info("database copied before migrating", "file", pre)
+	}
 	applied, err := database.Migrate(ctx)
 	if err != nil {
 		return err
@@ -161,6 +169,11 @@ func Run(ctx context.Context, opts Options) (err error) {
 
 	api.Guard = &protect.Guard{DB: database.DB, Limit: 200, Window: 10 * time.Minute, Notify: func(typ string, v any) { _ = hub.Publish(typ, v) }}
 	api.Files.Guard = api.Guard
+	schema, _ := database.SchemaVersion(ctx)
+	api.Updates = &updates.Service{DataDir: cfg.DataDir(), Version: bi.Version, Schema: schema, BuiltinKeys: splitKeys(buildinfo.UpdateKeys),
+		Settings: api.UpdateSettings, Log: log, Notify: func(typ string, v any) { _ = hub.Publish(typ, v) },
+		// Same protections as the download centre: no internal addresses unless allowed, full TLS validation.
+		Client: func() *http.Client { return downloads.NewSafeClient(cfg.Downloads.AllowPrivateNetworks) }}
 	api.Import = &fbimport.Importer{Files: api.Files, Notify: func(typ string, v any) { _ = hub.Publish(typ, v) }}
 
 	// Align partial uploads with what the database confirmed (ADR-0016).
@@ -202,6 +215,7 @@ func Run(ctx context.Context, opts Options) (err error) {
 	api.Backups.Go = api.Go
 	api.Import.Go = api.Go
 	api.Go(api.Backups.Run) // scheduled server backups (ADR-0034)
+	api.Go(api.Updates.Run) // daily update check when the administrator turned it on (ADR-0038)
 
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- srv.ServeTLS(ln, "", "") }()
@@ -319,3 +333,14 @@ func startBackground(ctx context.Context, wg *sync.WaitGroup, log *slog.Logger, 
 
 // usageScanDelay lets the server settle before the first measurement.
 var usageScanDelay = time.Minute
+
+// splitKeys reads the comma-separated keys compiled into the build.
+func splitKeys(s string) []string {
+	var out []string
+	for _, k := range strings.Split(s, ",") {
+		if k = strings.TrimSpace(k); k != "" {
+			out = append(out, k)
+		}
+	}
+	return out
+}

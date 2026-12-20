@@ -66,6 +66,9 @@ type Config struct {
 	// Downloads configures the download centre (Phase 11, ADR-0032).
 	Downloads DownloadsConfig `json:"downloads"`
 
+	// Updates configures new-version notifications (Phase 14, ADR-0038).
+	Updates UpdatesConfig `json:"updates"`
+
 	// dataDir is not serialised: it is where the file was loaded from.
 	dataDir string
 }
@@ -88,6 +91,16 @@ type TrashConfig struct {
 // blocked whatever this says.
 type DownloadsConfig struct {
 	AllowPrivateNetworks bool `json:"allowPrivateNetworks"`
+}
+
+// UpdatesConfig: Source is the https address of a signed update manifest
+// (empty = none); TrustedKeys are Ed25519 public keys ("kbup1:…") added by the
+// administrator besides the ones compiled into the build; AutoCheck checks the
+// source once a day. Nothing is ever installed automatically.
+type UpdatesConfig struct {
+	Source      string   `json:"source,omitempty"`
+	TrustedKeys []string `json:"trustedKeys,omitempty"`
+	AutoCheck   bool     `json:"autoCheck"`
 }
 
 // MaxTrashRetentionDays bounds the policy (10 years).
@@ -183,6 +196,9 @@ func (c *Config) Validate() error {
 	}
 	if c.Trash.RetentionDays < 0 || c.Trash.RetentionDays > MaxTrashRetentionDays {
 		errs = append(errs, fmt.Errorf("trash.retentionDays must be 0-%d", MaxTrashRetentionDays))
+	}
+	if len(c.Updates.Source) > 2048 || len(c.Updates.TrustedKeys) > 8 {
+		errs = append(errs, errors.New("updates: source too long or more than 8 trusted keys"))
 	}
 	if c.Port < 1 || c.Port > 65535 {
 		errs = append(errs, fmt.Errorf("port %d out of range", c.Port))
